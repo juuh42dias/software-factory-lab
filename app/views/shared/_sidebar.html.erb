@@ -1,0 +1,38 @@
+<aside class="sidebar" aria-label="Navegação principal">
+  <%= link_to factory_path, class: "brand" do %>
+    <span class="brand-mark"><%= icon("factory", size: 20) %></span>
+    <span class="brand-text"><span class="brand-name">Fábrica</span><span class="brand-lab">Lab</span></span>
+  <% end %>
+  <p class="brand-tagline">software factory<br>experimental para estudo</p>
+
+  <nav class="side-nav" aria-label="Seções">
+    <% nav_items.each do |item| %>
+      <%= link_to nav_path(item), class: [ "side-link", ("is-active" if nav_section == item[:key]) ],
+                  aria: { current: (nav_section == item[:key] ? "page" : nil) } do %>
+        <%= icon(item[:icon], size: 18) %>
+        <span><%= item[:label] %></span>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <div class="side-spacer"></div>
+
+  <div class="side-status">
+    <div class="side-status-head">
+      <span class="dot-live <%= ai_configured? ? "is-on" : "is-off" %>" aria-hidden="true"></span>
+      <span><%= ai_configured? ? "OpenCode conectado" : "Sem chave de IA" %></span>
+    </div>
+    <p class="side-status-text">
+      <% if ai_configured? %>
+        A chave de <code>OPENCODE_API_KEY_SELF_AGENT</code> está no ambiente e alimenta a equipe supervisionada e as sessões OpenCode.
+      <% else %>
+        Defina <code>OPENCODE_API_KEY_SELF_AGENT</code> para usar IA real. O modo Simulação funciona sem chave.
+      <% end %>
+    </p>
+    <%= link_to settings_path, class: "side-status-link" do %>
+      Revisar ajustes <%= icon("arrow-up-right", size: 13) %>
+    <% end %>
+  </div>
+
+  <p class="side-note">Projeto experimental para estudo.<br>Sem garantias de produção.</p>
+</aside>

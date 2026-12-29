@@ -1,0 +1,73 @@
+<% content_for :title, "Fábrica" %>
+<% project_filter_name = @project_filter.present? ? (@projects.find { |p| p.slug == @project_filter }&.name || @project_filter) : "Todos os projetos" %>
+<% status_labels = { "working" => "Trabalhando", "done" => "Concluídos", "failed" => "Falhas", "idle" => "Ociosos" } %>
+
+<div data-controller="search">
+  <div class="page-head">
+    <div class="page-head-text">
+      <h1 class="page-title">Fábrica</h1>
+      <p class="page-sub">Quem está trabalhando agora, por projeto e por líder.</p>
+    </div>
+    <div class="head-actions">
+      <%= link_to new_task_path, class: "icon-btn", title: "Nova tarefa", "aria-label": "Nova tarefa" do %>
+        <%= icon("plus", size: 20) %>
+      <% end %>
+      <button type="button" class="icon-btn" data-action="search#toggle" aria-label="Buscar agentes" title="Buscar agentes">
+        <%= icon("search", size: 20) %>
+      </button>
+    </div>
+  </div>
+
+  <div class="search-row" data-search-target="bar" hidden>
+    <label class="search-field">
+      <%= icon("search", size: 16) %>
+      <span class="sr-only">Buscar agente ou projeto</span>
+      <input type="search" placeholder="Buscar agente ou projeto…" data-search-target="input" data-action="input->search#filter" autocomplete="off">
+    </label>
+  </div>
+
+  <div class="filter-row">
+    <details class="pill-menu">
+      <summary class="pill">
+        <%= icon("folder", size: 14) %>
+        <span><%= project_filter_name %></span>
+        <%= icon("chevron-down", size: 14) %>
+      </summary>
+      <div class="pill-pop">
+        <%= link_to "Todos os projetos", factory_path(status: @status_filter.presence), class: ("is-selected" unless @project_filter.present?) %>
+        <% @projects.each do |project| %>
+          <%= link_to project.name, factory_path(project: project.slug, status: @status_filter.presence), class: ("is-selected" if @project_filter == project.slug) %>
+        <% end %>
+      </div>
+    </details>
+
+    <details class="pill-menu">
+      <summary class="pill">
+        <%= icon("list-checks", size: 14) %>
+        <span><%= @status_filter.present? ? (status_labels[@status_filter] || "Todos os status") : "Todos os status" %></span>
+        <%= icon("chevron-down", size: 14) %>
+      </summary>
+      <div class="pill-pop">
+        <%= link_to "Todos os status", factory_path(project: @project_filter.presence), class: ("is-selected" unless @status_filter.present?) %>
+        <% status_labels.each do |key, label| %>
+          <%= link_to label, factory_path(project: @project_filter.presence, status: key), class: ("is-selected" if @status_filter == key) %>
+        <% end %>
+      </div>
+    </details>
+
+    <% if @project_filter.present? || @status_filter.present? %>
+      <%= link_to "Limpar", factory_path, class: "pill pill-ghost" %>
+    <% end %>
+
+    <span class="filter-count"><%= @total_agents %> <%= @total_agents == 1 ? "agente" : "agentes" %></span>
+  </div>
+
+  <div id="factory-tree" class="factory-tree"
+       data-controller="poll"
+       data-poll-url-value="<%= tree_factory_path(project: @project_filter.presence, status: @status_filter.presence) %>"
+       data-poll-interval-value="3000">
+    <div data-poll-target="content">
+      <%= render "factory/tree" %>
+    </div>
+  </div>
+</div>

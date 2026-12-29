@@ -1,0 +1,54 @@
+<%# locals: task, agents %>
+<% has_supervised = agents.any?(&:supervised?) %>
+<% has_opencode = agents.any?(&:opencode?) %>
+<%= form_with url: task_runs_path(task), method: :post, class: "form-stack" do %>
+  <div class="field">
+    <label class="label" for="dispatch_agent">Agente</label>
+    <select id="dispatch_agent" name="agent_id" class="input select" required>
+      <% agents.each do |agent| %>
+        <option value="<%= agent.id %>" <%= "selected" if task.agent_id == agent.id %>><%= selected_agent_option(agent) %></option>
+      <% end %>
+    </select>
+  </div>
+
+  <% if has_supervised %>
+    <div class="field">
+      <label class="label" for="dispatch_mode">
+        Modo
+        <span class="label-hint"><%= has_opencode ? "(só para o líder; OpenCode ignora)" : "(equipe supervisionada)" %></span>
+      </label>
+      <select id="dispatch_mode" name="mode" class="input select">
+        <option value="real" <%= "selected" if Setting.get("supervised_provider") != "mock" %>>IA real (OpenCode Go)</option>
+        <option value="mock" <%= "selected" if Setting.get("supervised_provider") == "mock" %>>Simulação (mock: falha e retomada)</option>
+      </select>
+    </div>
+  <% end %>
+
+  <div class="field">
+    <label class="label" for="dispatch_model">Modelo <span class="label-hint">(opcional — sobrescreve o padrão)</span></label>
+    <input id="dispatch_model" type="text" name="model" class="input input-mono" placeholder="<%= Setting.get("supervised_model") %>" autocomplete="off" list="model-suggestions">
+    <datalist id="model-suggestions">
+      <option value="deepseek-v4.1-flash"></option>
+      <option value="glm-5.3-flash"></option>
+      <option value="gpt-5.6-luna"></option>
+      <option value="claude-haiku-5-5"></option>
+    </datalist>
+  </div>
+
+  <div class="field">
+    <label class="label" for="dispatch_extra">Instruções extras <span class="label-hint">(opcional)</span></label>
+    <textarea id="dispatch_extra" name="extra" rows="2" class="input" placeholder="Ex.: foque em testes; não altere o schema…"></textarea>
+  </div>
+
+  <button type="submit" class="btn btn-primary btn-block">
+    <%= icon("play", size: 15) %> Iniciar execução
+  </button>
+  <p class="form-hint">
+    <strong>Líder</strong> (Equipe supervisionada): plano, análise e pesquisa com subagentes.
+    <strong>Agente OpenCode</strong>: edita arquivos e roda comandos no workspace.
+  </p>
+  <p class="form-hint">
+    O agente recebe a descrição, os critérios de aceite e o feedback da última revisão.
+    Sem chave de IA no ambiente, use a Simulação.
+  </p>
+<% end %>

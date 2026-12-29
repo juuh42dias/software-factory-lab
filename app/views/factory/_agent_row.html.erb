@@ -1,0 +1,26 @@
+<% tone = tone_for_agent_status(agent.status) %>
+<li class="tree-row tone-<%= tone %>" data-search-item data-search-text="<%= agent.name.downcase %> <%= agent.role_label.downcase %> <%= agent.engine_label.downcase %> <%= agent.status_label.downcase %>">
+  <%= link_to agent_path(agent), class: "agent-row" do %>
+    <span class="agent-main">
+      <% if agent.leader? %><span class="crown" aria-label="Líder"><%= icon("crown", size: 16) %></span><% end %>
+      <span class="agent-name"><%= agent.name %></span>
+      <% if agent.leader? %><span class="agent-suffix">· líder</span><% end %>
+      <% if agent.opencode? %><span class="agent-suffix agent-suffix-opencode">· OpenCode</span><% end %>
+    </span>
+    <span class="agent-side">
+      <% if agent.working_or_waiting? %>
+        <span class="spin-mark" role="img" aria-label="<%= agent.status_label %>" title="<%= agent.status_label %>"><%= icon("asterisk", size: 17) %></span>
+      <% else %>
+        <span class="engine-glyph" title="<%= agent.engine_label %>"><%= icon(agent.opencode? ? "terminal" : "asterisk", size: 14) %></span>
+        <% case agent.status %>
+        <% when "done" %>
+          <span class="status-text tone-done"><%= icon("check-circle", size: 15) %> Concluído</span>
+        <% when "failed" %>
+          <span class="status-text tone-failed"><%= icon("x-circle", size: 15) %> Falhou</span>
+        <% when "interrupted" %>
+          <span class="status-text tone-interrupted"><%= icon("clock", size: 15) %> Interrompido</span>
+        <% end %>
+      <% end %>
+    </span>
+  <% end %>
+</li>

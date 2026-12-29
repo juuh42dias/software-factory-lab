@@ -1,0 +1,84 @@
+<% content_for :title, "Entregas" %>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Entregas</h1>
+    <p class="page-sub">Do pedido ao aceite: execução, evidências e revisão humana.</p>
+  </div>
+  <div class="head-actions">
+    <%= button_to import_issues_tasks_path, method: :post, class: "btn btn-ghost btn-sm", form: { data: { turbo_confirm: "Importar issues abertas do GitHub dos projetos com repositório configurado?" } } do %>
+      <%= icon("refresh", size: 14) %> Importar do GitHub
+    <% end %>
+    <%= link_to new_task_path, class: "btn btn-primary btn-sm" do %>
+      <%= icon("plus", size: 15) %> Nova tarefa
+    <% end %>
+  </div>
+</div>
+
+<div class="chip-row" role="navigation" aria-label="Filtrar tarefas por status">
+  <%= link_to tasks_path, class: [ "chip", ("is-active" unless @status_filter.present?) ] do %>
+    Todas <span class="chip-count"><%= @counts["all"] %></span>
+  <% end %>
+  <% Task::STATUSES.each do |status| %>
+    <%= link_to tasks_path(status: status), class: [ "chip", ("is-active" if @status_filter == status) ] do %>
+      <span class="status-dot tone-<%= tone_for_task_status(status) %>"></span>
+      <%= Task::STATUS_LABELS[status] %>
+      <span class="chip-count"><%= @counts[status] %></span>
+    <% end %>
+  <% end %>
+</div>
+
+<% if @tasks.any? %>
+  <ul class="task-list">
+    <% @tasks.each do |task| %>
+      <% tone = tone_for_task_status(task.status) %>
+      <li class="task-card tone-<%= tone %>">
+        <%= link_to task_path(task), class: "task-card-link" do %>
+          <div class="task-card-top">
+            <span class="status-chip tone-<%= tone %>">
+              <%= icon(tone_icon(tone), size: 13) %>
+              <%= task.status_label %>
+            </span>
+            <span class="task-project">
+              <span class="status-dot" style="background: <%= task.project.color %>"></span>
+              <%= task.project.name %>
+            </span>
+            <span class="task-time"><%= time_ago_pt(task.updated_at) %></span>
+          </div>
+          <h2 class="task-card-title"><%= task.title %></h2>
+          <div class="task-card-meta">
+            <span><%= icon("user", size: 13) %> <%= task.agent&.display_name || "sem responsável" %></span>
+            <% if task.checks.any? %>
+              <span><%= icon("list-checks", size: 13) %> <%= task.checks_summary %></span>
+            <% end %>
+            <% if task.runs.any? %>
+              <span><%= icon("play", size: 12) %> <%= task.runs.size %> <%= task.runs.size == 1 ? "execução" : "execuções" %></span>
+            <% end %>
+            <% if task.pr_url.present? %>
+              <span><%= icon("git-pr", size: 13) %> PR vinculado</span>
+            <% end %>
+            <% if task.github? %>
+              <span><%= icon("git-pr", size: 13) %> Issue #<%= task.github_issue_number %><%= " · fechada no GitHub" if task.github_issue_closed? %></span>
+            <% end %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <div class="empty-state">
+    <span class="empty-icon"><%= icon("branch", size: 22) %></span>
+    <h2><%= @status_filter.present? ? "Nenhuma tarefa neste status" : "A esteira está vazia" %></h2>
+    <p>
+      <% if @status_filter.present? %>
+        Nenhuma tarefa com status “<%= Task::STATUS_LABELS[@status_filter] %>” no momento.
+      <% else %>
+        Crie uma tarefa com critérios de aceite claros, dispare um agente e acompanhe execução, checks e aceite humano aqui.
+      <% end %>
+    </p>
+    <div class="empty-actions">
+      <% if @status_filter.present? %><%= link_to "Ver todas", tasks_path, class: "btn btn-ghost" %><% end %>
+      <%= link_to "Nova tarefa", new_task_path, class: "btn btn-primary" %>
+    </div>
+  </div>
+<% end %>

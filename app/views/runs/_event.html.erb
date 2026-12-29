@@ -1,0 +1,47 @@
+<li class="timeline-item tone-<%= event.tone %>">
+  <span class="timeline-icon"><%= icon(event_icon_for(event), size: 13) %></span>
+  <div class="timeline-content">
+    <div class="timeline-head">
+      <span class="timeline-label"><%= event.label %></span>
+      <% if event.agent_name.present? %>
+        <span class="timeline-agent"><%= event.agent_name %></span>
+      <% end %>
+      <time class="timeline-time" datetime="<%= event.occurred_at.iso8601 %>" title="<%= full_time_pt(event.occurred_at) %>"><%= time_ago_pt(event.occurred_at) %></time>
+    </div>
+
+    <% if event.text.present? && %w[assistant_message prompt_sent review_approved review_changes_requested review_rejected].include?(event.event_type) %>
+      <% if event.text.length > 420 %>
+        <details class="timeline-text">
+          <summary>Ver texto completo (<%= event.text.length %> caracteres)</summary>
+          <div class="prose-block prose-block-sm"><%= event.text %></div>
+        </details>
+      <% else %>
+        <div class="timeline-text"><%= event.text %></div>
+      <% end %>
+    <% elsif event.event_type == "tool_called" %>
+      <div class="tool-call">
+        <div class="tool-head">
+          <span class="tool-name"><%= event.payload["name"] %></span>
+          <span class="tool-status"><%= event.payload["status"] %></span>
+        </div>
+        <% if event.payload["input"].present? %>
+          <code class="tool-input"><%= event.payload["input"].to_s.truncate(240) %></code>
+        <% end %>
+        <% if event.payload["output"].present? %>
+          <details class="tool-output">
+            <summary>Ver saída</summary>
+            <pre><%= event.payload["output"] %></pre>
+          </details>
+        <% end %>
+      </div>
+    <% elsif event.event_type == "pr_synced" && event.payload["checks"].is_a?(Array) && event.payload["checks"].any? %>
+      <div class="pr-checks-inline">
+        <% event.payload["checks"].each do |check| %>
+          <span class="pr-check tone-<%= %w[success neutral skipped].include?(check["status"].to_s) ? "done" : "failed" %>"><%= check["name"].presence || "check" %>: <%= check["status"] %></span>
+        <% end %>
+      </div>
+    <% elsif event.detail.present? %>
+      <p class="timeline-detail"><%= event.detail %></p>
+    <% end %>
+  </div>
+</li>

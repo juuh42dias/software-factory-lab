@@ -1,0 +1,93 @@
+<% content_for :title, @agent.new_record? ? "Adicionar agente OpenCode" : "Editar #{@agent.name}" %>
+<% editing = @agent.persisted? %>
+
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <% if editing %>
+    <%= link_to @agent.project.name, project_path(@agent.project) %>
+    <%= icon("chevron-right", size: 12) %>
+    <%= link_to @agent.name, agent_path(@agent) %>
+    <%= icon("chevron-right", size: 12) %>
+    <span>Editar</span>
+  <% else %>
+    <%= link_to @agent.project.name, project_path(@agent.project) %>
+    <%= icon("chevron-right", size: 12) %>
+    <span>Novo agente OpenCode</span>
+  <% end %>
+</nav>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title"><%= editing ? "Editar agente" : "Adicionar agente OpenCode" %></h1>
+    <p class="page-sub">
+      <% if editing %>
+        Ajuste nome, modelo ou descrição. O agente OpenCode roda no servidor dedicado da fábrica.
+      <% else %>
+        Um agente OpenCode executa uma sessão real (build, plan…) no workspace do projeto, usando a chave de IA do ambiente.
+      <% end %>
+    </p>
+  </div>
+</div>
+
+<section class="panel panel-form">
+  <%= form_with model: @agent, url: editing ? agent_path(@agent) : project_agents_path(@agent.project), method: editing ? :patch : :post, class: "form-stack form-wide" do |form| %>
+    <% if @agent.errors.any? %>
+      <div class="callout callout-danger">
+        <%= icon("alert-triangle", size: 18) %>
+        <div>
+          <strong>Não foi possível salvar o agente.</strong>
+          <ul class="error-list">
+            <% @agent.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+
+    <% unless editing %>
+      <div class="form-grid-2">
+        <div class="field">
+          <%= form.label :project_id, "Projeto", class: "label" %>
+          <%= form.select :project_id, options_from_collection_for_select(@projects, :id, :name, @agent.project_id), {}, class: "input select" %>
+        </div>
+        <div class="field">
+          <%= form.label :name, "Nome no roster", class: "label" %>
+          <%= form.text_field :name, class: "input", placeholder: "Deixe vazio para “OpenCode · build”", autocomplete: "off" %>
+        </div>
+      </div>
+    <% else %>
+      <div class="field">
+        <%= form.label :name, "Nome no roster", class: "label" %>
+        <%= form.text_field :name, class: "input", required: true, autocomplete: "off" %>
+      </div>
+    <% end %>
+
+    <% if @agent.opencode? %>
+      <div class="form-grid-2">
+        <div class="field">
+          <%= form.label :opencode_agent, "Agente OpenCode", class: "label" %>
+          <%= form.select :opencode_agent, options_for_select(@opencode_agent_options, @agent.opencode_agent), {}, class: "input select" %>
+          <p class="form-hint">Agentes primários disponíveis no servidor OpenCode da fábrica.</p>
+        </div>
+        <div class="field">
+          <%= form.label :model, "Modelo", class: "label" %>
+          <%= form.text_field :model, class: "input input-mono", list: "opencode-models", autocomplete: "off", placeholder: "opencode/deepseek-v4.1-flash-free" %>
+          <datalist id="opencode-models">
+            <% @opencode_model_options.each do |model| %><option value="<%= model %>"></option><% end %>
+          </datalist>
+          <p class="form-hint">Formato <code>provedor/modelo</code>. Modelos <code>opencode/*-free</code> funcionam dentro do cliente OpenCode.</p>
+        </div>
+      </div>
+    <% end %>
+
+    <div class="field">
+      <%= form.label :description, "Descrição (opcional)", class: "label" %>
+      <%= form.text_area :description, rows: 2, class: "input", placeholder: "Para que este agente é bom…" %>
+    </div>
+
+    <div class="form-actions">
+      <%= link_to "Cancelar", editing ? agent_path(@agent) : project_path(@agent.project), class: "btn btn-ghost" %>
+      <button type="submit" class="btn btn-primary">
+        <%= icon("check", size: 15) %> <%= editing ? "Salvar agente" : "Adicionar agente" %>
+      </button>
+    </div>
+  <% end %>
+</section>

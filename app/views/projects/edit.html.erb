@@ -1,0 +1,74 @@
+<% content_for :title, "Editar #{@project.name}" %>
+
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <%= link_to "Fábrica", factory_path %>
+  <%= icon("chevron-right", size: 12) %>
+  <%= link_to @project.name, project_path(@project) %>
+  <%= icon("chevron-right", size: 12) %>
+  <span>Editar</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Editar projeto</h1>
+    <p class="page-sub">Nome, ícone, cor e onde os agentes trabalham.</p>
+  </div>
+</div>
+
+<section class="panel panel-form">
+  <%= form_with model: @project, url: project_path(@project), method: :patch, class: "form-stack form-wide" do |form| %>
+    <% if @project.errors.any? %>
+      <div class="callout callout-danger">
+        <%= icon("alert-triangle", size: 18) %>
+        <div>
+          <strong>Não foi possível salvar o projeto.</strong>
+          <ul class="error-list">
+            <% @project.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+
+    <div class="field">
+      <%= form.label :name, "Nome", class: "label" %>
+      <%= form.text_field :name, class: "input", required: true, autocomplete: "off" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :description, "Descrição", class: "label" %>
+      <%= form.text_field :description, class: "input", autocomplete: "off" %>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="field">
+        <%= form.label :icon, "Ícone", class: "label" %>
+        <%= form.select :icon, Project::ICONS.map { |key, label| [ label, key ] }, {}, class: "input select" %>
+      </div>
+      <div class="field">
+        <%= form.label :color, "Cor", class: "label" %>
+        <%= form.color_field :color, class: "input color-input" %>
+      </div>
+      <div class="field">
+        <%= form.label :position, "Ordem", class: "label" %>
+        <%= form.number_field :position, class: "input", min: 0 %>
+      </div>
+    </div>
+
+    <div class="field">
+      <%= form.label :workspace_path, "Workspace (caminho absoluto, opcional)", class: "label" %>
+      <%= form.text_field :workspace_path, class: "input input-mono", placeholder: "ex.: /Users/voce/codigo/meu-repo" %>
+      <p class="form-hint">Se vazio, a fábrica usa <code>~/fabrica-lab-workspaces/&lt;slug-do-projeto&gt;</code> (fora do repositório da fábrica). Sessões OpenCode e checks rodam neste diretório.</p>
+    </div>
+
+    <div class="field">
+      <%= form.label :repo_url, "Repositório GitHub (URL, opcional)", class: "label" %>
+      <%= form.url_field :repo_url, class: "input input-mono", placeholder: "https://github.com/dono/repo" %>
+      <p class="form-hint">Com o repositório configurado, a página do projeto importa issues abertas do GitHub como tarefas do backlog usando o <code>gh</code> CLI autenticado.</p>
+    </div>
+
+    <div class="form-actions">
+      <%= link_to "Cancelar", project_path(@project), class: "btn btn-ghost" %>
+      <button type="submit" class="btn btn-primary"><%= icon("check", size: 15) %> Salvar projeto</button>
+    </div>
+  <% end %>
+</section>

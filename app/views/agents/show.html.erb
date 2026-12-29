@@ -1,0 +1,157 @@
+<% content_for :title, @agent.name %>
+<% project = @project %>
+<% tone = tone_for_agent_status(@agent.status) %>
+<% latest_events = @latest_run ? @latest_run.events.includes(:run_agent).chronological.to_a : [] %>
+
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <%= link_to "Fábrica", factory_path %>
+  <%= icon("chevron-right", size: 12) %>
+  <%= link_to project.name, project_path(project) %>
+  <%= icon("chevron-right", size: 12) %>
+  <span><%= @agent.name %></span>
+</nav>
+
+<section class="panel agent-hero">
+  <div class="agent-hero-main">
+    <span class="agent-avatar tone-<%= tone %>">
+      <%= icon(@agent.leader? ? "crown" : (@agent.opencode? ? "terminal" : "asterisk"), size: 22) %>
+    </span>
+    <div>
+      <h1 class="page-title">
+        <%= @agent.name %><% if @agent.leader? %> <span class="title-suffix">· líder</span><% end %>
+      </h1>
+      <p class="page-sub"><%= @agent.role_label %> · <%= @agent.engine_label %> · <%= link_to project.name, project_path(project), class: "link" %></p>
+    </div>
+  </div>
+  <div class="agent-hero-side">
+    <span class="status-chip tone-<%= tone %>">
+      <% if @agent.working_or_waiting? %>
+        <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 12) %></span>
+      <% else %>
+        <%= icon(tone_icon(tone), size: 14) %>
+      <% end %>
+      <%= @agent.status_label %>
+    </span>
+    <%= link_to edit_agent_path(@agent), class: "btn btn-sm btn-ghost" do %>
+      <%= icon("file-text", size: 14) %> Editar
+    <% end %>
+  </div>
+</section>
+<% if @agent.description.present? %>
+  <p class="agent-desc"><%= @agent.description %></p>
+<% end %>
+
+<div class="task-grid">
+  <div class="stack">
+    <% if @latest_run %>
+      <section class="panel m-second">
+        <header class="panel-head">
+          <h2 class="panel-title"><%= @agent.role == "worker" ? "Última execução que participou" : "Última execução" %></h2>
+          <span class="panel-meta"><%= @runs.size %> <%= @runs.size == 1 ? "execução recente" : "execuções recentes" %></span>
+        </header>
+        <%= render "runs/panel", run: @latest_run,
+                   run_agents: @latest_run.run_agents.includes(:agent).order(:id).to_a,
+                   events: latest_events, limit: 14, full: false, show_link: true %>
+      </section>
+    <% else %>
+      <section class="panel m-second">
+        <div class="empty-inline">
+          <p>Este agente ainda não participou de nenhuma execução. Dispare uma execução ao lado para vê-lo trabalhando.</p>
+        </div>
+      </section>
+    <% end %>
+
+    <% if @runs.size > 1 %>
+      <section class="panel m-last">
+        <header class="panel-head">
+          <h2 class="panel-title">Execuções recentes</h2>
+        </header>
+        <ul class="compact-list">
+          <% @runs.drop(1).each do |run| %>
+            <li>
+              <%= link_to run_path(run) do %>
+                <span class="status-dot tone-<%= tone_for_run_status(run.status) %>"></span>
+                #<%= run.id %> · <%= run.task.title.truncate(46) %> · <%= run.status_label %> · <%= time_ago_pt(run.created_at) %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+
+  <aside class="stack">
+    <% if @can_run %>
+      <section class="panel panel-accent m-first">
+        <header class="panel-head">
+          <h2 class="panel-title">Executar com <%= @agent.name %></h2>
+        </header>
+        <%= form_with url: agent_runs_path(@agent), method: :post, class: "form-stack" do %>
+          <div class="field">
+            <label class="label" for="run_task_id">Vincular a uma tarefa aberta <span class="label-hint">(opcional)</span></label>
+            <select id="run_task_id" name="task_id" class="input select">
+              <option value="">— Criar tarefa rápida a partir do objetivo —</option>
+              <% @tasks.each do |task| %>
+                <option value="<%= task.id %>">#<%= task.id %> · <%= task.title.truncate(58) %></option>
+              <% end %>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="run_objective">Objetivo / instruções</label>
+            <textarea id="run_objective" name="objective" rows="4" class="input" required
+                      placeholder="Com uma tarefa selecionada, vira instrução extra. Sem tarefa, cria uma tarefa rápida com este objetivo."></textarea>
+          </div>
+          <% if @agent.supervised? %>
+            <div class="field">
+              <label class="label" for="run_mode">Modo</label>
+              <select id="run_mode" name="mode" class="input select">
+                <option value="real" <%= "selected" if Setting.get("supervised_provider") != "mock" %>>IA real (OpenCode Go)</option>
+                <option value="mock" <%= "selected" if Setting.get("supervised_provider") == "mock" %>>Simulação (mock)</option>
+              </select>
+            </div>
+          <% end %>
+          <div class="field">
+            <label class="label" for="run_model">Modelo <span class="label-hint">(opcional)</span></label>
+            <input id="run_model" name="model" type="text" class="input input-mono" placeholder="<%= @agent.model_label %>" autocomplete="off">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">
+            <%= icon("play", size: 15) %> Iniciar execução
+          </button>
+          <p class="form-hint">
+            <% if @agent.supervised? %>
+              O runtime <code>supervised-agents</code> sobe um supervisor (este líder) que delega a subagentes e persiste checkpoints em SQLite.
+            <% else %>
+              Cria uma sessão no servidor OpenCode da fábrica com o agente <code><%= @agent.opencode_agent %></code> e o modelo <code><%= @agent.model_label %></code>.
+            <% end %>
+          </p>
+        <% end %>
+      </section>
+    <% else %>
+      <section class="panel m-first">
+        <div class="empty-inline">
+          <p>
+            Este subagente é criado e acionado pelo líder
+            <% if @leader %><strong><%= link_to @leader.name, agent_path(@leader), class: "link" %></strong><% end %>
+            durante as execuções. Para disparar, use o líder ou uma tarefa.
+          </p>
+        </div>
+      </section>
+    <% end %>
+
+    <section class="panel m-third">
+      <header class="panel-head">
+        <h2 class="panel-title">Ficha do agente</h2>
+      </header>
+      <dl class="meta-list">
+        <div><dt>Papel</dt><dd><%= @agent.role_label %></dd></div>
+        <div><dt>Engine</dt><dd><%= @agent.engine_label %></dd></div>
+        <div><dt>Modelo</dt><dd><code><%= @agent.model_label %></code></dd></div>
+        <% if @agent.opencode? %>
+          <div><dt>Agente OpenCode</dt><dd><code><%= @agent.opencode_agent %></code></dd></div>
+        <% end %>
+        <div><dt>Última atividade</dt><dd><%= @agent.last_active_at ? time_ago_pt(@agent.last_active_at) : "—" %></dd></div>
+        <div><dt>Workspace</dt><dd><code class="wrap"><%= project.workspace_dir %></code></dd></div>
+      </dl>
+    </section>
+  </aside>
+</div>

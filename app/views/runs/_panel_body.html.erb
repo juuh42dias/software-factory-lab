@@ -1,0 +1,183 @@
+<%# locals: run, run_agents, events, limit: nil, full: false, show_link: true %>
+<% limit = local_assigns.fetch(:limit, nil) %>
+<% full = local_assigns.fetch(:full, false) %>
+<% show_link = local_assigns.fetch(:show_link, true) %>
+<% shown_events = limit ? events.last(limit) : events %>
+<% active = run.active? %>
+<% run_tone = tone_for_run_status(run.status) %>
+
+<div class="run-body" data-run-id="<%= run.id %>">
+  <div class="run-top">
+    <div class="run-top-main">
+      <span class="status-chip tone-<%= run_tone %>">
+        <% if active %>
+          <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 12) %></span>
+        <% else %>
+          <%= icon(tone_icon(run_tone), size: 14) %>
+        <% end %>
+        <%= run.status_label %>
+      </span>
+      <span class="run-meta-inline">
+        <%= run.engine_label %> · <%= run.provider_label %>
+        <% if run.model.present? %> · <code><%= run.model %></code><% end %>
+      </span>
+    </div>
+    <div class="run-actions">
+      <% if active %>
+        <%= button_to interrupt_run_path(run), method: :post, class: "btn btn-sm btn-danger-ghost",
+                      form: { data: { turbo_confirm: "Interromper a execução ##{run.id}? O progresso já salvo é preservado." } } do %>
+          <%= icon("stop", size: 14) %> Interromper
+        <% end %>
+      <% elsif run.resumable? %>
+        <%= button_to resume_run_path(run), method: :post, class: "btn btn-sm btn-primary" do %>
+          <%= icon("rotate", size: 14) %> Retomar
+        <% end %>
+      <% end %>
+      <% if full && run.terminal? %>
+        <%= button_to retry_run_path(run), method: :post, class: "btn btn-sm btn-ghost" do %>
+          <%= icon("refresh", size: 14) %> Executar novamente
+        <% end %>
+      <% end %>
+      <% if show_link %>
+        <%= link_to "Ver execução", run_path(run), class: "btn btn-sm btn-ghost" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if full %>
+    <dl class="run-facts">
+      <div><dt>Agente</dt><dd><%= run.agent.display_name %></dd></div>
+      <div><dt>Início</dt><dd><%= run.started_at ? full_time_pt(run.started_at) : "—" %></dd></div>
+      <div><dt>Duração</dt><dd><%= run.duration_ms ? format_duration(run.duration_ms) : (run.started_at ? "em andamento" : "—") %></dd></div>
+      <div><dt>Workspace</dt><dd><code class="wrap"><%= run.workspace_path.presence || run.project.workspace_dir %></code></dd></div>
+      <% if run.supervised? %>
+        <div><dt>Runtime</dt><dd><code><%= run.store_run_id.presence || "aguardando…" %></code></dd></div>
+      <% else %>
+        <div><dt>Sessão OpenCode</dt><dd><code><%= run.opencode_session_id.presence || "aguardando…" %></code></dd></div>
+      <% end %>
+      <% if run.tokens_total.positive? %>
+        <div><dt>Tokens</dt><dd><%= format_number(run.tokens_total) %></dd></div>
+      <% end %>
+      <% if run.usage.to_h["cost"].to_f.positive? %>
+        <div><dt>Custo</dt><dd><%= format_cost(run.usage["cost"]) %></dd></div>
+      <% end %>
+    </dl>
+  <% end %>
+
+  <% if run.status == "completed" && run.result.present? %>
+    <section class="run-result">
+      <h4 class="section-label">Resultado entregue</h4>
+      <div class="prose-block"><%= run.result %></div>
+    </section>
+  <% elsif run.status == "failed" %>
+    <div class="callout callout-danger">
+      <%= icon("x-circle", size: 18) %>
+      <div>
+        <strong>A execução falhou.</strong>
+        <p><%= run.error.presence || "Sem detalhes do erro." %></p>
+        <p class="callout-hint">Você pode tentar novamente ou <a href="<%= edit_task_path(run.task_id) %>">ajustar a tarefa</a>.</p>
+      </div>
+    </div>
+  <% elsif run.status == "interrupted" %>
+    <div class="callout callout-warning">
+      <%= icon("clock", size: 18) %>
+      <div>
+        <strong>Execução interrompida.</strong>
+        <p><%= run.error.presence || "O progresso já commitado foi preservado no SQLite." %></p>
+        <p class="callout-hint">Use <strong>Retomar</strong> para continuar do último checkpoint sem refazer os passos já gravados.</p>
+      </div>
+    </div>
+  <% elsif run.status == "cancelled" %>
+    <div class="callout callout-neutral">
+      <%= icon("x-circle", size: 18) %>
+      <div>
+        <strong>Execução cancelada.</strong>
+        <p><%= run.error.presence || "Cancelada antes de iniciar." %></p>
+      </div>
+    </div>
+  <% elsif active %>
+    <div class="callout callout-info">
+      <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 13) %></span>
+      <div>
+        <strong><%= run.status == "queued" ? "Na fila para iniciar…" : "Execução em andamento." %></strong>
+        <p>Esta área se atualiza sozinha. Você pode sair da página — o runtime continua e o estado fica salvo.</p>
+      </div>
+    </div>
+  <% end %>
+
+  <% if run_agents.any? %>
+    <section class="run-agents">
+      <h4 class="section-label">Agentes desta execução</h4>
+      <ul class="run-agent-list">
+        <% run_agents.each do |ra| %>
+          <% ra_tone = tone_for_run_agent_status(ra.status) %>
+          <% ra_active = %w[pending running waiting].include?(ra.status) %>
+          <li class="run-agent-item tone-<%= ra_tone %> <%= 'is-sub' if ra.role == 'subagent' %>">
+            <details class="run-agent-details">
+              <summary>
+                <span class="summary-caret" aria-hidden="true"><%= icon("chevron-right", size: 13) %></span>
+                <span class="run-agent-glyph <%= 'spin-mark' if ra.status == 'running' %>">
+                  <% if ra.status == "running" %>
+                    <%= icon("asterisk", size: 15) %>
+                  <% elsif ra.role == "supervisor" %>
+                    <%= icon("crown", size: 15) %>
+                  <% elsif ra.role == "opencode" %>
+                    <%= icon("terminal", size: 15) %>
+                  <% else %>
+                    <%= icon(tone_icon(ra_tone), size: 15) %>
+                  <% end %>
+                </span>
+                <span class="run-agent-name"><%= ra.name %></span>
+                <span class="run-agent-role"><%= ra.role_label %></span>
+                <span class="run-agent-meta">
+                  <% if ra.generation > 1 %>geração <%= ra.generation %> · <% end %>
+                  <% if ra.restart_count.positive? %><%= ra.restart_count %> reinício<%= "s" if ra.restart_count > 1 %> · <% end %>
+                  <% if ra.step.positive? %>passo <%= ra.step %> · <% end %>
+                  <span class="run-agent-state"><%= ra.status_label %></span>
+                </span>
+              </summary>
+              <div class="run-agent-body">
+                <% if ra.task.present? %>
+                  <p class="run-agent-task"><span class="mini-label">Tarefa delegada</span><%= ra.task %></p>
+                <% end %>
+                <% if ra.result.present? %>
+                  <span class="mini-label">Resultado</span>
+                  <div class="prose-block prose-block-sm"><%= ra.result %></div>
+                <% end %>
+                <% if ra.error.present? %>
+                  <p class="run-agent-error"><%= icon("alert-triangle", size: 14) %> <%= ra.error %></p>
+                <% end %>
+                <% if ra.task.blank? && ra.result.blank? && ra.error.blank? %>
+                  <p class="muted-text"><%= ra_active ? "Ainda sem entregas registradas." : "Sem detalhes registrados." %></p>
+                <% end %>
+              </div>
+            </details>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if shown_events.any? %>
+    <section class="run-timeline">
+      <h4 class="section-label">
+        Linha do tempo
+        <span class="section-count"><%= events.size %> <%= events.size == 1 ? "evento" : "eventos" %></span>
+      </h4>
+      <ol class="timeline">
+        <% shown_events.each do |event| %>
+          <%= render "runs/event", event: event %>
+        <% end %>
+      </ol>
+      <% if limit && events.size > shown_events.size %>
+        <p class="timeline-more">
+          <%= link_to "Ver linha do tempo completa (#{events.size} eventos)", run_path(run), class: "link" %>
+        </p>
+      <% end %>
+    </section>
+  <% elsif !active %>
+    <p class="muted-text">Nenhum evento registrado nesta execução.</p>
+  <% end %>
+
+  <span data-live="<%= active %>" hidden></span>
+</div>

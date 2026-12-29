@@ -1,0 +1,141 @@
+<%# locals: task, runs, latest_run, run_agents, events, checks %>
+<% live = task.active_runs.exists? || checks.any? { |check| %w[queued running].include?(check.status) } %>
+
+<div class="task-live-stack">
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Execução</h2>
+      <span class="panel-meta">
+        <% if latest_run %>
+          Execução #<%= latest_run.id %> · criada <%= time_ago_pt(latest_run.created_at) %>
+        <% else %>
+          nenhuma execução ainda
+        <% end %>
+      </span>
+    </header>
+    <% if latest_run %>
+      <%= render "runs/panel_body", run: latest_run, run_agents: run_agents,
+                 events: latest_run.events.includes(:run_agent).chronological.to_a,
+                 limit: 10, full: false, show_link: true %>
+      <% if runs.size > 1 %>
+        <div class="run-history">
+          <h4 class="section-label">Execuções anteriores</h4>
+          <ul class="compact-list">
+            <% runs.drop(1).first(6).each do |run| %>
+              <li>
+                <%= link_to run_path(run) do %>
+                  <span class="status-dot tone-<%= tone_for_run_status(run.status) %>"></span>
+                  #<%= run.id %> · <%= run.engine_label %> · <%= run.status_label %> · <%= time_ago_pt(run.created_at) %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    <% else %>
+      <div class="empty-inline">
+        <p>Nenhuma execução ainda. Escolha um agente no cartão <strong>Executar</strong> ao lado e dispare a primeira execução.</p>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="panel" id="revisao">
+    <header class="panel-head">
+      <div class="panel-head-left">
+        <h2 class="panel-title">Aceite humano</h2>
+        <% task_tone = tone_for_task_status(task.status) %>
+        <span class="status-chip tone-<%= task_tone %>">
+          <% if task.status == "running" %>
+            <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 12) %></span>
+          <% else %>
+            <%= icon(tone_icon(task_tone), size: 13) %>
+          <% end %>
+          <%= task.status_label %>
+        </span>
+      </div>
+      <span class="panel-meta">o merge continua sendo de uma pessoa</span>
+    </header>
+
+    <% case task.status %>
+    <% when "in_review" %>
+      <p class="panel-hint">A execução terminou. Confira o resultado, os checks e o pull request antes de decidir.</p>
+      <%= form_with url: review_task_path(task), method: :post, class: "form-stack review-form" do %>
+        <fieldset class="field">
+          <legend class="label">Decisão</legend>
+          <div class="choice-row">
+            <label class="choice choice-done"><input type="radio" name="decision" value="approve" checked><span><%= icon("check-circle", size: 15) %> Aprovar</span></label>
+            <label class="choice choice-warning"><input type="radio" name="decision" value="request_changes"><span><%= icon("refresh", size: 15) %> Solicitar mudanças</span></label>
+            <label class="choice choice-danger"><input type="radio" name="decision" value="reject"><span><%= icon("x-circle", size: 15) %> Rejeitar</span></label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label class="label" for="review_reviewer">Revisor</label>
+          <input id="review_reviewer" type="text" name="reviewer" value="<%= default_reviewer %>" class="input" autocomplete="name">
+        </div>
+        <div class="field">
+          <label class="label" for="review_notes">Notas da revisão <span class="label-hint">(obrigatório para devolver ou rejeitar)</span></label>
+          <textarea id="review_notes" name="notes" rows="3" class="input" placeholder="O que foi verificado, o que falta, riscos…"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit"><%= icon("shield", size: 15) %> Registrar decisão</button>
+        </div>
+      <% end %>
+    <% when "approved" %>
+      <div class="callout callout-success">
+        <%= icon("check-circle", size: 18) %>
+        <div>
+          <strong>Aprovada na revisão humana<%= task.reviewer.present? ? " por #{task.reviewer}" : "" %>.</strong>
+          <% if task.reviewed_at %><p><%= full_time_pt(task.reviewed_at) %></p><% end %>
+          <% if task.review_notes.present? %><p class="callout-notes"><%= task.review_notes %></p><% end %>
+          <p class="callout-hint">Aceite registrado. Faça o merge pelo pull request — a fábrica não faz merge automático.</p>
+        </div>
+      </div>
+    <% when "changes_requested" %>
+      <div class="callout callout-warning">
+        <%= icon("refresh", size: 18) %>
+        <div>
+          <strong>Mudanças solicitadas<%= task.reviewer.present? ? " por #{task.reviewer}" : "" %>.</strong>
+          <% if task.review_notes.present? %><p class="callout-notes"><%= task.review_notes %></p><% end %>
+          <p class="callout-hint">Dispare uma nova execução: o feedback acima entra automaticamente no objetivo enviado ao agente.</p>
+        </div>
+      </div>
+    <% when "rejected" %>
+      <div class="callout callout-danger">
+        <%= icon("x-circle", size: 18) %>
+        <div>
+          <strong>Rejeitada<%= task.reviewer.present? ? " por #{task.reviewer}" : "" %>.</strong>
+          <% if task.review_notes.present? %><p class="callout-notes"><%= task.review_notes %></p><% end %>
+          <p class="callout-hint">Se quiser tentar outra abordagem, dispare uma nova execução com instruções extras.</p>
+        </div>
+      </div>
+    <% else %>
+      <p class="panel-hint">
+        <% if task.status == "running" %>
+          Assim que a execução atual terminar, a tarefa entra em revisão e o formulário de aceite aparece aqui.
+        <% else %>
+          O aceite fica disponível quando a tarefa entra em revisão, depois de uma execução concluída.
+        <% end %>
+      </p>
+    <% end %>
+  </section>
+
+  <%= render "tasks/checks", task: task, checks: checks %>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Histórico da tarefa</h2>
+      <span class="panel-meta"><%= events.size %> <%= events.size == 1 ? "evento" : "eventos" %></span>
+    </header>
+    <% if events.any? %>
+      <ol class="timeline timeline-task">
+        <% events.each do |event| %>
+          <%= render "runs/event", event: event %>
+        <% end %>
+      </ol>
+    <% else %>
+      <p class="muted-text">Sem eventos ainda.</p>
+    <% end %>
+  </section>
+
+  <span data-live="<%= live %>" hidden></span>
+</div>

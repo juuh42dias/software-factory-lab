@@ -1,0 +1,37 @@
+<section class="tree-group" data-controller="collapse" data-search-group data-search-text="<%= project.name.downcase %>">
+  <header class="group-head">
+    <button type="button" class="collapse-btn" data-action="collapse#toggle" aria-expanded="true" aria-label="Recolher ou expandir <%= project.name %>">
+      <%= icon("chevron-down", size: 16) %>
+    </button>
+    <%= link_to project_path(project), class: "group-title" do %>
+      <span class="group-icon" style="<%= project_style(project) %>"><%= icon(project.icon, size: 18) %></span>
+      <span class="group-name"><%= project.name %></span>
+    <% end %>
+    <span class="group-count" data-search-count><%= agents.size %></span>
+    <details class="menu">
+      <summary class="menu-btn" aria-label="Opções de <%= project.name %>" title="Opções do projeto">
+        <%= icon("more", size: 18) %>
+      </summary>
+      <div class="menu-pop">
+        <%= link_to project_path(project) do %><%= icon("folder", size: 15) %> Abrir projeto<% end %>
+        <%= link_to new_task_path(project_id: project.id) do %><%= icon("plus", size: 15) %> Nova tarefa<% end %>
+        <% if project.leader %>
+          <%= link_to agent_path(project.leader) do %><%= icon("crown", size: 15) %> Ver líder<% end %>
+        <% end %>
+        <%= link_to new_project_agent_path(project) do %><%= icon("terminal", size: 15) %> Adicionar agente OpenCode<% end %>
+      </div>
+    </details>
+  </header>
+
+  <div class="group-body" data-collapse-target="body">
+    <% if agents.empty? %>
+      <p class="group-empty">Nenhum agente neste projeto. Adicione um agente OpenCode ou rode uma tarefa com o líder.</p>
+    <% else %>
+      <ul class="tree">
+        <% agents.each do |agent| %>
+          <%= render "factory/agent_row", agent: agent %>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

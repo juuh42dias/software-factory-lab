@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arquitetura · Fábrica Lab (experimental)</title>
+  <meta name="description" content="Documento de arquitetura da Fábrica Lab: decisões, componentes e fluxos de uma software factory experimental em Rails + supervised-agents + OpenCode.">
+  <style>
+    :root {
+      --bg: #0a0b0e;
+      --surface: #13151c;
+      --surface-2: #181b23;
+      --line: rgba(255, 255, 255, .08);
+      --line-strong: rgba(255, 255, 255, .14);
+      --text: #f2f3f7;
+      --text-2: #b7bdcb;
+      --text-3: #828a9c;
+      --accent: #9aa6ff;
+      --accent-soft: rgba(124, 140, 255, .14);
+      --amber: #ff9f4a;
+      --green: #5fe3a1;
+      --red: #ff6b7a;
+      --violet: #b48cff;
+      --sky: #67c8ff;
+      --mono: ui-monospace, "SF Mono", "Geist Mono", Menlo, Consolas, monospace;
+      --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1000px 520px at 80% -10%, rgba(124, 140, 255, .10), transparent 60%),
+        radial-gradient(800px 420px at -10% 108%, rgba(255, 159, 74, .05), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    code {
+      font-family: var(--mono); font-size: .86em; padding: 2px 6px; border-radius: 6px;
+      background: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: #dfe3ee;
+      overflow-wrap: anywhere;
+    }
+    .layout { display: grid; grid-template-columns: 264px minmax(0, 1fr); max-width: 1440px; margin: 0 auto; }
+    .toc {
+      position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+      padding: 32px 22px 28px 28px; border-right: 1px solid var(--line);
+      background: rgba(11, 12, 17, .72); backdrop-filter: blur(12px);
+    }
+    .toc .mark { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 700; letter-spacing: -.02em; font-size: 18px; color: var(--text); }
+    .toc .mark span.badge { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); border: 1px solid rgba(255, 159, 74, .35); background: rgba(255, 159, 74, .12); padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+    .toc p { margin: 0 0 18px; color: var(--text-3); font-size: 12.5px; line-height: 1.55; }
+    .toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: toc; }
+    .toc ol li { counter-increment: toc; }
+    .toc ol li a { display: flex; gap: 8px; padding: 6px 9px; border-radius: 9px; color: var(--text-2); font-size: 13.5px; line-height: 1.4; }
+    .toc ol li a::before { content: counter(toc, decimal-leading-zero); color: var(--text-3); font-family: var(--mono); font-size: 11px; padding-top: 2px; }
+    .toc ol li a:hover { background: rgba(255, 255, 255, .05); color: var(--text); text-decoration: none; }
+    .toc .toc-sub { margin: 4px 0 8px 26px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; counter-reset: none; }
+    .toc .toc-sub li { counter-increment: none; }
+    .toc .toc-sub li a { font-size: 12.5px; color: var(--text-3); padding: 4px 8px; }
+    .toc .toc-sub li a::before { content: "↳"; font-family: var(--sans); font-size: 11px; padding-top: 1px; }
+    main { padding: 46px 48px 96px; max-width: 1280px; min-width: 0; }
+    header.hero { padding-bottom: 26px; margin-bottom: 34px; border-bottom: 1px solid var(--line); }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--amber); margin-bottom: 14px; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--amber); }
+    h1 { margin: 0 0 14px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.035em; font-weight: 720; }
+    h1 small { display: block; margin-top: 10px; font-size: 17px; font-weight: 450; letter-spacing: -.01em; color: var(--text-3); line-height: 1.5; }
+    .hero-banner { margin-top: 22px; display: flex; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255, 159, 74, .32); background: rgba(255, 159, 74, .09); color: #ffe1c2; font-size: 14px; line-height: 1.6; }
+    .hero-banner strong { color: #fff; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 550; }
+    h2 { margin: 54px 0 14px; font-size: 27px; line-height: 1.2; letter-spacing: -.025em; font-weight: 680; display: flex; align-items: baseline; gap: 12px; }
+    h2 .num { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 500; letter-spacing: 0; }
+    h3 { margin: 34px 0 10px; font-size: 19px; letter-spacing: -.015em; font-weight: 650; }
+    h4 { margin: 22px 0 8px; font-size: 15.5px; font-weight: 650; color: var(--text); }
+    p { margin: 0 0 14px; color: var(--text-2); max-width: 78ch; }
+    strong { color: var(--text); }
+    ul, ol { color: var(--text-2); padding-left: 22px; margin: 0 0 16px; }
+    li { margin-bottom: 6px; max-width: 78ch; }
+    li::marker { color: var(--text-3); }
+    .lede { font-size: 17.5px; line-height: 1.65; color: var(--text-2); max-width: 74ch; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 18px 0 22px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 22px; }
+    .card { padding: 16px 17px; border-radius: 15px; border: 1px solid var(--line); background: var(--surface); }
+    .card h4 { margin: 0 0 6px; font-size: 14.5px; }
+    .card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--text-3); }
+    .card .tag { display: inline-block; margin-bottom: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
+    .card.amber { border-color: rgba(255, 159, 74, .26); background: linear-gradient(180deg, rgba(255, 159, 74, .07), rgba(255, 159, 74, 0)), var(--surface); }
+    .card.amber .tag { color: var(--amber); }
+    .card.green { border-color: rgba(95, 227, 161, .24); background: linear-gradient(180deg, rgba(95, 227, 161, .06), rgba(95, 227, 161, 0)), var(--surface); }
+    .card.green .tag { color: var(--green); }
+    .card.violet { border-color: rgba(180, 140, 255, .26); background: linear-gradient(180deg, rgba(180, 140, 255, .07), rgba(180, 140, 255, 0)), var(--surface); }
+    .card.violet .tag { color: var(--violet); }
+    .diagram { margin: 20px 0 10px; padding: 20px 16px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 255, 255, .025), rgba(255, 255, 255, 0) 55%), #0e1016; overflow-x: auto; }
+    .diagram .mermaid { display: block; text-align: center; min-height: 60px; }
+    .diagram .mermaid svg { display: inline-block; max-width: none; height: auto; vertical-align: middle; }
+    .diagram-loading { display: inline-block; padding: 28px 10px; color: var(--text-3); font-family: var(--mono); font-size: 12px; }
+    .caption { margin: 0 0 26px; font-size: 12.5px; color: var(--text-3); line-height: 1.55; max-width: 80ch; }
+    .caption strong { color: var(--text-2); }
+    .adr { margin: 16px 0; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+    .adr header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .adr .id { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 6px; }
+    .adr h3 { margin: 0; font-size: 17px; }
+    .adr dl { display: grid; grid-template-columns: 138px minmax(0, 1fr); gap: 8px 16px; margin: 10px 0 0; }
+    .adr dt { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-3); padding-top: 3px; }
+    .adr dd { margin: 0; font-size: 14px; line-height: 1.62; color: var(--text-2); }
+    .adr dd strong { color: var(--text); }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0 26px; font-size: 13.5px; }
+    th { text-align: left; padding: 10px 12px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-3); border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text-2); line-height: 1.55; }
+    td:first-child { color: var(--text); font-weight: 550; }
+    tr:hover td { background: rgba(255, 255, 255, .018); }
+    .table-wrap { overflow-x: auto; }
+    .callout { display: flex; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); margin: 18px 0 22px; font-size: 14px; line-height: 1.62; color: var(--text-2); }
+    .callout strong { color: var(--text); }
+    .callout.accent { border-color: rgba(124, 140, 255, .3); background: var(--accent-soft); }
+    .callout.warn { border-color: rgba(255, 159, 74, .3); background: rgba(255, 159, 74, .08); }
+    .callout.danger { border-color: rgba(255, 107, 122, .3); background: rgba(255, 107, 122, .08); }
+    .callout .ico { flex: 0 0 auto; font-family: var(--mono); font-weight: 700; }
+    .steps { counter-reset: step; list-style: none; padding: 0; margin: 18px 0 24px; display: flex; flex-direction: column; gap: 10px; }
+    .steps li { counter-increment: step; position: relative; padding: 12px 16px 12px 54px; border-radius: 13px; border: 1px solid var(--line); background: rgba(255, 255, 255, .02); margin: 0; max-width: none; }
+    .steps li::before { content: counter(step); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: 12px; font-weight: 600; }
+    .steps li strong { display: block; margin-bottom: 2px; }
+    footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--text-3); line-height: 1.7; }
+    .fallback { display: none; padding: 12px 14px; margin: 10px 0 20px; border-radius: 12px; border: 1px dashed var(--line-strong); color: var(--text-3); font-size: 13px; }
+    .no-mermaid .fallback { display: block; }
+    .no-mermaid .diagram .mermaid { display: none; }
+    @media (max-width: 980px) {
+      .layout { display: block; }
+      .toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 22px 20px 16px; }
+      .toc ol { flex-direction: row; flex-wrap: wrap; gap: 4px 6px; }
+      .toc ol li a { padding: 5px 8px; font-size: 12.5px; }
+      .toc ol li a::before { display: none; }
+      .toc .toc-sub { display: none; }
+      main { padding: 28px 20px 72px; }
+      .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+      .adr dl { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+      .adr dd { margin-bottom: 8px; }
+      h2 { font-size: 23px; margin-top: 42px; }
+    }
+    @media print {
+      body { background: #fff; color: #111; }
+      .toc { display: none; }
+      .layout { display: block; }
+      main { padding: 0; max-width: none; }
+      .diagram, .adr, .card { background: #fff; border-color: #ccc; }
+      p, li, td, dd { color: #222; }
+      code { background: #f1f1f1; color: #111; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="toc">
+    <div class="mark">Fábrica Lab <span class="badge">experimental</span></div>
+    <p>Documento de arquitetura para estudo: decisões, componentes e fluxos de uma software factory em Ruby on Rails.</p>
+    <nav aria-label="Sumário">
+      <ol>
+        <li><a href="#visao-geral">Visão geral e contexto</a></li>
+        <li><a href="#containers">Containers e fronteiras</a></li>
+        <li><a href="#decisoes">Decisões de arquitetura</a></li>
+        <li><a href="#componentes">Componentes e responsabilidades</a></li>
+        <li><a href="#dados">Modelo de dados</a></li>
+        <li><a href="#fluxos">Fluxos e workflows</a>
+          <ul class="toc-sub">
+            <li><a href="#fluxo-tarefa">Ciclo de vida de uma tarefa</a></li>
+            <li><a href="#fluxo-supervisionado">Execução supervisionada</a></li>
+            <li><a href="#fluxo-opencode">Sessão OpenCode</a></li>
+            <li><a href="#fluxo-recuperacao">Interrupção, retomada e recuperação</a></li>
+            <li><a href="#fluxo-checks">Verificações e aceite humano</a></li>
+            <li><a href="#fluxo-github">GitHub: issues e pull requests</a></li>
+          </ul>
+        </li>
+        <li><a href="#estados">Máquinas de estado</a></li>
+        <li><a href="#operacao">Operação e configuração</a></li>
+        <li><a href="#limites">Segurança, limites e não-objetivos</a></li>
+        <li><a href="#referencias">Referências</a></li>
+      </ol>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Documento de arquitetura · v1</div>
+      <h1>Fábrica Lab <small>Como uma tarefa atravessa a fábrica: decisões, componentes, dados e fluxos de uma software factory experimental em Rails.</small></h1>
+      <div class="hero-banner">
+        <span>⚠</span>
+        <div><strong>Projeto experimental para estudo.</strong> Não há garantia de produção nem isolamento por container. O acesso pode ser protegido por HTTP Basic opcional (<code>FACTORY_AUTH_USER</code>/<code>FACTORY_AUTH_PASSWORD</code>); o agente OpenCode roda com permissões restritas por sessão (sem shell por padrão). Use apenas em máquina e repositórios de teste.</div>
+      </div>
+      <div class="hero-meta">
+        <span class="pill">Ruby on Rails 8.1</span>
+        <span class="pill">PostgreSQL</span>
+        <span class="pill">supervised-agents (Actor Model + SQLite)</span>
+        <span class="pill">OpenCode server + OpenCode API</span>
+        <span class="pill">Hotwire (Turbo + Stimulus)</span>
+        <span class="pill">GitHub via gh CLI</span>
+      </div>
+    </header>
+
+    <section id="visao-geral">
+      <h2><span class="num">01</span> Visão geral e contexto</h2>
+      <p class="lede">A Fábrica Lab é a <strong>esteira ao redor do agente</strong>. Ela transforma um pedido em uma entrega avaliável: intake → definição de trabalho → execução isolada → verificação com evidências → aceite humano → acompanhamento. O agente escreve ou planeja; a fábrica guarda o estado, mostra o que aconteceu e impede que a decisão final saia das mãos de uma pessoa.</p>
+      <p>O desenho parte de duas leituras: <a href="https://encore.dev/articles/what-is-an-ai-software-factory" target="_blank" rel="noopener">What Is an AI Software Factory?</a> (Encore) e <a href="https://vercel.com/i/what-is-an-ai-software-factory" target="_blank" rel="noopener">What is an AI software factory?</a> (Vercel). Delas vêm as responsabilidades que a aplicação materializa:</p>
+      <div class="grid-3">
+        <div class="card"><span class="tag">Intake</span><h4>Pedido acionável e no escopo</h4><p>Tarefa manual ou issue aberta do GitHub vira <code>Task</code> com pedido original, critérios de aceite verificáveis, prioridade e responsável.</p></div>
+        <div class="card"><span class="tag">Execução</span><h4>Ambiente e permissões explícitos</h4><p>Cada execução é uma <code>Run</code> com motor definido (<code>supervised</code> ou <code>opencode</code>), workspace, modelo, orçamento de reinícios e logs.</p></div>
+        <div class="card"><span class="tag">Verificação</span><h4>Evidência, não promessa</h4><p><code>Check</code> roda comandos no workspace e guarda saída, código de saída, duração e revisão. O resultado do agente fica na linha do tempo.</p></div>
+        <div class="card"><span class="tag">Aceite</span><h4>Humano decide</h4><p>Aprovar, solicitar mudanças ou rejeitar com notas. O feedback volta automaticamente no próximo prompt. Merge nunca é automático.</p></div>
+        <div class="card"><span class="tag">Recuperação</span><h4>Falha tem estado, não vergonha</h4><p>Interromper preserva o checkpoint em SQLite; retomar continua de onde parou. Runs órfãs são reconciliadas por uma varredura leve.</p></div>
+        <div class="card"><span class="tag">Acompanhamento</span><h4>O que aconteceu depois</h4><p>Linha do tempo por tarefa e execução, painel com funil, taxa de conclusão, reinícios, aprovação e uso de IA.</p></div>
+      </div>
+      <div class="callout accent"><span class="ico">→</span><div><strong>Princípio de fronteira:</strong> o PostgreSQL é a fonte de verdade da <em>interface</em> (projetos, agentes do roster, tarefas, execuções, eventos, checks). O runtime supervisionado é dono do próprio SQLite, que é a fonte durável da <em>execução</em>. O Rails nunca escreve nesse SQLite: apenas lê snapshots e espelha o estado de forma idempotente.</div></div>
+    </section>
+
+    <section id="containers">
+      <h2><span class="num">02</span> Containers e fronteiras</h2>
+      <p>A aplicação é um monólito Rails com três integrações externas: o runtime <code>supervised-agents</code> (processo filho com SQLite), um servidor OpenCode dedicado (processo filho via HTTP) e o gateway OpenCode de inferência. O <code>gh</code> CLI cobre o GitHub.</p>
+      <div class="fallback">Os diagramas abaixo usam Mermaid via CDN. Sem internet, o texto ao redor continua explicando cada fluxo.</div>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart TB
+  OP["Operador / Revisor"] -->|"navegador"| FL["Fábrica Lab · Rails 8 + PostgreSQL"]
+  FL -->|"spawn + polling do SQLite"| SA["supervised-agents CLI · SQLite por Run"]
+  FL -->|"HTTP Basic /api/*"| SRV["opencode serve da fábrica · XDG isolado"]
+  FL -->|"gh CLI"| GH["GitHub · issues e pull requests"]
+  SA -->|"OPENAI_API_KEY"| GO["OpenCode Go / Inference · gateway OpenAI-compatible"]
+  SRV -->|"OPENCODE_API_KEY"| GO
+  FL -->|"OPENCODE_API_KEY_SELF_AGENT"| GO
+  OP -.->|"revisão humana"| FL
+</pre>
+      </div>
+      <p class="caption"><strong>Figura 1 — Containers.</strong> A mesma chave (<code>OPENCODE_API_KEY_SELF_AGENT</code>) alimenta os três caminhos de IA: o gateway Go chamado pelo runtime supervisionado, o cliente de teste de conexão em Ajustes e o servidor OpenCode da fábrica, onde é injetada como <code>OPENCODE_API_KEY</code>. Ela nunca é persistida em banco, log ou repositório.</p>
+    </section>
+
+    <section id="decisoes">
+      <h2><span class="num">03</span> Decisões de arquitetura</h2>
+      <p>Cada decisão abaixo registra contexto, escolha e consequência. Elas foram tomadas para um objetivo de estudo: tornar visível e operável o ciclo completo de uma tarefa, sem esconder os trade-offs.</p>
+
+      <div class="adr">
+        <header><span class="id">ADR-01</span><h3>PostgreSQL para a UI, SQLite do runtime para a execução</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>O runtime <code>supervised-agents</code> já persiste runs, agentes, contextos e eventos em SQLite com WAL e <code>synchronous=FULL</code>; a interface precisa de consultas relacionais, joins e agregações.</dd>
+          <dt>Decisão</dt><dd>Manter o SQLite como fonte durável de cada execução e <strong>espelhar</strong> snapshots no PostgreSQL (<code>RunAgents</code>, <code>Events</code>, status, resultado). O Rails só lê o SQLite (<code>readonly: true</code>).</dd>
+          <dt>Consequências</dt><dd>Idempotência obrigatória no espelhamento (chaves <code>store_agent_id</code> / <code>store_event_id</code>). Eventos de ciclo de vida do runtime (<code>run_created</code>, <code>run_completed</code>…) são registrados só pela fábrica para não duplicar a linha do tempo. A UI fica leve e independente do schema da gem.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-02</span><h3>Executar o runtime supervisionado como processo filho, não embutido no Puma</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>A gem usa atores em threads, sinais Unix e SQLite. Embuti-la no processo web misturaria ciclo de vida do servidor HTTP com o do runtime e dificultaria isolar falhas.</dd>
+          <dt>Decisão</dt><dd><code>Runs::SupervisedExecutor</code> dispara o CLI (<code>ruby -rbundler/setup bin/supervised-agents run|resume … --json</code>) via <code>Process.spawn</code> com <code>pgroup: true</code>, grava o PID na Run e faz polling do SQLite a cada ~0,6 s. Interrupção = <code>SIGTERM</code> no grupo; retomada = novo processo com <code>resume &lt;run_id&gt;</code>.</dd>
+          <dt>Consequências</dt><dd>O processo do SO é a unidade de crash, como no desenho original da gem. O job Rails é um <em>watchdog</em>: se ele se perder (ex.: restart), a recuperação reencontra o processo ou marca a Run como interrompida. Um arquivo SQLite por Run elimina disputa entre execuções concorrentes.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-03</span><h3>Dois motores com papéis explícitos</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>Planejar, decompor e pesquisar é diferente de editar arquivos e rodar comandos. O runtime supervisionado oferece supervisão durável (delegação, reinício, geração), mas seus subagentes só têm <code>note</code>, <code>finish</code> e capacidades registradas (ex.: <code>web_search</code>). O OpenCode oferece um agente real com ferramentas de workspace.</dd>
+          <dt>Decisão</dt><dd><strong>Equipe supervisionada</strong> (líder + subagentes; planejamento, análise, especificação) e <strong>Sessão OpenCode</strong> (execução no workspace com ferramentas) coexistem no mesmo roster e na mesma árvore. O prompt muda conforme o motor: o líder é avisado de que não tem shell/arquivos; o agente OpenCode é avisado de que está no workspace.</dd>
+          <dt>Consequências</dt><dd>O usuário escolhe o motor pelo agente no formulário “Executar”. A árvore mostra o líder coroado e os subagentes criados dinamicamente; agentes OpenCode aparecem com glifo de terminal. Não há promessa de que um líder supervisionado implemente código.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-04</span><h3>Aceite e merge sempre humanos</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>Os artigos são explícitos: o agente pode abrir uma proposta; a autoridade sobre o merge fica com uma pessoa.</dd>
+          <dt>Decisão</dt><dd>Uma execução concluída move a tarefa para <code>in_review</code>. Só <code>Factory::TaskReview</code> (chamado por uma ação humana) move para <code>approved</code>, <code>changes_requested</code> ou <code>rejected</code>. A fábrica não faz merge nem push; o PR é apenas vinculado e sincronizado em leitura via <code>gh pr view</code>. Issues fechadas no GitHub não alteram o status da tarefa.</dd>
+          <dt>Consequências</dt><dd>Toda decisão vira evento com revisor, notas e horário. Devolver ou rejeitar exige notas; o texto entra automaticamente no próximo prompt do agente.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-05</span><h3>Chave de IA somente no ambiente</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>Credenciais em banco, log ou repositório são risco desnecessário — e o projeto é público.</dd>
+          <dt>Decisão</dt><dd><code>OPENCODE_API_KEY_SELF_AGENT</code> é lida apenas de <code>ENV</code>. Em Ajustes a interface não exibe nenhum trecho da chave e testa a conexão consultando <code>/models</code>. O executor passa a chave como <code>OPENAI_API_KEY</code> ao CLI; o <code>ServerManager</code> a injeta como <code>OPENCODE_API_KEY</code> no <code>opencode serve</code>. A gem do runtime remove <code>api_key</code> da configuração antes de persistir.</dd>
+          <dt>Consequências</dt><dd>O <code>server.json</code> (senha do servidor OpenCode da fábrica) e os bancos SQLite ficam em <code>storage/</code>, ignorados pelo Git. Sem chave, a simulação (mock) continua funcionando e as sessões OpenCode podem usar modelos <code>opencode/*-free</code>.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-06</span><h3>Servidor OpenCode dedicado e isolado por XDG</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>O OpenCode pessoal do usuário tem sessões, plugins e configurações próprias; a fábrica não deve poluí-lo nem depender dele.</dd>
+          <dt>Decisão</dt><dd><code>OpenCode::ServerManager</code> sobe <code>opencode serve</code> sob demanda em <code>storage/opencode/{config,data,state,cache}</code> via variáveis XDG, com porta livre, senha aleatória (Basic Auth, usuário <code>opencode</code>) e log próprio. O <code>Client</code> fala com a API v2 (<code>/api/session</code>, <code>/prompt</code>, <code>/message</code>, <code>/permission</code>, <code>/interrupt</code>).</dd>
+          <dt>Consequências</dt><dd>O servidor sobrevive ao processo Rails e pode ser iniciado, reiniciado ou parado em Ajustes. Cada sessão recebe permissões restritas (<code>OpenCode::Permissions</code>): sem shell por padrão (opt-in em Ajustes), sem acesso a diretórios externos ao workspace, sem rede e sem leitura de arquivos de segredos. O processo filho recebe ambiente mínimo (<code>Factory::ChildEnv</code>) e os artefatos locais ficam com permissões restritas.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-07</span><h3>Atualização ao vivo por polling dirigido a regiões</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>Runs geram eventos a cada segundo; a interface precisa refletir isso sem recarregar formulários em edição nem exigir Action Cable/WebSocket.</dd>
+          <dt>Decisão</dt><dd>O Stimulus <code>poll_controller</code> busca um fragmento HTML (painel da Run, região viva da tarefa, árvore da fábrica) somente enquanto existir <code>[data-live="true"]</code> na região. Ele pausa enquanto o usuário edita campos, para sozinho quando não há nada ativo e retoma ao voltar para a aba.</dd>
+          <dt>Consequências</dt><dd>Zero infraestrutura de tempo real; o custo é uma requisição pequena a cada 1,5–3 s durante execuções ativas. Ações do usuário (interromper, retomar, revisar) continuam sendo requisições normais com redirect.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-08</span><h3>Recuperação por varredura + job de acompanhamento</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>No modo assíncrono de desenvolvimento, um restart do servidor pode matar o job que monitorava uma Run; o runtime pode continuar vivo ou já ter terminado no SQLite.</dd>
+          <dt>Decisão</dt><dd><code>Runs::Recovery.sweep!</code> roda no máximo a cada 10 s (antes dos requests, fora de testes): Runs <code>queued/running</code> sem atualização há mais de 25 s ganham um <code>RunJob(run.id, "watch")</code>. O modo <em>watch</em> monitora o processo vivo, reconcilia com o store, retoma o polling de uma sessão OpenCode existente ou marca como interrompida (com “Retomar” disponível).</dd>
+          <dt>Consequências</dt><dd>Nenhuma execução fica “presa em running” para sempre. O estado de recuperação é visível: interrompida + motivo + botão Retomar.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-09</span><h3>GitHub como intake e contexto, via gh CLI</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>Times já vivem em issues e pull requests; o artigo da Vercel cita webhooks/issues alimentando a fila.</dd>
+          <dt>Decisão</dt><dd>Sem OAuth próprio: <code>gh issue list</code> importa issues abertas como tarefas (idempotente por <code>(projeto, número)</code>) e <code>gh pr view</code> sincroniza estado/checks do PR vinculado. Labels viram prioridade; issue fechada apenas marca <code>github_issue_state=closed</code> e registra evento.</dd>
+          <dt>Consequências</dt><dd>Depende do <code>gh</code> autenticado localmente; erros aparecem como flash na interface. Tarefas em andamento ou em revisão não têm título/corpo sobrescritos pelo importador.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-10</span><h3>Front-end sem build step, mobile-first</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>O projeto é um estudo; simplicidade operacional vale mais que um pipeline de CSS/JS.</dd>
+          <dt>Decisão</dt><dd>Importmap + Stimulus + ERB; CSS autoral com tokens em um arquivo; fontes Geist/Geist Mono self-hosted via Propshaft; ícones SVG autorais. A navegação vira barra inferior flutuante em telas &lt; 1024 px, inspirada na captura de referência (T3 Code).</dd>
+          <dt>Consequências</dt><dd>Deploy é só Rails + PostgreSQL. Sem bundle de JS, o custo é escrever CSS à mão e manter a biblioteca de ícones. Ordem dos painéis no mobile é ajustada por classes de ordem no CSS, sem duplicar markup.</dd>
+        </dl>
+      </div>
+
+    </section>
+
+    <section id="componentes">
+      <h2><span class="num">04</span> Componentes e responsabilidades</h2>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart TB
+  subgraph U["Apresentação"]
+    V["Telas + polling dirigido · Hotwire + Stimulus"]
+  end
+  subgraph O["Orquestração · app/services + app/jobs"]
+    D["Runs::Dispatcher"]
+    J["RunJob · start | resume | watch"]
+    SE["Runs::SupervisedExecutor"]
+    OE["Runs::OpenCodeExecutor"]
+    F["Runs::Finalizer · Interrupter · Recovery"]
+    X["Github::* · Checks::Runner · Factory::* · OpenCode::*"]
+  end
+  subgraph A["Artefatos e fontes de verdade"]
+    PG[("PostgreSQL")]
+    SQL[("SQLite por Run")]
+    FS["storage/opencode · ~/fabrica-lab-workspaces"]
+  end
+  V --> D
+  V --> X
+  D --> J
+  J --> SE
+  J --> OE
+  SE --> SQL
+  SE --> F
+  OE --> FS
+  OE --> F
+  X --> PG
+  F --> PG
+</pre>
+      </div>
+      <p class="caption"><strong>Figura 2 — Mapa de componentes.</strong> Controllers finos orquestram serviços; jobs executam trabalho longo; apenas <code>Finalizer</code> e os serviços escrevem status de execução/tarefa.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Componente</th><th>Arquivo(s)</th><th>Responsabilidade</th></tr></thead>
+          <tbody>
+            <tr><td>Models</td><td><code>app/models/*</code></td><td><code>Project</code>, <code>Agent</code>, <code>Task</code>, <code>Run</code>, <code>RunAgent</code>, <code>Event</code>, <code>Check</code>, <code>Setting</code>: validações, máquina de estados da tarefa, rótulos pt-BR, parsing de repositório GitHub e defaults de configuração.</td></tr>
+            <tr><td>Runs::Dispatcher</td><td><code>app/services/runs/dispatcher.rb</code></td><td>Valida agente/tarefa/chave, cria tarefa rápida se preciso, monta a Run (motor, provedor, modelo, orçamentos) na configuração vigente, registra eventos e enfileira <code>RunJob</code>.</td></tr>
+            <tr><td>Runs::SupervisedExecutor</td><td><code>app/services/runs/supervised_executor.rb</code></td><td>Spawna o CLI do <code>supervised-agents</code> (<code>run</code>, <code>resume</code>) ou acompanha processo existente (<code>watch</code>); faz polling do SQLite, espelha agentes/eventos, aplica timeout e finaliza via <code>Finalizer</code>.</td></tr>
+            <tr><td>Runs::OpenCodeExecutor</td><td><code>app/services/runs/open_code_executor.rb</code></td><td>Cria sessão no servidor OpenCode, envia o prompt, faz polling de mensagens, converte partes em eventos (<code>prompt_sent</code>, <code>tool_called</code>, <code>assistant_message</code>, <code>session_idle</code>), responde permissões e finaliza com tokens/custo.</td></tr>
+            <tr><td>Runs::Finalizer</td><td><code>app/services/runs/finalizer.rb</code></td><td>Transições idempotentes com <code>with_lock</code>: iniciar, concluir, falhar, interromper, cancelar; atualiza tarefa (in_review / open), roster de agentes e registra eventos de fábrica.</td></tr>
+            <tr><td>Runs::Interrupter / Recovery</td><td><code>interrupter.rb</code>, <code>recovery.rb</code></td><td>Interrompe (SIGTERM ou <code>POST /interrupt</code>) ou cancela Run na fila; varredura de Runs órfãs e reenfileiramento de <em>watch</em>.</td></tr>
+            <tr><td>Runs::ProcessControl / SupervisedStore</td><td><code>process_control.rb</code>, <code>supervised_store.rb</code></td><td>Abstrai spawn/waitpid/sinais (testável) e a leitura somente-leitura do SQLite do runtime.</td></tr>
+            <tr><td>OpenCode::Client</td><td><code>app/services/open_code/client.rb</code></td><td>Cliente HTTP da API v2 do servidor OpenCode com Basic Auth, timeouts, parsing de erro e métodos tipados (<code>create_session</code>, <code>prompt</code>, <code>messages</code>, <code>interrupt</code>, <code>permissions</code>…).</td></tr>
+            <tr><td>OpenCode::ServerManager</td><td><code>app/services/open_code/server_manager.rb</code></td><td>Ciclo de vida do <code>opencode serve</code> da fábrica: porta livre, senha, XDG isolado, injeção da chave, health check e estado em <code>server.json</code>.</td></tr>
+            <tr><td>OpenCode::Inference</td><td><code>app/services/open_code/inference.rb</code></td><td>Lê a chave do ambiente (sem nunca exibi-la), valida a URL base por allowlist e lista modelos via <code>/models</code> (usado em Ajustes e no teste de conexão).</td></tr>
+            <tr><td>Factory::TaskPrompt</td><td><code>app/services/factory/task_prompt.rb</code></td><td>Monta o objetivo enviado ao agente com pedido, critérios, feedback da última revisão e orientações específicas do motor.</td></tr>
+            <tr><td>Factory::TaskReview</td><td><code>app/services/factory/task_review.rb</code></td><td>Decisão humana de revisão com validação (notas obrigatórias ao devolver/rejeitar) e evento correspondente.</td></tr>
+            <tr><td>Factory::Metrics</td><td><code>app/services/factory/metrics.rb</code></td><td>Agrega KPIs do painel: funil, execuções, taxa de conclusão, tempo médio, reinícios, agentes, revisões, checks, tokens/custo e atividade.</td></tr>
+            <tr><td>Checks::Runner</td><td><code>app/services/checks/runner.rb</code></td><td>Executa o comando no workspace com timeout e grupo de processos, captura saída/código/duração e lê a revisão git atual.</td></tr>
+            <tr><td>Github::IssueImport / PullRequestSync</td><td><code>app/services/github/*</code></td><td>Importa issues abertas como tarefas (idempotente, prioridade por label, detecta fechamento) e sincroniza estado/checks de PR.</td></tr>
+            <tr><td>Jobs</td><td><code>app/jobs/run_job.rb</code>, <code>check_execution_job.rb</code></td><td><code>RunJob(run_id, mode = start|resume|watch)</code> e <code>CheckExecutionJob(check_id)</code>. Em desenvolvimento usam o adaptador async; em produção, Solid Queue.</td></tr>
+            <tr><td>Controllers + Views</td><td><code>app/controllers</code>, <code>app/views</code></td><td>Telas Fábrica, Entregas, Tarefa, Execução, Agente, Projeto, Painel e Ajustes; fragmentos HTML para polling.</td></tr>
+            <tr><td>Stimulus</td><td><code>app/javascript/controllers</code></td><td><code>poll</code> (regiões vivas), <code>search</code> (busca client-side), <code>collapse</code> (grupos da árvore).</td></tr>
+            <tr><td>supervised-agents</td><td>gem via Git (<code>juuh42dias/supervised-agents</code>)</td><td>Runtime de atores com mailbox, supervisão hierárquica, orçamento de reinícios, checkpoints em SQLite e retomada por <code>resume</code>.</td></tr>
+            <tr><td>Servidor OpenCode</td><td><code>opencode serve</code> (binário externo)</td><td>Executa agentes reais (<code>build</code>, <code>plan</code>…) em uma sessão com ferramentas, usando o provedor <code>opencode</code> habilitado pela chave.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="dados">
+      <h2><span class="num">05</span> Modelo de dados</h2>
+      <p>Oito tabelas no PostgreSQL sustentam a interface. O roster de agentes é persistente por projeto; cada execução gera snapshots dos agentes que participaram (<code>run_agents</code>) e uma linha do tempo própria (<code>events</code>).</p>
+      <div class="diagram">
+        <pre class="mermaid">
+erDiagram
+  PROJECT ||--o{ AGENT : "roster"
+  PROJECT ||--o{ TASK : "recebe"
+  PROJECT ||--o{ RUN : "agrupa"
+  PROJECT ||--o{ EVENT : "contextualiza"
+  AGENT ||--o{ RUN : "lidera ou executa"
+  AGENT ||--o{ RUN_AGENT : "aparece em"
+  AGENT ||--o{ TASK : "responsavel"
+  TASK ||--o{ RUN : "tentativas"
+  TASK ||--o{ CHECK : "verificacoes"
+  TASK ||--o{ EVENT : "historico"
+  RUN ||--o{ RUN_AGENT : "agentes da execucao"
+  RUN ||--o{ EVENT : "eventos"
+
+  PROJECT {
+    int id PK
+    string name
+    string slug UK
+    string icon
+    string color
+    string workspace_path
+    string repo_url
+  }
+  AGENT {
+    int id PK
+    int project_id FK
+    string name
+    string role "leader|worker|opencode"
+    string engine "supervised|opencode"
+    string opencode_agent
+    string model
+    string status
+  }
+  TASK {
+    int id PK
+    int project_id FK
+    int agent_id FK
+    string title
+    text description
+    text acceptance_criteria
+    string status
+    string priority
+    string pr_url
+    string pr_state
+    jsonb pr_checks
+    int github_issue_number
+    string github_issue_state
+  }
+  RUN {
+    int id PK
+    int task_id FK
+    int agent_id FK
+    string engine
+    string status
+    string provider
+    string model
+    text objective
+    text result
+    text error
+    string store_path
+    string store_run_id
+    string opencode_session_id
+    int pid
+    jsonb config
+    jsonb usage
+  }
+  RUN_AGENT {
+    int id PK
+    int run_id FK
+    int agent_id FK
+    string store_agent_id
+    string name
+    string role
+    string status
+    int generation
+    int restart_count
+    int step
+  }
+  EVENT {
+    int id PK
+    int run_id FK
+    int task_id FK
+    string source "factory|supervised|opencode"
+    string store_event_id
+    string event_type
+    string agent_name
+    jsonb payload
+    text text
+    datetime occurred_at
+  }
+  CHECK {
+    int id PK
+    int task_id FK
+    string name
+    string command
+    string status
+    int exit_code
+    text output
+    string revision
+  }
+        </pre>
+      </div>
+      <p class="caption"><strong>Figura 3 — Entidades principais.</strong> <code>Setting</code> (chave/valor JSONB) guarda padrões de execução, workspace root e revisor padrão. Índices únicos parciais garantem idempotência: <code>(run_id, store_agent_id)</code>, <code>(run_id, store_event_id)</code> e <code>(project_id, github_issue_number)</code>.</p>
+      <div class="grid-2">
+        <div class="card"><span class="tag">Roster vs. execução</span><h4><code>Agent</code> × <code>RunAgent</code></h4><p><code>Agent</code> é quem aparece na árvore (status atual: ocioso, trabalhando, aguardando, concluído, falhou, interrompido). <code>RunAgent</code> é o snapshot por execução, com <code>store_agent_id</code>, geração, reinícios, passo, tarefa delegada, resultado e erro — permite ver o histórico sem perder execuções antigas.</p></div>
+        <div class="card"><span class="tag">Eventos</span><h4>Linha do tempo unificada</h4><p><code>source</code> distingue eventos da fábrica (revisão, checks, ciclo de vida), do runtime supervisionado (<code>llm_requested</code>, <code>subagent_crashed</code>, <code>subagent_restart_scheduled</code>…) e da sessão OpenCode (<code>tool_called</code>, <code>assistant_message</code>…). <code>store_event_id</code> evita duplicação no polling.</p></div>
+      </div>
+    </section>
+
+    <section id="fluxos">
+      <h2><span class="num">06</span> Fluxos e workflows</h2>
+
+      <h3 id="fluxo-tarefa">6.1 Ciclo de vida de uma tarefa</h3>
+      <p>Do intake ao aceite, com os dois motores de execução e os laços de retrabalho. O caminho de recuperação (falha/interrupção) devolve a tarefa para <code>open</code> e mantém a tentativa no histórico.</p>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart TD
+  A["Entrada · tarefa manual ou issue do GitHub"] --> B["Definição do trabalho · pedido + critérios de aceite + prioridade"]
+  B --> C{"Despacho · qual agente?"}
+  C -->|"Líder (Equipe supervisionada)"| D["Run supervised · plano/análise com subagentes"]
+  C -->|"Agente OpenCode"| E["Run opencode · edição no workspace"]
+  D --> F["Runtime executa · checkpoints em SQLite"]
+  E --> G["Sessão OpenCode executa · mensagens + ferramentas"]
+  F --> H["Espelhamento idempotente · RunAgents + Events no PostgreSQL"]
+  G --> H
+  H --> I["Checks no workspace · comando + saída + revisão"]
+  H --> J{"Run concluiu?"}
+  J -->|"não: falhou ou interrompeu"| K["Tarefa volta para Aberta · evento na linha do tempo"]
+  K -.->|"Retomar checkpoint ou Tentar novamente"| C
+  J -->|"sim"| L["Tarefa em revisão · aceite humano obrigatório"]
+  I --> L
+  L --> M{"Decisão humana"}
+  M -->|"Aprovar"| N["Aprovada · merge manual no PR"]
+  M -->|"Solicitar mudanças"| O["Mudanças solicitadas · feedback entra no próximo prompt"]
+  M -->|"Rejeitar"| P["Rejeitada"]
+  O --> C
+  P --> C
+  N --> Q["Fim: entrega aceita"]
+        </pre>
+      </div>
+      <p class="caption"><strong>Figura 4 — Fluxo da tarefa.</strong> Checks são opcionais e independentes da execução; o aceite só aparece quando a tarefa está <code>in_review</code>.</p>
+
+      <h3 id="fluxo-supervisionado">6.2 Execução supervisionada (<code>supervised-agents</code>)</h3>
+      <p>A Run vira um processo filho do CLI. O job Rails inicia o processo, lê snapshots do SQLite em WAL e espelha cada mudança no PostgreSQL. O runtime cuida de delegação, reinícios e gerações; a fábrica cuida de permissões, orçamento inicial, tempo limite, visualização e aceite.</p>
+      <div class="diagram">
+        <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor U as Operador
+  participant UI as Console
+  participant J as RunJob
+  participant EX as Executor
+  participant CLI as supervised-agents
+  participant DB as SQLite
+  participant PG as PostgreSQL
+  U->>UI: Iniciar execução
+  UI->>PG: cria Run queued + evento
+  UI-->>J: perform_later(run.id, start)
+  J->>EX: start!
+  EX->>PG: Run running, tarefa running
+  EX->>CLI: spawn ruby bin/supervised-agents run ... --db sqlite
+  CLI->>DB: supervisor, llm_requested, subagentes
+  loop a cada ~0,6 s
+    EX->>DB: lê snapshot somente leitura (WAL)
+    EX->>PG: upsert RunAgents, Events, status
+    UI->>PG: polling do fragmento da Run
+    UI-->>U: status, agentes e timeline ao vivo
+  end
+  CLI->>DB: subagent_crashed, restart, geracao 2, completo
+  CLI-->>EX: processo termina com exit 0
+  EX->>PG: Run completed, tarefa in_review
+  UI-->>U: Concluída, aguardando revisão humana
+</pre>
+      </div>
+      <p class="caption"><strong>Figura 5 — Sequência de uma execução supervisionada.</strong> No cenário de simulação (<code>provider=mock</code>, cenário <code>demo</code>), o subagente <code>pesquisador</code> falha de propósito na geração 1, é reiniciado e conclui na geração 2 usando a nota já gravada no SQLite — exercitando o caminho de recuperação sem rede.</p>
+      <ol class="steps">
+        <li><strong>Orçamento definido no despacho.</strong> <code>max_restarts</code>, <code>max_steps</code>, <code>timeout</code> e capacidades são copiados de <code>Setting</code> para <code>run.config</code> no momento do despacho; mudanças posteriores em Ajustes não alteram Runs já criadas.</li>
+        <li><strong>Processo isolado.</strong> <code>RbConfig.ruby -rbundler/setup &lt;gem_bin&gt; run|resume …</code> em grupo de processos próprio; a chave vai só no ambiente do filho (<code>OPENAI_API_KEY</code>).</li>
+        <li><strong>Espelhamento idempotente.</strong> Agentes do store são mapeados para o roster (líder → agente da Run; subagentes → <code>Agent.find_or_create_worker!</code>). Eventos usam <code>s:&lt;id&gt;</code> como chave; eventos de ciclo de vida do runtime são ignorados porque a fábrica já registra os seus.</li>
+        <li><strong>Conclusão.</strong> <code>finalize</code> marca a Run como <code>completed</code>, grava resultado/duração e move a tarefa para <code>in_review</code>.</li>
+      </ol>
+
+      <h3 id="fluxo-opencode">6.3 Sessão OpenCode</h3>
+      <p>Para trabalho real dentro do workspace, a fábrica cria uma sessão no servidor OpenCode dedicado e envia o objetivo como prompt. Mensagens e chamadas de ferramenta viram eventos; tokens e custo vêm da sessão.</p>
+      <div class="diagram">
+        <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor U as Operador
+  participant UI as Console
+  participant J as RunJob
+  participant EX as Executor
+  participant SRV as opencode serve
+  participant API as Gateway de IA
+  participant PG as PostgreSQL
+  U->>UI: Iniciar execução com agente OpenCode
+  UI->>PG: cria Run queued + evento
+  UI-->>J: perform_later(run.id, start)
+  J->>EX: start!
+  EX->>SRV: sobe servidor se preciso, POST /api/session
+  EX->>SRV: POST /api/session/:id/prompt
+  loop a cada ~1 s
+    EX->>SRV: GET /api/session/:id/message
+    EX->>SRV: GET /permission e responde pendências
+    EX->>PG: upsert Events e RunAgent
+    SRV->>API: inferência com a chave da sessão
+    UI->>PG: polling do fragmento da Run
+  end
+  SRV-->>EX: mensagem idle (succeeded, failed ou interrupted)
+  EX->>PG: Run final, tarefa in_review, tokens e custo
+  UI-->>U: resultado, ferramentas e timeline
+</pre>
+      </div>
+      <p class="caption"><strong>Figura 6 — Sequência de uma sessão OpenCode.</strong> A mensagem <code>idle</code> é o sinal de término. Se o timeout estourar antes dela, o executor chama <code>POST /api/session/:id/interrupt</code> e marca a Run como interrompida.</p>
+      <div class="grid-2">
+        <div class="card amber"><span class="tag">Espelhamento</span><h4>Como as mensagens viram eventos</h4><p>Mensagens chegam da mais recente para a mais antiga e são invertidas. <code>user</code> → <code>prompt_sent</code>; cada parte <code>tool</code> de uma mensagem <code>assistant</code> → <code>tool_called</code> (nome, status, entrada resumida, saída até 4 000 caracteres); textos → <code>assistant_message</code>; <code>idle</code> → <code>session_idle</code>. Tudo é upsert por <code>store_event_id</code> (<code>msg:…</code>).</p></div>
+        <div class="card"><span class="tag">Permissões</span><h4>Menor privilégio por sessão</h4><p>A sessão nasce com <code>OpenCode::Permissions</code>: sem shell por padrão, sem acesso a diretórios externos ao workspace, sem rede (<code>webfetch</code>/<code>websearch</code>), sem subagentes e sem leitura de arquivos de segredos. Shell é opt-in em Ajustes. Pedidos pendentes de permissão são negados e registrados — não há aprovação automática.</p></div>
+      </div>
+
+      <h3 id="fluxo-recuperacao">6.4 Interrupção, retomada e recuperação</h3>
+      <p>Interromper não é cancelar. Uma Run na fila é cancelada (<code>cancelled</code>); uma Run em andamento recebe <code>SIGTERM</code> (ou <code>/interrupt</code>), o runtime grava <code>interrupted</code> no SQLite e preserva o checkpoint. O botão <strong>Retomar</strong> dispara um novo processo com <code>resume &lt;run_id&gt;</code>.</p>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart TD
+  S["Antes de cada request · Runs::Recovery.sweep! (throttle de 10 s)"] --> A{"Run queued/running · sem atualização há mais de 25 s?"}
+  A -->|"não"| Z["nada a fazer"]
+  A -->|"sim"| B["enfileira RunJob(run.id, watch) · e renova updated_at"]
+  B --> C{"Qual motor?"}
+  C -->|"supervised"| D{"PID ainda vivo?"}
+  D -->|"sim"| E["monitora até sair e finaliza · do mesmo jeito que o job original"]
+  D -->|"não"| F{"SQLite da Run está terminal?"}
+  F -->|"sim"| G["sincroniza e finaliza"]
+  F -->|"não"| H["marca interrompida · com motivo e botão Retomar"]
+  C -->|"opencode"| I{"opencode_session_id existe?"}
+  I -->|"sim"| J["relê mensagens; se idle finaliza, · senão volta ao polling até o timeout"]
+  I -->|"não"| K["falha com mensagem clara · antes de criar sessão"]
+        </pre>
+      </div>
+      <p class="caption"><strong>Figura 7 — Recuperação.</strong> O mesmo fluxo cobre restart do servidor em desenvolvimento, perda do job e processos que continuam vivos sem ninguém observando.</p>
+      <div class="callout warn"><span class="ico">!</span><div><strong>Detalhe importante da retomada:</strong> ao relançar o CLI, o SQLite ainda reporta <code>interrupted</code> por alguns instantes até o runtime reabrir o run (<code>reopen_run!</code>). O executor marca <code>@resuming = true</code> e ignora esse estado transitório; caso o processo termine sem reabrir, a Run é interrompida novamente com o motivo e o log.</div></div>
+
+      <h3 id="fluxo-checks">6.5 Verificações e aceite humano</h3>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart TD
+  A["Tarefa em revisão"] --> B["Revisor lê resultado, checks e PR"]
+  B --> C{"Decisão humana"}
+  C -->|"Aprovar"| D["approved · evento review_approved"]
+  C -->|"Solicitar mudanças"| E["changes_requested · notas obrigatórias"]
+  C -->|"Rejeitar"| F["rejected · notas obrigatórias"]
+  E --> G["Próximo despacho inclui o feedback no objetivo"]
+  F --> G
+  G --> H["Nova Run"]
+  H --> A
+  D --> I["Merge manual no GitHub"]
+</pre>
+      </div>
+      <p class="caption"><strong>Figura 8 — Verificação e aceite.</strong> Checks rodam no diretório do projeto (<code>project.workspace_dir</code>), nunca dentro do runtime supervisionado. A saída é truncada em 40 000 bytes e o timeout padrão é 120 s.</p>
+
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart LR
+  J["Adicionar check · nome + comando"] --> K["Rodar check ou Rodar todos"]
+  K --> L["CheckExecutionJob · bash -lc no workspace, timeout"]
+  L --> M["status, saída, código, duração, revisão git"]
+  M --> N["Evento check_passed, check_failed ou check_error"]
+        </pre>
+      </div>
+      <p class="caption"><strong>Figura 8b — Verificações.</strong> “Rodar todos” enfileira um <code>CheckExecutionJob</code> por check; a região viva da tarefa acompanha até os checks saírem de <code>queued/running</code>.</p>
+
+      <h3 id="fluxo-github">6.6 GitHub: issues como backlog e PR como contexto</h3>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart TD
+  I["Issue aberta no GitHub"] -->|"gh issue list --json"| IMP["Github::IssueImport"]
+  IMP -->|"número ainda não importado"| T1["Nova Task open · título, corpo, labels, prioridade, URL"]
+  IMP -->|"Task existente e ainda open"| T2["Atualiza título, corpo, labels e prioridade"]
+  IMP -->|"Task em running, in_review, approved..."| T3["Não sobrescreve conteúdo · conta como sem mudança"]
+  IMP -->|"Estava importada e não está mais entre as abertas"| T4["github_issue_state=closed · evento github_issue_closed, status intacto"]
+  T1 --> BK["Backlog em Entregas"]
+  T2 --> BK
+  PR["URL do PR na tarefa"] -->|"gh pr view --json"| SYNC["Github::PullRequestSync"]
+  SYNC --> T5["pr_state, pr_checks e evento pr_synced"]
+  T5 --> REV["Revisão humana decide"]
+</pre>
+      </div>
+      <p class="caption"><strong>Figura 9 — Integração GitHub.</strong> O importador usa o <code>gh</code> CLI autenticado na máquina e nunca faz push, merge ou comentário. A importação pode ser disparada por projeto ou para todos os projetos com repositório configurado.</p>
+    </section>
+
+    <section id="estados">
+      <h2><span class="num">07</span> Máquinas de estado</h2>
+      <h3>Run</h3>
+      <div class="diagram">
+        <pre class="mermaid">
+stateDiagram-v2
+  [*] --> queued: Dispatcher cria a Run
+  queued --> running: RunJob inicia
+  queued --> cancelled: Interromper antes de iniciar
+  running --> completed: runtime ou sessão conclui
+  running --> failed: erro, orçamento esgotado ou sessão falha
+  running --> interrupted: SIGTERM, /interrupt ou timeout
+  interrupted --> running: Retomar (resume no SQLite)
+  completed --> [*]
+  failed --> [*]
+  cancelled --> [*]
+        </pre>
+      </div>
+      <p class="caption"><strong>Figura 10 — Estados da Run.</strong> “Executar novamente” sempre cria uma nova Run; a anterior permanece como histórico. <code>interrupted</code> é terminal para o job, mas resumível via <code>store_run_id</code> + arquivo SQLite existente.</p>
+
+      <h3>Tarefa</h3>
+      <div class="diagram">
+        <pre class="mermaid">
+stateDiagram-v2
+  [*] --> open
+  open --> running: despacho de agente
+  running --> in_review: Run concluída
+  running --> open: Run falhou, foi interrompida ou cancelada
+  in_review --> approved: Aprovar
+  in_review --> changes_requested: Solicitar mudanças (com notas)
+  in_review --> rejected: Rejeitar (com notas)
+  changes_requested --> running: novo despacho com feedback no prompt
+  rejected --> running: novo despacho
+  approved --> [*]
+        </pre>
+      </div>
+      <p class="caption"><strong>Figura 11 — Estados da tarefa.</strong> A tabela <code>Task::TRANSITIONS</code> documenta as transições permitidas; os serviços de despacho e revisão aplicam as regras.</p>
+
+      <h3>Agente dentro de uma execução (<code>RunAgent</code>)</h3>
+      <div class="diagram">
+        <pre class="mermaid">
+stateDiagram-v2
+  [*] --> pending: criado no store
+  pending --> running: início da geração
+  running --> waiting: líder aguarda delegados
+  waiting --> running: delegação resolvida
+  running --> completed: finish / conclusão
+  running --> failed: orçamento esgotado
+  running --> interrupted: crash ou sinal
+  waiting --> interrupted: crash ou sinal
+  interrupted --> running: respawn com geração + 1
+  completed --> [*]
+  failed --> [*]
+        </pre>
+      </div>
+      <p class="caption"><strong>Figura 12 — Ciclo do agente no runtime supervisionado.</strong> <code>restart_count</code> sobe quando o reinício é agendado; <code>generation</code> sobe a cada respawn. Na interface, o roster traduz: <code>running → Trabalhando</code>, <code>waiting/pending → Aguardando</code>, <code>completed → Concluído</code>.</p>
+    </section>
+
+    <section id="operacao">
+      <h2><span class="num">08</span> Operação e configuração</h2>
+      <div class="grid-2">
+        <div class="card"><span class="tag">Variáveis de ambiente</span><h4>Chaves e caminhos</h4><p><code>OPENCODE_API_KEY_SELF_AGENT</code> (obrigatória para IA real e para habilitar modelos <code>opencode/*</code> no servidor), <code>OPENCODE_BIN</code> (opcional), <code>OPENCODE_FACTORY_HOME</code> (opcional). Nunca comite a chave; use <code>.env</code> local ou <code>export</code> no shell.</p></div>
+        <div class="card"><span class="tag">Diretórios locais</span><h4>Ignorados pelo Git e com permissões restritas</h4><p><code>storage/supervised/runs/run-&lt;id&gt;.sqlite3</code> + <code>.log</code> (uma por Run) e <code>storage/opencode/</code> (servidor, sessões, <code>server.json</code>) ficam em diretórios <code>0700</code> com arquivos <code>0600</code>. O workspace padrão dos projetos sem <code>workspace_path</code> é <code>~/fabrica-lab-workspaces/&lt;slug&gt;/</code> — fora do repositório da fábrica.</p></div>
+        <div class="card"><span class="tag">Jobs</span><h4>Dev × produção</h4><p>Em desenvolvimento o adaptador é <code>async</code> (jobs rodam no processo do Puma). Em produção, Solid Queue com <code>bin/jobs</code>. A recuperação existe justamente porque, em dev, um restart pode perder o job observador.</p></div>
+        <div class="card"><span class="tag">Ajustes na interface</span><h4>O que dá para mudar sem reiniciar</h4><p>Provedor e modelo padrão da equipe supervisionada, base URL do gateway, orçamentos, capacidade <code>web_search</code>, agente/modelo/timeout OpenCode, workspace root, timeout de checks, revisor padrão. Iniciar, reiniciar e parar o servidor OpenCode da fábrica.</p></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Comando</th><th>Para que serve</th></tr></thead>
+          <tbody>
+            <tr><td><code>bin/setup</code></td><td>Instala dependências, prepara o banco e sobe o servidor (ou <code>bin/setup --skip-server</code>).</td></tr>
+            <tr><td><code>bin/rails db:seed</code></td><td>Cria o projeto Geral com líder Maestro e agente OpenCode Build. Com <code>SEED_DEMO=1</code> cria projetos/tarefas de exemplo e roda uma execução mock.</td></tr>
+            <tr><td><code>bin/dev</code></td><td>Sobe o servidor Rails em desenvolvimento (em produção, <code>bin/jobs</code> junto do Puma).</td></tr>
+            <tr><td><code>bin/rails test</code></td><td>Suíte Minitest: modelos, executores (incluindo o CLI real em modo mock e interrupção + retomada), dispatcher, revisão, checks, importação de issues, recuperação e fluxos de integração.</td></tr>
+            <tr><td><code>bin/rubocop</code> · <code>bin/brakeman</code> · <code>bin/bundler-audit</code> · <code>bin/importmap audit</code></td><td>Lint, análise estática de segurança e auditoria de dependências — todos rodam no CI do GitHub Actions.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout"><span class="ico">i</span><div><strong>Se algo travar:</strong> verifique <code>storage/opencode/server.log</code> (servidor OpenCode), <code>storage/supervised/runs/run-&lt;id&gt;.log</code> (runtime de uma Run) e o log do Rails. Em Ajustes, “Testar conexão” confirma a chave e o gateway; “Reiniciar” recria o servidor OpenCode da fábrica.</div></div>
+    </section>
+
+    <section id="limites">
+      <h2><span class="num">09</span> Segurança, limites e não-objetivos</h2>
+      <div class="callout danger"><span class="ico">!</span><div><strong>Escopo de estudo:</strong> não exponha esta aplicação na internet sem proteção adicional. O padrão é local e sem senha; para exigir autenticação, defina <code>FACTORY_AUTH_USER</code> e <code>FACTORY_AUTH_PASSWORD</code> (HTTP Basic). Qualquer pessoa com acesso à interface pode criar tarefas, checks (comandos) e despachar agentes.</div></div>
+      <ul>
+        <li><strong>Autenticação opcional (HTTP Basic), sem multiusuário:</strong> o gate é ativado por <code>FACTORY_AUTH_USER</code>/<code>FACTORY_AUTH_PASSWORD</code>; o revisor é um campo de texto e não há papéis nem trilha por conta.</li>
+        <li><strong>Sem sandbox de SO:</strong> checks rodam em <code>bash -lc</code> no workspace do projeto. O agente OpenCode tem permissões restritas por sessão (sem shell por padrão), mas, quando o shell é habilitado, executa com a autoridade do seu usuário. Isolamento real exige containers/VMs por execução.</li>
+        <li><strong>Dependências locais:</strong> <code>opencode</code> e <code>gh</code> precisam estar instalados; em produção, use TLS (<code>force_ssl</code>) e <code>FACTORY_ALLOWED_HOSTS</code>.</li>
+        <li><strong>Sem merge ou push automáticos:</strong> PRs são lidos via <code>gh</code>; branches e commits são responsabilidade do agente/humano no workspace.</li>
+        <li><strong>Supervisão durável, não distribuída:</strong> um runtime ativo por banco SQLite; cada Run tem o seu. Garantia <em>at-least-once</em> para chamadas de LLM em voo.</li>
+        <li><strong>Tokens/custo:</strong> medidos nas sessões OpenCode; a equipe supervisionada não devolve uso por Run.</li>
+        <li><strong>Dependências locais:</strong> <code>opencode</code> no PATH (ou <code>OPENCODE_BIN</code>) para o motor OpenCode; <code>gh</code> autenticado para issues/PRs; PostgreSQL para a aplicação.</li>
+      </ul>
+      <h3>Próximos passos possíveis</h3>
+      <ul>
+        <li>Isolar execuções em containers por Run, com limite de CPU/memória e rede.</li>
+        <li>Webhooks do GitHub (issues e PRs) em vez de importação sob demanda.</li>
+        <li>Autenticação e papéis (operador, revisor, admin) com trilha de auditoria.</li>
+        <li>Métricas de custo da equipe supervisionada e comparação entre modelos.</li>
+        <li>Checkout/worktree por execução para permitir execuções paralelas no mesmo repositório.</li>
+      </ul>
+    </section>
+
+    <section id="referencias">
+      <h2><span class="num">10</span> Referências</h2>
+      <ul>
+        <li><a href="https://encore.dev/articles/what-is-an-ai-software-factory" target="_blank" rel="noopener">What Is an AI Software Factory? — Ivan Cernja, Encore</a></li>
+        <li><a href="https://vercel.com/i/what-is-an-ai-software-factory" target="_blank" rel="noopener">What is an AI software factory? — Ben Sabic, Vercel</a></li>
+        <li><a href="https://github.com/juuh42dias/supervised-agents" target="_blank" rel="noopener">supervised-agents — orquestrador agêntico supervisionado em Ruby (Actor Model + SQLite)</a></li>
+        <li><a href="https://opencode.ai/docs/" target="_blank" rel="noopener">OpenCode — documentação (CLI, servidor e API)</a></li>
+        <li><a href="https://github.com/juuh42dias/software-factory-lab" target="_blank" rel="noopener">Fábrica Lab — código-fonte deste estudo</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      Fábrica Lab · documento de arquitetura v1 · projeto experimental para estudo · sem garantias de produção.<br>
+      Diagramas renderizados com Mermaid (CDN). O código-fonte, o <code>README.md</code>, o <code>PRODUCT.md</code> e o <code>DESIGN.md</code> vivem no repositório.
+    </footer>
+  </main>
+</div>
+
+<script type="module">
+  const root = document.documentElement;
+  const blocks = Array.from(document.querySelectorAll('.diagram .mermaid'));
+
+  // Guarda o texto original (Mermaid) antes de qualquer substituição por SVG.
+  const sources = blocks.map((el) => el.textContent.replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').trim());
+
+  const showSource = (el, source) => {
+    el.innerHTML = '';
+    const pre = document.createElement('pre');
+    pre.style.cssText = 'white-space:pre-wrap;text-align:left;font-family:var(--mono);font-size:12px;color:var(--text-3);margin:0';
+    pre.textContent = source;
+    el.appendChild(pre);
+  };
+
+  let mermaid = null;
+  try {
+    ({ default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'));
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'dark',
+      securityLevel: 'strict',
+      themeVariables: {
+        darkMode: true,
+        background: '#0e1016',
+        primaryColor: '#1a1f31',
+        primaryTextColor: '#f2f3f7',
+        primaryBorderColor: '#7c8cff',
+        secondaryColor: '#151925',
+        secondaryTextColor: '#e6e9f2',
+        secondaryBorderColor: '#5f6db3',
+        tertiaryColor: '#14171f',
+        tertiaryTextColor: '#b7bdcb',
+        tertiaryBorderColor: '#394158',
+        lineColor: '#8b94ad',
+        textColor: '#dfe3ee',
+        mainBkg: '#161a26',
+        nodeBorder: '#58628a',
+        clusterBkg: '#10131b',
+        clusterBorder: '#2c3346',
+        edgeLabelBackground: '#0e1016',
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontSize: '14px',
+        actorBkg: '#181d2c',
+        actorBorder: '#7c8cff',
+        actorTextColor: '#f2f3f7',
+        actorLineColor: '#3a4258',
+        signalColor: '#aab2c8',
+        signalTextColor: '#e6e9f2',
+        labelBoxBkgColor: '#141824',
+        labelBoxBorderColor: '#58628a',
+        labelTextColor: '#dfe3ee',
+        loopTextColor: '#dfe3ee',
+        noteBkgColor: '#1d1a12',
+        noteTextColor: '#ffe1c2',
+        noteBorderColor: '#8a6a3a',
+        activationBkgColor: '#1a1f31',
+        activationBorderColor: '#7c8cff',
+        sequenceNumberColor: '#0a0c17'
+      },
+      flowchart: { curve: 'basis', htmlLabels: true, useMaxWidth: false, padding: 14, nodeSpacing: 38, rankSpacing: 46, wrappingWidth: 230 },
+      sequence: { useMaxWidth: false, wrap: true, width: 170, height: 46, boxMargin: 8, messageMargin: 32, actorMargin: 44, mirrorActors: true },
+      er: { useMaxWidth: false, entityPadding: 14, fontSize: 12.5 },
+      state: { useMaxWidth: false }
+    });
+  } catch (error) {
+    root.classList.add('no-mermaid');
+    console.warn('Mermaid não carregou (sem internet?):', error);
+  }
+
+  if (mermaid) {
+    // Renderização sob demanda: cada diagrama é renderizado quando se aproxima da viewport,
+    // em fila sequencial para não disputar o layout do Mermaid.
+    let queue = Promise.resolve();
+    const renderBlock = async (index) => {
+      const el = blocks[index];
+      const source = sources[index];
+      el.innerHTML = '<span class="diagram-loading">renderizando diagrama…</span>';
+      try {
+        const { svg } = await mermaid.render('mermaid-diagram-' + index, source);
+        el.innerHTML = svg;
+        const node = el.querySelector('svg');
+        if (node) {
+          node.removeAttribute('style');
+          node.style.maxWidth = 'none';
+          // Se o diagrama é só um pouco mais largo que a coluna, ele escala para caber;
+          // se for muito largo, mantém o tamanho natural e a coluna rola na horizontal.
+          const natural = node.getBoundingClientRect().width;
+          const available = el.clientWidth;
+          if (natural > available && natural <= available * 1.6) {
+            node.style.maxWidth = '100%';
+            node.style.width = '100%';
+            node.style.height = 'auto';
+          }
+        }
+      } catch (error) {
+        console.warn('Falha ao renderizar diagrama ' + index, error);
+        showSource(el, source);
+      }
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const index = blocks.indexOf(entry.target);
+        observer.unobserve(entry.target);
+        queue = queue.then(() => renderBlock(index));
+      });
+    }, { rootMargin: '900px 0px' });
+
+    blocks.forEach((el, index) => {
+      el.innerHTML = '<span class="diagram-loading">diagrama ' + (index + 1) + ' de ' + blocks.length + '</span>';
+      observer.observe(el);
+    });
+  } else {
+    blocks.forEach((el, index) => showSource(el, sources[index]));
+  }
+</script>
+</body>
+</html>

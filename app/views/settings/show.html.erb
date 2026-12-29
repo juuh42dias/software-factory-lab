@@ -1,0 +1,259 @@
+<% content_for :title, "Ajustes" %>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Ajustes</h1>
+    <p class="page-sub">Credenciais, políticas de execução e workspace. A chave de IA vive só no ambiente — nunca no banco.</p>
+  </div>
+</div>
+
+<div class="settings-grid">
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Conexão de IA — OpenCode</h2>
+      <span class="panel-meta">variável de ambiente</span>
+    </header>
+    <div class="key-status <%= @key_configured ? "is-on" : "is-off" %>">
+      <span class="dot-live <%= @key_configured ? "is-on" : "is-off" %>" aria-hidden="true"></span>
+      <div>
+        <% if @key_configured %>
+          <strong><code>OPENCODE_API_KEY_SELF_AGENT</code> configurada</strong>
+          <p>
+            A chave está presente no ambiente e nunca é exibida pela interface (nem parcialmente).
+            Ela autentica o gateway OpenCode Go da equipe supervisionada e é injetada como
+            <code>OPENCODE_API_KEY</code> no servidor OpenCode da fábrica.
+          </p>
+        <% else %>
+          <strong><code>OPENCODE_API_KEY_SELF_AGENT</code> ausente</strong>
+          <p>
+            Exporte a chave no shell antes de subir o servidor:
+            <code>export OPENCODE_API_KEY_SELF_AGENT=…</code>.
+            Sem ela, use o modo Simulação na equipe supervisionada ou os modelos gratuitos
+            <code>opencode/*-free</code> nas sessões OpenCode.
+          </p>
+        <% end %>
+      </div>
+    </div>
+
+    <%= form_with url: test_connection_settings_path, method: :post, class: "form-inline" do %>
+      <div class="field grow">
+        <label class="label" for="test_base_url">URL base do gateway para testar</label>
+        <input id="test_base_url" type="url" name="base_url" class="input input-mono" value="<%= @settings['supervised_base_url'] %>">
+      </div>
+      <button class="btn btn-ghost" type="submit"><%= icon("zap", size: 15) %> Testar conexão</button>
+    <% end %>
+    <p class="form-hint">O teste consulta <code>/models</code> com a chave do ambiente e informa quantos modelos respondem. Nada é salvo.</p>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Equipe supervisionada</h2>
+      <span class="panel-meta">supervised-agents</span>
+    </header>
+    <%= form_with url: settings_path, method: :patch, class: "form-stack" do %>
+      <input type="hidden" name="settings[capabilities][]" value="">
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label class="label" for="s_provider">Provedor padrão</label>
+          <select id="s_provider" name="settings[supervised_provider]" class="input select">
+            <option value="openai" <%= "selected" if @settings["supervised_provider"] == "openai" %>>OpenCode Go (IA real)</option>
+            <option value="mock" <%= "selected" if @settings["supervised_provider"] == "mock" %>>Simulação (mock)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="s_model">Modelo padrão</label>
+          <input id="s_model" name="settings[supervised_model]" type="text" class="input input-mono" value="<%= @settings['supervised_model'] %>" list="supervised-models" autocomplete="off">
+          <datalist id="supervised-models">
+            <% @documented_models.each do |model| %><option value="<%= model %>"></option><% end %>
+          </datalist>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="s_base_url">Base URL do gateway</label>
+        <input id="s_base_url" name="settings[supervised_base_url]" type="url" class="input input-mono" value="<%= @settings['supervised_base_url'] %>">
+        <p class="form-hint">Padrão: <code>https://opencode.ai/inference/go/openai/v1</code>. A chave vai como Bearer token; o runtime envia <code>x-opencode-session</code>.</p>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label class="label" for="s_restarts">Máx. reinícios</label>
+          <input id="s_restarts" name="settings[supervised_max_restarts]" type="number" min="0" max="20" class="input" value="<%= @settings['supervised_max_restarts'] %>">
+        </div>
+        <div class="field">
+          <label class="label" for="s_steps">Máx. passos</label>
+          <input id="s_steps" name="settings[supervised_max_steps]" type="number" min="1" max="50" class="input" value="<%= @settings['supervised_max_steps'] %>">
+        </div>
+        <div class="field">
+          <label class="label" for="s_timeout">Timeout (s)</label>
+          <input id="s_timeout" name="settings[supervised_timeout]" type="number" min="30" max="7200" class="input" value="<%= @settings['supervised_timeout'] %>">
+        </div>
+      </div>
+
+      <label class="check-line">
+        <input type="checkbox" name="settings[capabilities][]" value="web_search" <%= "checked" if Array(@settings["supervised_capabilities"]).include?("web_search") %>>
+        <span>Habilitar capacidade <code>web_search</code> (busca no DuckDuckGo registrada no contexto durável)</span>
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><%= icon("check", size: 15) %> Salvar equipe supervisionada</button>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Servidor OpenCode da fábrica</h2>
+      <span class="panel-meta">sessões build/plan</span>
+    </header>
+
+    <div class="server-card <%= @server_status[:running] ? "is-on" : "is-off" %>">
+      <div class="server-state">
+        <span class="dot-live <%= @server_status[:running] ? "is-on" : "is-off" %>" aria-hidden="true"></span>
+        <div>
+          <strong><%= @server_status[:running] ? "Servidor ativo · v#{@server_status[:version]}" : "Servidor parado" %></strong>
+          <p>
+            <% if @server_status[:running] %>
+              <code><%= @server_status[:url] %></code> · processo <code><%= @server_status[:pid] %></code>
+            <% else %>
+              Sobe sob demanda na primeira sessão OpenCode ou ao clicar em Iniciar.
+            <% end %>
+          </p>
+        </div>
+      </div>
+      <p class="form-hint">
+        Diretório isolado: <code class="wrap"><%= @server_status[:home] %></code>.
+        Cada sessão recebe a política <code>OpenCode::Permissions</code>: sem acesso a diretórios externos,
+        sem leitura de <code>.env</code>/segredos, sem rede (<code>webfetch</code>/<code>websearch</code>) e
+        <strong>sem shell por padrão</strong>. Pedidos pendentes de permissão (<code>ask</code>) são negados
+        automaticamente — não há aprovação automática. Ainda assim não há sandbox de SO: veja
+        <a class="link" href="/docs/arquitetura.html#limites" target="_blank" rel="noopener">limites</a>.
+      </p>
+      <div class="button-row">
+        <%= button_to opencode_server_settings_path, params: { operation: "start" }, class: "btn btn-sm btn-ghost" do %>
+          <%= icon("play", size: 13) %> Iniciar
+        <% end %>
+        <%= button_to opencode_server_settings_path, params: { operation: "restart" }, class: "btn btn-sm btn-ghost" do %>
+          <%= icon("rotate", size: 13) %> Reiniciar
+        <% end %>
+        <%= button_to opencode_server_settings_path, params: { operation: "stop" }, class: "btn btn-sm btn-danger-ghost",
+                      form: { data: { turbo_confirm: "Parar o servidor OpenCode da fábrica?" } } do %>
+          <%= icon("stop", size: 13) %> Parar
+        <% end %>
+      </div>
+    </div>
+
+    <%= form_with url: settings_path, method: :patch, class: "form-stack" do %>
+      <div class="form-grid-2">
+        <div class="field">
+          <label class="label" for="s_oc_agent">Agente OpenCode padrão</label>
+          <select id="s_oc_agent" name="settings[opencode_agent]" class="input select">
+            <% %w[build plan general explore].each do |agent_id| %>
+              <option value="<%= agent_id %>" <%= "selected" if @settings["opencode_agent"] == agent_id %>><%= agent_id %></option>
+            <% end %>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="s_oc_timeout">Timeout (s)</label>
+          <input id="s_oc_timeout" name="settings[opencode_timeout]" type="number" min="30" max="7200" class="input" value="<%= @settings['opencode_timeout'] %>">
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="s_oc_model">Modelo padrão</label>
+        <input id="s_oc_model" name="settings[opencode_model]" type="text" class="input input-mono" value="<%= @settings['opencode_model'] %>" list="opencode-models" autocomplete="off">
+        <datalist id="opencode-models">
+          <option value="opencode/deepseek-v4.1-flash-free"></option>
+          <option value="opencode/big-pickle"></option>
+          <option value="opencode/muse-ember-1.1-free"></option>
+        </datalist>
+        <p class="form-hint">Formato <code>provedor/modelo</code>. Modelos <code>opencode/*-free</code> funcionam dentro do cliente OpenCode.</p>
+      </div>
+
+      <input type="hidden" name="settings[opencode_allow_shell]" value="0">
+      <label class="check-line check-line-warn">
+        <input type="checkbox" name="settings[opencode_allow_shell]" value="1" <%= "checked" if ActiveModel::Type::Boolean.new.cast(@settings["opencode_allow_shell"]) %>>
+        <span>
+          <strong>Permitir shell nas sessões OpenCode</strong> (padrão: desligado).
+          Com shell habilitado, o agente executa comandos como o seu usuário — inclusive ler arquivos do workspace
+          (ex.: <code>.env</code>) e variáveis de ambiente. Regras bloqueiam comandos destrutivos e
+          <code>git push</code>/<code>git commit</code>, mas não substituem isolamento por container.
+          Habilite apenas em workspace sem segredos.
+        </span>
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><%= icon("check", size: 15) %> Salvar sessões OpenCode</button>
+      </div>
+    <% end %>
+
+    <p class="form-hint">
+      Agentes OpenCode vivem no roster de cada projeto.
+      <%= link_to "Adicionar agente OpenCode", new_agent_path, class: "link" %>.
+    </p>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Workspace e verificações</h2>
+    </header>
+    <%= form_with url: settings_path, method: :patch, class: "form-stack" do %>
+      <div class="field">
+        <label class="label" for="s_workspace">Workspace root</label>
+        <input id="s_workspace" name="settings[workspace_root]" type="text" class="input input-mono" value="<%= @settings['workspace_root'] %>" placeholder="<%= Setting.workspace_root %>">
+        <p class="form-hint">Vazio usa <code>~/fabrica-lab-workspaces</code> (fora do repositório da fábrica, para que os agentes não alcancem o código e os artefatos da Fábrica Lab). Cada projeto sem caminho próprio ganha uma pasta com seu slug.</p>
+      </div>
+      <div class="form-grid-3">
+        <div class="field">
+          <label class="label" for="s_max_runs">Máx. execuções ativas</label>
+          <input id="s_max_runs" name="settings[max_active_runs]" type="number" min="1" max="50" class="input" value="<%= @settings['max_active_runs'] %>">
+        </div>
+        <div class="field">
+          <label class="label" for="s_check_timeout">Timeout dos checks (s)</label>
+          <input id="s_check_timeout" name="settings[check_timeout]" type="number" min="5" max="3600" class="input" value="<%= @settings['check_timeout'] %>">
+        </div>
+        <div class="field">
+          <label class="label" for="s_reviewer">Revisor padrão</label>
+          <input id="s_reviewer" name="settings[default_reviewer]" type="text" class="input" value="<%= @settings['default_reviewer'] %>" placeholder="<%= ENV['USER'].presence || 'Revisor' %>">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><%= icon("check", size: 15) %> Salvar workspace</button>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="panel panel-about">
+    <header class="panel-head">
+      <h2 class="panel-title">Sobre este projeto</h2>
+      <span class="tag tag-experimental">experimental</span>
+    </header>
+    <div class="about-copy">
+      <p>
+        <strong>Fábrica Lab é um projeto experimental para estudo.</strong>
+        Ele existe para explorar, na prática, o que os artigos sobre <em>AI software factories</em> descrevem:
+        intake, definição de trabalho, execução por agentes em ambiente isolado, verificação com evidências,
+        aceite humano e acompanhamento do que aconteceu depois.
+      </p>
+      <p>
+        Não há garantia de produção, RBAC ou isolamento por container. O agente OpenCode recebe permissões
+        restritas por sessão (sem shell por padrão), mas executa com o seu usuário do SO — rode apenas em
+        máquinas e repositórios de teste, com workspaces sem segredos reais.
+      </p>
+      <p>
+        <strong>Acesso:</strong>
+        <% if @gatekeeper_enabled %>
+          proteção por senha (HTTP Basic) ativa via <code>FACTORY_AUTH_USER</code> / <code>FACTORY_AUTH_PASSWORD</code>.
+        <% else %>
+          sem senha — use apenas em <code>localhost</code>. Defina <code>FACTORY_AUTH_USER</code> e <code>FACTORY_AUTH_PASSWORD</code> para exigir HTTP Basic.
+        <% end %>
+      </p>
+      <ul class="link-list">
+        <li><%= link_to "Documento de arquitetura (HTML + Mermaid)", "/docs/arquitetura.html", target: "_blank", rel: "noopener", class: "link" %></li>
+        <li><%= link_to "What Is an AI Software Factory? — Encore", "https://encore.dev/articles/what-is-an-ai-software-factory", target: "_blank", rel: "noopener", class: "link" %></li>
+        <li><%= link_to "What is an AI software factory? — Vercel", "https://vercel.com/i/what-is-an-ai-software-factory", target: "_blank", rel: "noopener", class: "link" %></li>
+        <li><%= link_to "supervised-agents — runtime de supervisão usado como base", "https://github.com/juuh42dias/supervised-agents", target: "_blank", rel: "noopener", class: "link" %></li>
+      </ul>
+    </div>
+  </section>
+</div>

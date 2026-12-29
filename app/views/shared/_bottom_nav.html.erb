@@ -1,0 +1,10 @@
+<nav class="bottom-nav" aria-label="Navegação principal">
+  <% nav_items.each do |item| %>
+    <%= link_to nav_path(item), class: [ "bottom-link", ("is-active" if nav_section == item[:key]) ],
+                aria: { current: (nav_section == item[:key] ? "page" : nil), label: item[:label] },
+                title: item[:label] do %>
+      <%= icon(item[:icon], size: 20) %>
+      <span class="bottom-label"><%= item[:label] %></span>
+    <% end %>
+  <% end %>
+</nav>

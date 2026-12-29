@@ -1,0 +1,150 @@
+<% content_for :title, "Painel" %>
+<% m = @metrics %>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Painel</h1>
+    <p class="page-sub">Sinais da fábrica: o que está fluindo e onde o processo trava.</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <article class="kpi">
+    <span class="kpi-label">Execuções ativas</span>
+    <strong class="kpi-value"><%= m.runs_active %></strong>
+    <span class="kpi-sub">de <%= m.runs_total %> no total · <%= m.active_agents %> agentes acionados</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi-label">Taxa de conclusão</span>
+    <strong class="kpi-value"><%= format_percent(m.success_rate) %></strong>
+    <span class="kpi-sub"><%= m.runs_completed %> concluídas · <%= m.runs_failed %> falhas · <%= m.runs_interrupted %> interrompidas</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi-label">Tempo médio</span>
+    <strong class="kpi-value"><%= m.avg_duration_ms ? format_duration(m.avg_duration_ms) : "—" %></strong>
+    <span class="kpi-sub">execuções concluídas</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi-label">Reinícios de subagentes</span>
+    <strong class="kpi-value"><%= m.restarts_total %></strong>
+    <span class="kpi-sub">retrabalho por falha, retomado do checkpoint</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi-label">Aprovação humana</span>
+    <strong class="kpi-value"><%= format_percent(m.approval_rate) %></strong>
+    <span class="kpi-sub"><%= m.reviews_total %> <%= m.reviews_total == 1 ? "decisão registrada" : "decisões registradas" %></span>
+  </article>
+  <article class="kpi">
+    <span class="kpi-label">Checks ok</span>
+    <strong class="kpi-value"><%= format_percent(m.checks_ok_rate) %></strong>
+    <span class="kpi-sub"><%= m.checks_passed %> de <%= m.checks_total %> verificações passaram</span>
+  </article>
+</div>
+
+<div class="dash-grid">
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Funil da fábrica</h2>
+      <span class="panel-meta">tarefas por estágio</span>
+    </header>
+    <% max_tasks = [ m.tasks_by_status.values.max.to_i, 1 ].max %>
+    <ul class="funnel">
+      <% Task::STATUSES.each do |status| %>
+        <% count = m.tasks_by_status[status].to_i %>
+        <% tone = tone_for_task_status(status) %>
+        <li>
+          <span class="funnel-label"><span class="status-dot tone-<%= tone %>"></span><%= Task::STATUS_LABELS[status] %></span>
+          <span class="funnel-bar"><span class="funnel-fill fill-<%= tone %>" style="width: <%= (count.to_f / max_tasks * 100).round %>%"></span></span>
+          <span class="funnel-value"><%= count %></span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Execuções por dia</h2>
+      <span class="panel-meta">últimos 7 dias</span>
+    </header>
+    <% day_max = [ m.runs_by_day.values.max.to_i, 1 ].max %>
+    <div class="bars" role="img" aria-label="Execuções criadas por dia nos últimos 7 dias">
+      <% m.runs_by_day.each do |day, count| %>
+        <div class="bar-col" title="<%= day.strftime('%d/%m') %>: <%= count %> <%= count == 1 ? 'execução' : 'execuções' %>">
+          <span class="bar-value"><%= count.positive? ? count : "" %></span>
+          <span class="bar-track"><span class="bar-fill" style="height: <%= count.positive? ? [ (count.to_f / day_max * 100).round, 8 ].max : 0 %>%"></span></span>
+          <span class="bar-label"><%= %w[dom seg ter qua qui sex sáb][day.wday] %></span>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Agentes por status</h2>
+      <span class="panel-meta"><%= m.agents_count %> no roster</span>
+    </header>
+    <ul class="stat-list">
+      <% Agent::STATUSES.each do |status| %>
+        <li>
+          <span class="stat-key"><%= icon(tone_icon(tone_for_agent_status(status)), size: 14) %> <%= Agent::STATUS_LABELS[status] %></span>
+          <span class="stat-val"><%= m.agents_by_status[status].to_i %></span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Revisão e verificação</h2>
+    </header>
+    <ul class="stat-list">
+      <li><span class="stat-key">Aprovadas na revisão</span><span class="stat-val"><%= m.review_counts["approved"] %></span></li>
+      <li><span class="stat-key">Mudanças solicitadas</span><span class="stat-val"><%= m.review_counts["changes_requested"] %></span></li>
+      <li><span class="stat-key">Rejeitadas</span><span class="stat-val"><%= m.review_counts["rejected"] %></span></li>
+      <li><span class="stat-key">Checks falhos ou com erro</span><span class="stat-val"><%= m.checks_counts["failed"].to_i + m.checks_counts["error"].to_i %></span></li>
+      <li><span class="stat-key">Tarefas aguardando execução</span><span class="stat-val"><%= m.tasks_by_status["open"].to_i + m.tasks_by_status["changes_requested"].to_i %></span></li>
+    </ul>
+  </section>
+
+  <section class="panel panel-span">
+    <header class="panel-head">
+      <h2 class="panel-title">Uso de IA</h2>
+      <span class="panel-meta">medido nas sessões OpenCode</span>
+    </header>
+    <dl class="stat-pairs">
+      <div><dt>Tokens</dt><dd><%= format_number(m.tokens_total) %></dd></div>
+      <div><dt>Custo estimado</dt><dd><%= format_cost(m.cost_total) %></dd></div>
+      <div><dt>Equipe supervisionada</dt><dd><%= m.runs_by_engine["supervised"].to_i %></dd></div>
+      <div><dt>Sessões OpenCode</dt><dd><%= m.runs_by_engine["opencode"].to_i %></dd></div>
+    </dl>
+    <p class="panel-hint">A equipe supervisionada chama o gateway OpenCode Go; o runtime não devolve tokens/custo por run, então esses números vêm das sessões OpenCode.</p>
+  </section>
+
+  <section class="panel panel-span">
+    <header class="panel-head">
+      <h2 class="panel-title">Atividade recente</h2>
+    </header>
+    <% if m.events_recent.any? %>
+      <ol class="timeline timeline-compact">
+        <% m.events_recent.each do |event| %>
+          <li class="timeline-item tone-<%= event.tone %>">
+            <span class="timeline-icon"><%= icon(event_icon_for(event), size: 13) %></span>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <span class="timeline-label"><%= event.summary.presence || event.label %></span>
+                <time class="timeline-time" title="<%= full_time_pt(event.occurred_at) %>"><%= time_ago_pt(event.occurred_at) %></time>
+              </div>
+              <p class="timeline-detail">
+                <% if event.run %>Execução #<%= event.run_id %> · <% end %>
+                <%= event.project&.name || "—" %>
+                <% if event.task %> · <%= link_to event.task.title.truncate(52), task_path(event.task), class: "link" %><% end %>
+              </p>
+            </div>
+          </li>
+        <% end %>
+      </ol>
+    <% else %>
+      <p class="muted-text">Nada registrado ainda. Crie uma tarefa e dispare uma execução para começar a medir a fábrica.</p>
+    <% end %>
+  </section>
+</div>

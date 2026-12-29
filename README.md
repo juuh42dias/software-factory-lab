@@ -1,0 +1,225 @@
+# Fábrica Lab
+
+[![CI](https://github.com/juuh42dias/software-factory-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/juuh42dias/software-factory-lab/actions/workflows/ci.yml)
+![Rails](https://img.shields.io/badge/Rails-8.1-CC0000?logo=rubyonrails&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Ruby](https://img.shields.io/badge/Ruby-4.0-CC342D?logo=ruby&logoColor=white)
+![Status](https://img.shields.io/badge/status-experimental-FF9F4A)
+![License](https://img.shields.io/badge/license-MIT-5FE3A1)
+
+> **Projeto experimental para estudo.** Sem garantias de produção nem isolamento por container. O acesso pode ser protegido por HTTP Basic opcional (`FACTORY_AUTH_USER` / `FACTORY_AUTH_PASSWORD`); o agente OpenCode roda com permissões restritas por sessão (sem shell por padrão). Use apenas em máquina e repositórios de teste. Veja [`SECURITY.md`](SECURITY.md).
+
+Uma **software factory experimental** em Ruby on Rails para **visualizar e gerenciar o trabalho de agentes de IA**: intake de tarefas (manual ou issues do GitHub) → definição de trabalho → execução supervisionada com checkpoints → verificação com evidências → **aceite humano** → acompanhamento.
+
+O desenho parte de duas leituras: [What Is an AI Software Factory?](https://encore.dev/articles/what-is-an-ai-software-factory) (Encore) e [What is an AI software factory?](https://vercel.com/i/what-is-an-ai-software-factory) (Vercel). A esteira ao redor do agente — escopo, permissões, verificação, aceite e recuperação — é tratada como parte do produto, não como detalhe.
+
+<p align="center">
+  <img src="docs/screenshots/fabrica-mobile.png" width="300" alt="Tela Fábrica no mobile: árvore de agentes por projeto" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/fabrica-desktop.png" width="760" alt="Tela Fábrica no desktop" />
+</p>
+
+## Sumário
+
+- [O que dá para fazer](#o-que-dá-para-fazer)
+- [Dois motores de execução](#dois-motores-de-execução)
+- [Teste real com o mini projeto](#teste-real-com-o-mini-projeto)
+- [Arquitetura](#arquitetura)
+- [Começando](#começando)
+- [Como usar](#como-usar)
+- [Testes e qualidade](#testes-e-qualidade)
+- [Segurança, limites e não-objetivos](#segurança-limites-e-não-objetivos)
+- [Documentos e referências](#documentos-e-referências)
+
+## O que dá para fazer
+
+- **Fábrica** (`/`): árvore de agentes por projeto — líder coroado, subagentes criados em execução e agentes OpenCode — com estado explícito (trabalhando, aguardando, concluído, falhou, interrompido, ocioso), filtros por projeto/status, busca e atualização ao vivo.
+- **Entregas** (`/tasks`): backlog carregado de tarefas manuais e de issues abertas do GitHub, com status, prioridade, checks e vínculo com PR.
+- **Tarefa** (`/tasks/:id`): pedido + critérios de aceite, execução atual com linha do tempo, verificações (checks), formulário de despacho, pull request e **aceite humano** (aprovar / solicitar mudanças / rejeitar com notas). O feedback da revisão entra automaticamente no próximo prompt do agente.
+- **Execução** (`/runs/:id`): status, duração, tokens/custo, resultado, agentes que participaram (geração, reinícios, passo), linha do tempo completa, **Interromper**, **Retomar** do checkpoint e **Executar novamente**.
+- **Agentes e projetos**: ficha do agente com histórico, formulário para executar direto pelo agente, edição de projeto (ícone, cor, workspace, repositório GitHub) e adição de agentes OpenCode ao roster.
+- **Painel** (`/painel`): funil da fábrica, execuções por dia, taxa de conclusão, tempo médio, reinícios, aprovação humana, checks, uso de IA e atividade recente.
+- **Ajustes** (`/ajustes`): status da chave de IA, teste de conexão com o gateway, políticas da equipe supervisionada, ciclo de vida do servidor OpenCode da fábrica, workspace e revisor padrão.
+
+<p align="center">
+  <img src="docs/screenshots/tarefa-revisao.png" width="860" alt="Página de tarefa com execução, checks e aceite humano" />
+</p>
+
+## Dois motores de execução
+
+O mesmo roster de agentes pode executar trabalho de duas formas complementares:
+
+| Motor | Para que serve | Como funciona |
+| --- | --- | --- |
+| **Equipe supervisionada** (`leader`) | Planejar, analisar, especificar, pesquisar | Usa a gem [supervised-agents](https://github.com/juuh42dias/supervised-agents) como processo filho: um líder delega a subagentes, cada passo vira checkpoint em SQLite, falhas e sinais disparam reinícios com orçamento e gerações. A Fábrica Lab espelha o SQLite no PostgreSQL e mostra a árvore e a linha do tempo ao vivo. |
+| **Sessão OpenCode** (`opencode`) | Editar arquivos no workspace (e, opcionalmente, rodar comandos) | Usa um servidor `opencode serve` dedicado e isolado da fábrica (autenticado com a chave do ambiente). Cada execução é uma sessão com agente `build`/`plan`, modelo e a política `OpenCode::Permissions` (sem shell por padrão, sem rede, sem acesso externo ao workspace, sem leitura de `.env`/segredos). Mensagens, ferramentas, tokens e custo são espelhados como eventos. |
+
+Os subagentes do runtime supervisionado **não têm shell nem sistema de arquivos** (apenas `note`, `finish` e capacidades registradas, como `web_search`). Por isso o prompt do líder é explícito sobre esse limite, e a execução no workspace fica com o agente OpenCode. O aceite e o merge são sempre humanos.
+
+**Permissões do agente OpenCode:** a sessão nasce sem shell, sem `webfetch`/`websearch`, sem subagentes/Code Mode, sem acesso a diretórios fora do workspace e sem leitura/edição de arquivos de segredos (`.env*`, chaves, credenciais). Pedidos pendentes de permissão são negados e registrados. O shell é **opt-in** em Ajustes (`opencode_allow_shell`). Os checks da fábrica rodam os comandos de verificação (com ambiente mínimo, sem segredos do processo Rails) — o fluxo recomendado é: agente edita → Checks rodam testes → humano revisa.
+
+### `OPENCODE_API_KEY_SELF_AGENT`
+
+A chave é lida **somente de variável de ambiente** (`ENV["OPENCODE_API_KEY_SELF_AGENT"]`) e nunca vai para banco, log ou repositório:
+
+- na **equipe supervisionada**, é passada como `OPENAI_API_KEY` ao CLI do `supervised-agents`, que chama o gateway OpenAI-compatible `https://opencode.ai/inference/go/openai/v1` com `Authorization: Bearer …`;
+- no **servidor OpenCode da fábrica**, é injetada como `OPENCODE_API_KEY`, habilitando o provedor `opencode` (incluindo modelos `opencode/*-free`);
+- em **Ajustes**, nunca é exibida (nem parcialmente) e é usada apenas pelo botão “Testar conexão” (consulta `/models`).
+
+Sem a chave, a equipe supervisionada funciona no modo **Simulação (mock)** (cenário com falha e retomada de subagente) e as sessões OpenCode podem usar modelos gratuitos `opencode/*-free`.
+
+## Teste real com o mini projeto
+
+Para exercitar a fábrica de ponta a ponta, foi criado o mini projeto de estudo **[mini-cafe-gelado](https://github.com/juuh42dias/mini-cafe-gelado)** (site estático + testes com `node --test`), com 4 issues abertas como backlog:
+
+| Issue | Motor usado | O que aconteceu |
+| --- | --- | --- |
+| [#1 Busca por nome no cardápio](https://github.com/juuh42dias/mini-cafe-gelado/issues/1) | OpenCode (`Construtor`) | Importada do GitHub → checks configurados (`node --test`, sintaxe JS) → agente editou `menu.js`, `app.js`, `index.html`, `styles.css` e testes em 15 chamadas de ferramenta → 7 testes passando → checks passaram → **aprovada** por revisão humana → commit/merge manual fechou a issue. |
+| [#2 Selo “mais pedido”](https://github.com/juuh42dias/mini-cafe-gelado/issues/2) | OpenCode (`Construtor`) | Executada em uma branch → checks + revisão humana → PR [#5](https://github.com/juuh42dias/mini-cafe-gelado/pull/5) aberto e sincronizado na tarefa (`pr_state: open → merged`) → merge manual → importação seguinte marcou a issue como fechada sem alterar o aceite. |
+| [#3 Seção de depoimentos](https://github.com/juuh42dias/mini-cafe-gelado/issues/3) | Equipe supervisionada (`Vitrine`) | Líder delegou a `Especificador`, `Redator` e `Revisor`; entregou a especificação e os textos finais da seção; **aprovada** como especificação para implementação posterior. |
+| [#4 Botão de pedido no WhatsApp](https://github.com/juuh42dias/mini-cafe-gelado/issues/4) | — | Continua no backlog (issue aberta), pronta para despacho. |
+
+Os registros dessa execução (issues, PR, commits e o diff gerado pelos agentes) estão no repositório do mini projeto; o banco local da fábrica é descartável (`bin/rails db:seed` recria o demo). *Nota:* no teste acima o shell estava liberado na sessão (o agente rodou `node --test` por conta própria). Hoje o padrão é **sem shell** — os testes continuam sendo executados pelos Checks da fábrica, e o shell pode ser reativado conscientemente em Ajustes.
+
+## Arquitetura
+
+📐 **Documento de arquitetura visual (HTML + Mermaid): [`public/docs/arquitetura.html`](public/docs/arquitetura.html)** — decisões (ADRs), diagramas de containers, componentes, dados (ER), sequência dos dois motores, máquinas de estado e fluxos de recuperação/GitHub. Com o servidor no ar, abra [`/docs/arquitetura.html`](http://localhost:3000/docs/arquitetura.html).
+
+```text
+Navegador
+   │
+   ▼
+Rails 8 (Hotwire + CSS autoral + Geist) ──── PostgreSQL (fonte de verdade da UI)
+   │
+   ├─ Runs::Dispatcher ─► RunJob ─┬─► Runs::SupervisedExecutor ─► supervised-agents CLI ─► SQLite WAL por Run
+   │                              │                                        │
+   │                              └─► Runs::OpenCodeExecutor ─► OpenCode::Client ─► opencode serve (XDG isolado)
+   │                                                                                     │
+   ├─ Checks::Runner ─► CheckExecutionJob (bash no workspace, saída + código + revisão git)
+   ├─ Github::IssueImport / PullRequestSync (gh CLI: issues → backlog, PR ← estado/checks)
+   └─ Factory::TaskPrompt / TaskReview / Metrics
+```
+
+Decisões principais (detalhadas no documento HTML):
+
+1. **PostgreSQL para a UI, SQLite do runtime para a execução** — espelhamento idempotente (`store_agent_id`, `store_event_id`).
+2. **Runtime supervisionado como processo filho** — o job Rails é um watchdog que lê snapshots em WAL, aplica timeout e finaliza.
+3. **Dois motores com papéis explícitos** — planejar/analisar vs. editar/executar no workspace.
+4. **Aceite e merge humanos** — nenhuma execução aprova a si mesma; PR é leitura via `gh`.
+5. **Chave só no ambiente** — nunca persistida.
+6. **Servidor OpenCode dedicado** — XDG próprio em `storage/opencode/`, Basic Auth e porta livre.
+7. **Polling dirigido a regiões** (`[data-live="true"]`) — sem WebSocket, pausa enquanto o usuário edita.
+8. **Recuperação** — varredura leve marca runs órfãs como interrompidas ou reenvia jobs de acompanhamento (`watch`).
+9. **GitHub como intake** — issues idempotentes por `(projeto, número)`; checklist `- [ ]` vira critérios de aceite; fechamento não muda o aceite.
+10. **Front-end sem build step** — importmap + Stimulus + CSS com tokens; navegação inferior flutuante no mobile.
+
+Mais detalhes de produto e design: [`PRODUCT.md`](PRODUCT.md) e [`DESIGN.md`](DESIGN.md).
+
+## Começando
+
+### Pré-requisitos
+
+- **Ruby 4.0** (ou ≥ 3.2 compatível com Rails 8.1) e **Bundler**
+- **PostgreSQL** rodando localmente
+- Opcional: **[OpenCode](https://opencode.ai)** (`opencode` no `PATH` ou `OPENCODE_BIN`) para sessões OpenCode reais
+- Opcional: **`gh` CLI autenticado** (`gh auth login`) para importar issues e sincronizar PRs
+
+### Instalação
+
+```bash
+git clone https://github.com/juuh42dias/software-factory-lab.git
+cd software-factory-lab
+
+bin/setup --skip-server        # bundle install + db:prepare
+
+export OPENCODE_API_KEY_SELF_AGENT="..."   # opcional para IA real; sem ela use o modo Simulação / modelos free
+bin/rails db:seed                          # projeto "Geral" + líder Maestro + agente OpenCode Build
+# ou, para dados de exemplo (projetos Café Gelado e Portal do Cliente + execução mock):
+SEED_DEMO=1 bin/rails db:seed
+
+bin/dev                                    # http://localhost:3000
+```
+
+Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado pelo Git) com a chave.
+
+### Variáveis de ambiente
+
+| Variável | Obrigatória | Descrição |
+| --- | --- | --- |
+| `OPENCODE_API_KEY_SELF_AGENT` | não | Chave do OpenCode usada pela equipe supervisionada (gateway Go) e injetada no servidor OpenCode da fábrica. |
+| `OPENCODE_BIN` | não | Caminho do binário `opencode` (padrão: `opencode` no `PATH` ou `~/.opencode/bin/opencode`). |
+| `OPENCODE_FACTORY_HOME` | não | Diretório isolado do servidor OpenCode da fábrica (padrão: `storage/opencode`). |
+| `FACTORY_AUTH_USER` / `FACTORY_AUTH_PASSWORD` | não | Quando **ambas** estão definidas, exige HTTP Basic em toda a interface (recomendado fora de `localhost`). |
+| `FACTORY_ALLOWED_INFERENCE_HOSTS` | não | Hosts extras (separados por vírgula) permitidos como URL base do gateway de inferência, além de `https://opencode.ai`. Ex.: `127.0.0.1,meu-gateway.interno`. |
+| `FACTORY_WORKSPACES_ROOT` | não | Diretório raiz dos workspaces padrão (padrão: `~/fabrica-lab-workspaces`, fora do repositório da fábrica). |
+| `FACTORY_ALLOWED_HOSTS` | não | Em produção, lista de hosts permitidos no Host Authorization do Rails (separados por vírgula). |
+
+### Diretórios locais (ignorados pelo Git)
+
+- `storage/supervised/runs/run-<id>.sqlite3` + `.log` — banco e log do runtime supervisionado por execução (diretório `0700`, arquivos `0600`).
+- `storage/opencode/` — XDG isolado, `server.json` (senha/porta), log e sessões do servidor OpenCode da fábrica (`0700`/`0600`).
+- `~/fabrica-lab-workspaces/<slug>/` — workspace padrão dos projetos sem `workspace_path`, fora do repositório da fábrica (configurável por `FACTORY_WORKSPACES_ROOT` ou `workspace_path` no projeto).
+
+## Como usar
+
+1. **Crie ou importe uma tarefa.** Em *Entregas → Nova tarefa*, ou configure o repositório GitHub de um projeto e use **Importar issues abertas** (ou *Importar do GitHub* na lista de entregas).
+2. **Despache um agente.** Na tarefa, escolha o agente e o modo:
+   - `líder (Equipe supervisionada)` + **IA real (OpenCode Go)** ou **Simulação (mock)**;
+   - `agente OpenCode` (ex.: `Construtor (agente OpenCode)`) para editar o workspace (shell desligado por padrão; ative em Ajustes se quiser que o agente execute comandos).
+3. **Acompanhe ao vivo.** A página da execução atualiza status, agentes, resultado e linha do tempo sozinha. Você pode sair — o estado fica salvo.
+4. **Verifique.** Adicione checks (ex.: `node --test`, `bin/rails test`, `bin/rubocop`) e rode. Cada check guarda saída, código de saída, duração e revisão git.
+5. **Revise.** Com a tarefa *Em revisão*, registre **Aprovar**, **Solicitar mudanças** ou **Rejeitar** com notas. O aceite é humano; o merge é feito por você no GitHub (a fábrica pode sincronizar o estado do PR via `gh`).
+6. **Recupere quando precisar.** **Interromper** (SIGTERM ou `/interrupt`) preserva o checkpoint; **Retomar** continua do último passo commitado no SQLite. **Executar novamente** cria uma nova tentativa.
+
+### Rotas principais
+
+| Rota | Tela |
+| --- | --- |
+| `/` e `/fabrica` | Árvore de agentes por projeto (filtros e busca) |
+| `/tasks` | Entregas (backlog, importação do GitHub) |
+| `/tasks/:id` | Tarefa: pedido, execução, checks, aceite, PR e histórico |
+| `/runs/:id` | Execução: resultado, agentes, timeline, interromper/retomar |
+| `/agents/:id`, `/projects/:slug` | Agente e projeto |
+| `/painel` | Métricas e atividade recente |
+| `/ajustes` | Chave, políticas, servidor OpenCode, workspace |
+| `/docs/arquitetura.html` | Documento de arquitetura com diagramas Mermaid |
+
+## Testes e qualidade
+
+```bash
+bin/rails test          # 68 testes (Minitest)
+bin/rubocop             # estilo (rubocop-rails-omakase)
+bin/brakeman            # análise estática de segurança
+bin/bundler-audit       # vulnerabilidades em gems
+bin/importmap audit     # vulnerabilidades em pacotes JS
+```
+
+A suíte cobre modelos e configurações, os dois executores (incluindo o CLI real do `supervised-agents` em modo mock e o ciclo **interromper → retomar → concluir** com SIGTERM), dispatcher (teto de concorrência e allowlist de gateway), revisão humana, importação de issues (idempotência, checklist → critérios, fechamento), checks (sucesso, falha, timeout, revisão git), recuperação de execuções órfãs, política de permissões do OpenCode, allowlist de inferência, cabeçalhos de segurança, gate HTTP Basic e fluxos completos de integração — sem exigir rede, `gh` autenticado, chave de IA ou servidor OpenCode.
+
+## Segurança, limites e não-objetivos
+
+Projeto experimental para estudo — veja [`SECURITY.md`](SECURITY.md). Resumo:
+
+- **Uso local por padrão:** a interface roda em `127.0.0.1` e pode ser protegida com HTTP Basic opcional (`FACTORY_AUTH_USER` / `FACTORY_AUTH_PASSWORD`). Não há RBAC/multiusuário. Em produção, use TLS (`force_ssl` já ativo) e `FACTORY_ALLOWED_HOSTS`.
+- **Agentes e checks:** o agente OpenCode trabalha com permissões restritas por sessão (sem shell por padrão; shell opt-in em Ajustes). Checks executam comandos (`bash -lc`) no workspace do projeto com timeout. Não há sandbox de container — use apenas workspaces sem segredos reais.
+- **Chave de IA:** `OPENCODE_API_KEY_SELF_AGENT` vive só no ambiente, nunca é persistida nem logada, e o gateway de inferência é validado por allowlist (`https` em `opencode.ai` ou `FACTORY_ALLOWED_INFERENCE_HOSTS`).
+- **Aceite e merge humanos:** o agente não faz commit, push nem merge; issues fechadas no GitHub não alteram o aceite.
+- **Uso de IA:** tokens/custo são medidos nas sessões OpenCode; há teto global de execuções ativas (padrão 3), timeouts e orçamento de passos/reinícios.
+- **Dependências locais:** `gh` e `opencode` precisam estar disponíveis para os recursos correspondentes.
+
+Próximos passos possíveis: isolamento por container/worktree por execução, autenticação/RBAC, webhooks do GitHub, orçamento de tokens/custo por sessão e comparação entre modelos.
+
+## Documentos e referências
+
+- [`public/docs/arquitetura.html`](public/docs/arquitetura.html) — arquitetura, ADRs, fluxos e diagramas Mermaid.
+- [`SECURITY.md`](SECURITY.md) — postura de segurança e canal para reportar vulnerabilidades.
+- [`PRODUCT.md`](PRODUCT.md) — problema, jobs, princípios e não-objetivos.
+- [`DESIGN.md`](DESIGN.md) — sistema visual, tokens e componentes.
+- [What Is an AI Software Factory? — Encore](https://encore.dev/articles/what-is-an-ai-software-factory)
+- [What is an AI software factory? — Vercel](https://vercel.com/i/what-is-an-ai-software-factory)
+- [supervised-agents](https://github.com/juuh42dias/supervised-agents) — runtime de supervisão usado como base.
+- [mini-cafe-gelado](https://github.com/juuh42dias/mini-cafe-gelado) — mini projeto usado no teste de ponta a ponta.
+
+## Licença
+
+MIT — veja [`LICENSE`](LICENSE). Projeto experimental para estudo.

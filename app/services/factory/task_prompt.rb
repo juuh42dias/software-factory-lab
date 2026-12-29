@@ -1,0 +1,70 @@
+module Factory
+  # Monta o objetivo enviado ao agente a partir da tarefa, do motor escolhido e
+  # de instruções adicionais. O texto muda conforme o agente tenha ou não
+  # ferramentas de workspace.
+  class TaskPrompt
+    def self.build(task, extra: nil, engine: nil)
+      new(task, extra: extra, engine: engine).build
+    end
+
+    def initialize(task, extra: nil, engine: nil)
+      @task = task
+      @extra = extra
+      @engine = engine.presence || inferred_engine
+    end
+
+    def build
+      lines = [ "Tarefa: #{@task.title}" ]
+      if @task.description.present?
+        lines << ""
+        lines << @task.description.to_s.strip
+      end
+      if @task.criteria_list.any?
+        lines << ""
+        lines << "Critérios de aceite:"
+        @task.criteria_list.each { |criterion| lines << "- #{criterion}" }
+      end
+      if @task.review_notes.present? && %w[changes_requested rejected].include?(@task.status)
+        lines << ""
+        lines << "Feedback da última revisão humana (incorpore ou explique por que não se aplica):"
+        lines << @task.review_notes.to_s.strip
+      end
+      lines << ""
+      lines << "Contexto: projeto #{@task.project.name} (workspace: #{@task.project.workspace_dir})."
+      lines << ""
+      lines.concat(guidance_lines)
+      if @extra.present?
+        lines << ""
+        lines << "Instruções adicionais:"
+        lines << @extra.to_s.strip
+      end
+      lines.join("\n")
+    end
+
+    private
+
+    def inferred_engine
+      @task.agent&.engine || @task.project.leader&.engine || "supervised"
+    end
+
+    def guidance_lines
+      if @engine == "opencode"
+        [
+          "Orientações:",
+          "- Você está no workspace do projeto e pode ler/editar arquivos e rodar comandos.",
+          "- Entregue um resultado objetivo, citando o que foi feito e as evidências (arquivos, comandos, testes).",
+          "- Não invente resultados de testes ou de ferramentas.",
+          "- Se faltar informação para concluir, diga explicitamente o que está bloqueando."
+        ]
+      else
+        [
+          "Orientações:",
+          "- Você lidera uma equipe de subagentes sem acesso a shell ou arquivos: o resultado desta execução é um plano, análise ou especificação estruturada.",
+          "- Delegue partes independentes a subagentes com `delegate(name, task)` e consolide com `finish(answer)`.",
+          "- Não prometa implementação que dependa de ferramentas que a equipe não tem; se a tarefa exigir edição de código, produza o plano detalhado e indique que a execução no workspace deve ser feita por um agente OpenCode.",
+          "- Não invente resultados: use apenas o que vier dos subagentes."
+        ]
+      end
+    end
+  end
+end

@@ -1,0 +1,11 @@
+<%# locals: run, run_agents, events, limit (opcional), full (opcional) %>
+<div class="run-panel" id="run-panel-<%= run.id %>"
+     data-controller="poll"
+     data-poll-url-value="<%= panel_run_path(run) %>"
+     data-poll-interval-value="1500">
+  <div data-poll-target="content">
+    <%= render "runs/panel_body", run: run, run_agents: run_agents, events: events,
+               limit: local_assigns.fetch(:limit, nil), full: local_assigns.fetch(:full, false),
+               show_link: local_assigns.fetch(:show_link, true) %>
+  </div>
+</div>

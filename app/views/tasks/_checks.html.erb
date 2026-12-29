@@ -1,0 +1,65 @@
+<%# locals: task, checks %>
+<section class="panel" id="checks">
+  <header class="panel-head">
+    <h2 class="panel-title">Verificações</h2>
+    <% if checks.any? %>
+      <%= button_to run_checks_task_path(task), method: :post, class: "btn btn-sm btn-ghost" do %>
+        <%= icon("play", size: 13) %> Rodar todos
+      <% end %>
+    <% end %>
+  </header>
+  <p class="panel-hint">
+    Evidências reproduzíveis: cada check roda um comando no workspace do projeto
+    (<code><%= task.project.workspace_dir %></code>) e guarda saída, código de saída e revisão.
+  </p>
+
+  <% if checks.any? %>
+    <ul class="check-list">
+      <% checks.each do |check| %>
+        <% tone = tone_for_check_status(check.status) %>
+        <li class="check-item tone-<%= tone %>">
+          <div class="check-row">
+            <span class="check-status">
+              <% if check.live? %>
+                <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 12) %></span>
+              <% else %>
+                <%= icon(tone_icon(tone), size: 15) %>
+              <% end %>
+              <%= check.status_label %>
+            </span>
+            <span class="check-name"><%= check.name %></span>
+            <span class="check-meta">
+              <% if check.duration_ms %>· <%= format_duration(check.duration_ms) %><% end %>
+              <% if check.exit_code %>· código <%= check.exit_code %><% end %>
+              <% if check.revision %>· rev <code><%= check.revision %></code><% end %>
+            </span>
+            <span class="check-actions">
+              <%= button_to run_task_check_path(task, check), method: :post, class: "icon-mini", title: "Rodar check", "aria-label": "Rodar check #{check.name}" do %>
+                <%= icon("play", size: 13) %>
+              <% end %>
+              <%= button_to task_check_path(task, check), method: :delete, class: "icon-mini", title: "Remover check", "aria-label": "Remover check #{check.name}",
+                            form: { data: { turbo_confirm: "Remover o check “#{check.name}”?" } } do %>
+                <%= icon("trash", size: 13) %>
+              <% end %>
+            </span>
+          </div>
+          <code class="check-command">$ <%= check.command %></code>
+          <% if check.output.present? %>
+            <details class="check-output" <%= "open" if check.failed? %>>
+              <summary>Saída do check<% if check.ran_at %> · <%= full_time_pt(check.ran_at) %><% end %></summary>
+              <pre><%= check.output %></pre>
+            </details>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="muted-text">Nenhum check cadastrado. Exemplos: <code>bundle exec rails test</code>, <code>npm test</code>, <code>bin/rubocop</code>.</p>
+  <% end %>
+
+  <%= form_with url: task_checks_path(task), method: :post, class: "check-form" do %>
+    <input type="text" name="check[name]" class="input" placeholder="Nome (ex.: Testes)" required aria-label="Nome do check">
+    <input type="text" name="check[command]" class="input input-mono" placeholder="Comando (ex.: bin/rails test)" required aria-label="Comando do check">
+    <button type="submit" class="btn btn-sm btn-ghost"><%= icon("plus", size: 14) %> Adicionar check</button>
+  <% end %>
+</section>

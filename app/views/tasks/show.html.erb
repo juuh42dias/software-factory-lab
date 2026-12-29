@@ -1,0 +1,139 @@
+<% content_for :title, @task.title %>
+<% project = @project %>
+
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <%= link_to "Entregas", tasks_path %>
+  <%= icon("chevron-right", size: 12) %>
+  <%= link_to project.name, project_path(project) %>
+</nav>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title page-title-task"><%= @task.title %></h1>
+    <p class="page-sub">Tarefa #<%= @task.id %> · prioridade <%= @task.priority_label.downcase %> · atualizada <%= time_ago_pt(@task.updated_at) %></p>
+  </div>
+  <div class="head-actions">
+    <%= link_to edit_task_path(@task), class: "btn btn-ghost btn-sm" do %>
+      <%= icon("file-text", size: 15) %> Editar
+    <% end %>
+  </div>
+</div>
+
+<div class="task-grid">
+  <div class="stack">
+    <section class="panel m-first">
+      <header class="panel-head">
+        <h2 class="panel-title">Pedido</h2>
+        <span class="panel-meta">entrada da fábrica</span>
+      </header>
+      <% if @task.description.present? %>
+        <div class="prose-block"><%= @task.description %></div>
+      <% else %>
+        <p class="muted-text">Sem descrição detalhada — o título é o pedido.</p>
+      <% end %>
+      <% if @task.criteria_list.any? %>
+        <h3 class="section-label">Critérios de aceite</h3>
+        <ul class="criteria-list">
+          <% @task.criteria_list.each do |criterion| %>
+            <li><%= icon("check", size: 14) %><span><%= criterion %></span></li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+
+    <div id="task-live" class="m-third" data-controller="poll" data-poll-url-value="<%= panel_task_path(@task) %>" data-poll-interval-value="1800">
+      <div data-poll-target="content">
+        <%= render "tasks/live", task: @task, runs: @runs, latest_run: @latest_run, run_agents: @run_agents, events: @events, checks: @checks %>
+      </div>
+    </div>
+  </div>
+
+  <aside class="stack">
+    <section class="panel panel-accent m-second">
+      <header class="panel-head">
+        <h2 class="panel-title">Executar</h2>
+        <span class="panel-meta">despachar agente</span>
+      </header>
+      <% if @agents.any? %>
+        <%= render "tasks/dispatch_form", task: @task, agents: @agents %>
+      <% else %>
+        <p class="muted-text">
+          Este projeto ainda não tem líder nem agente OpenCode.
+          <%= link_to "Adicionar agente OpenCode", new_project_agent_path(project), class: "link" %>.
+        </p>
+      <% end %>
+    </section>
+
+    <section class="panel m-last">
+      <header class="panel-head">
+        <h2 class="panel-title">Pull request</h2>
+      </header>
+      <% pr_href = github_href(@task.pr_url) %>
+      <% if pr_href %>
+        <%= link_to pr_href, class: "pr-link", target: "_blank", rel: "noopener" do %>
+          <%= icon("git-pr", size: 15) %>
+          <span><%= pr_href.sub(%r{\Ahttps?://github\.com/}, "") %></span>
+          <%= icon("external", size: 13) %>
+        <% end %>
+        <% if @task.pr_state.present? %>
+          <p class="pr-state">Estado: <strong><%= @task.pr_state %></strong></p>
+        <% end %>
+        <% if @task.pr_checks.any? %>
+          <ul class="pr-checks">
+            <% @task.pr_checks.each do |check| %>
+              <% ok = %w[success neutral skipped].include?(check["status"].to_s) %>
+              <li class="pr-check-row tone-<%= ok ? "done" : "failed" %>">
+                <%= icon(ok ? "check-circle" : "x-circle", size: 14) %>
+                <span><%= check["name"] %></span>
+                <span class="pr-check-state"><%= check["status"] %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+        <%= button_to sync_pr_task_path(@task), method: :post, class: "btn btn-sm btn-ghost" do %>
+          <%= icon("refresh", size: 14) %> Sincronizar PR (gh)
+        <% end %>
+      <% else %>
+        <p class="muted-text">
+          Sem pull request vinculado. <%= link_to "Editar tarefa", edit_task_path(@task), class: "link" %> para colar a URL do PR.
+        </p>
+      <% end %>
+    </section>
+
+    <section class="panel m-last">
+      <header class="panel-head">
+        <h2 class="panel-title">Detalhes</h2>
+      </header>
+      <dl class="meta-list">
+        <div><dt>Projeto</dt><dd><%= link_to project.name, project_path(project), class: "link" %></dd></div>
+        <div>
+          <dt>Responsável</dt>
+          <dd><%= @task.agent ? link_to(@task.agent.display_name, agent_path(@task.agent), class: "link") : "—" %></dd>
+        </div>
+        <div><dt>Workspace</dt><dd><code class="wrap"><%= project.workspace_dir %></code></dd></div>
+        <% if @task.branch.present? %>
+          <div><dt>Branch</dt><dd><code><%= @task.branch %></code></dd></div>
+        <% end %>
+        <% if @task.github? %>
+          <% issue_href = github_href(@task.github_issue_url) %>
+          <div>
+            <dt>Issue no GitHub</dt>
+            <dd>
+              <% if issue_href %>
+                <%= link_to "##{@task.github_issue_number} · abrir issue", issue_href, class: "link", target: "_blank", rel: "noopener" %>
+              <% else %>
+                #<%= @task.github_issue_number %>
+              <% end %>
+              <% if @task.github_issue_closed? %><span class="tag tag-muted">fechada no GitHub</span><% end %>
+            </dd>
+          </div>
+        <% end %>
+        <% if @task.base_revision.present? %>
+          <div><dt>Revisão base</dt><dd><code><%= @task.base_revision %></code></dd></div>
+        <% end %>
+        <div><dt>Criada</dt><dd><%= full_time_pt(@task.created_at) %></dd></div>
+        <div><dt>Atualizada</dt><dd><%= time_ago_pt(@task.updated_at) %></dd></div>
+      </dl>
+    </section>
+  </aside>
+</div>

@@ -1,0 +1,43 @@
+<% content_for :title, "Execução ##{@run.id}" %>
+
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <%= link_to "Entregas", tasks_path %>
+  <%= icon("chevron-right", size: 12) %>
+  <%= link_to @project.name, project_path(@project) %>
+  <%= icon("chevron-right", size: 12) %>
+  <%= link_to @task.title.truncate(48), task_path(@task) %>
+  <%= icon("chevron-right", size: 12) %>
+  <span>Execução #<%= @run.id %></span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Execução #<%= @run.id %></h1>
+    <p class="page-sub">
+      <%= link_to @run.agent.display_name, agent_path(@run.agent), class: "link" %> ·
+      <%= @run.engine_label %> · criada em <%= full_time_pt(@run.created_at) %>
+    </p>
+  </div>
+  <div class="head-actions">
+    <%= link_to task_path(@task), class: "btn btn-ghost btn-sm" do %>
+      <%= icon("file-text", size: 15) %> Ver tarefa
+    <% end %>
+  </div>
+</div>
+
+<section class="panel">
+  <%= render "runs/panel", run: @run, run_agents: @run_agents, events: @events, full: true, show_link: false %>
+</section>
+
+<section class="panel">
+  <details class="raw-details">
+    <summary>Objetivo enviado ao agente e configuração da execução</summary>
+    <h3 class="section-label">Objetivo (prompt)</h3>
+    <div class="prose-block prose-block-sm"><%= @run.objective %></div>
+    <h3 class="section-label">Configuração</h3>
+    <pre class="code-block"><%= JSON.pretty_generate(@run.config.merge("provider" => @run.provider, "model" => @run.model, "base_url" => @run.base_url).compact) %></pre>
+    <% if @run.store_path.present? %>
+      <p class="muted-text">Banco SQLite do runtime supervisionado: <code class="wrap"><%= @run.store_path %></code></p>
+    <% end %>
+  </details>
+</section>

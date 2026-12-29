@@ -1,0 +1,17 @@
+<% content_for :title, "Editar #{@task.title}" %>
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <%= link_to "Entregas", tasks_path %>
+  <%= icon("chevron-right", size: 12) %>
+  <%= link_to @task.title, task_path(@task) %>
+  <%= icon("chevron-right", size: 12) %>
+  <span>Editar</span>
+</nav>
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Editar tarefa</h1>
+    <p class="page-sub">Ajuste o pedido, critérios, responsável ou vínculo com pull request.</p>
+  </div>
+</div>
+<section class="panel panel-form">
+  <%= render "form", task: @task, projects: @projects, agents: @agents %>
+</section>

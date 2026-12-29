@@ -1,0 +1,156 @@
+<% content_for :title, @project.name %>
+
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <%= link_to "Fábrica", factory_path %>
+  <%= icon("chevron-right", size: 12) %>
+  <span><%= @project.name %></span>
+</nav>
+
+<div class="page-head">
+  <div class="project-head">
+    <span class="group-icon big" style="<%= project_style(@project) %>"><%= icon(@project.icon, size: 22) %></span>
+    <div>
+      <h1 class="page-title"><%= @project.name %></h1>
+      <p class="page-sub"><%= @project.description.presence || "Projeto da fábrica" %></p>
+    </div>
+  </div>
+  <div class="head-actions">
+    <%= link_to edit_project_path(@project), class: "btn btn-ghost btn-sm" do %>
+      <%= icon("file-text", size: 15) %> Editar
+    <% end %>
+    <%= link_to new_task_path(project_id: @project.id), class: "btn btn-primary btn-sm" do %>
+      <%= icon("plus", size: 15) %> Nova tarefa
+    <% end %>
+  </div>
+</div>
+
+<div class="task-grid">
+  <div class="stack">
+    <section class="panel m-first">
+      <header class="panel-head">
+        <h2 class="panel-title">Equipe de agentes</h2>
+        <%= link_to new_project_agent_path(@project), class: "btn btn-sm btn-ghost" do %>
+          <%= icon("plus", size: 14) %> Agente OpenCode
+        <% end %>
+      </header>
+      <% if @agents.any? %>
+        <ul class="roster-list">
+          <% @agents.each do |agent| %>
+            <% tone = tone_for_agent_status(agent.status) %>
+            <li>
+              <%= link_to agent_path(agent), class: "roster-row" do %>
+                <span class="agent-avatar small tone-<%= tone %>">
+                  <%= icon(agent.leader? ? "crown" : (agent.opencode? ? "terminal" : "asterisk"), size: 16) %>
+                </span>
+                <span class="roster-main">
+                  <span class="roster-name"><%= agent.name %><% if agent.leader? %> <span class="agent-suffix">· líder</span><% end %></span>
+                  <span class="roster-sub"><%= agent.role_label %> · <%= agent.engine_label %></span>
+                </span>
+                <span class="status-chip tone-<%= tone %>">
+                  <% if agent.working_or_waiting? %><span class="spin-mark tiny"><%= icon("asterisk", size: 12) %></span><% else %><%= icon(tone_icon(tone), size: 13) %><% end %>
+                  <%= agent.status_label %>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="empty-inline">
+          <p>Nenhum agente neste projeto. Crie o líder pelo console (<code>bin/rails db:seed</code>) ou adicione um agente OpenCode.</p>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="panel m-third">
+      <header class="panel-head">
+        <h2 class="panel-title">Tarefas recentes</h2>
+        <%= link_to "Ver todas", tasks_path, class: "link" %>
+      </header>
+      <% if @tasks.any? %>
+        <ul class="compact-list">
+          <% @tasks.each do |task| %>
+            <% tone = tone_for_task_status(task.status) %>
+            <li>
+              <%= link_to task_path(task) do %>
+                <span class="status-dot tone-<%= tone %>"></span>
+                <%= task.title.truncate(64) %> · <%= task.status_label %> · <%= time_ago_pt(task.updated_at) %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="empty-inline">
+          <p>Nenhuma tarefa ainda. <%= link_to "Criar a primeira tarefa", new_task_path(project_id: @project.id), class: "link" %>.</p>
+        </div>
+      <% end %>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="panel m-last">
+      <header class="panel-head">
+        <h2 class="panel-title">Conexões</h2>
+      </header>
+      <dl class="meta-list">
+        <div><dt>Workspace</dt><dd><code class="wrap"><%= @project.workspace_dir %></code></dd></div>
+        <div>
+          <dt>Líder</dt>
+          <dd><%= @project.leader ? link_to(@project.leader.name, agent_path(@project.leader), class: "link") : "—" %></dd>
+        </div>
+        <div><dt>Agentes no roster</dt><dd><%= @agents.size %></dd></div>
+      </dl>
+    </section>
+
+    <section class="panel m-second">
+      <header class="panel-head">
+        <h2 class="panel-title">GitHub · backlog</h2>
+        <% if @project.github_repo.present? %>
+          <span class="panel-meta"><%= @github_tasks_count %> issue(s) importada(s)</span>
+        <% end %>
+      </header>
+      <% if @project.github_repo.present? %>
+        <p class="gh-repo">
+          <%= icon("git-pr", size: 15) %>
+          <%= link_to @project.github_repo, "https://github.com/#{@project.github_repo}", class: "link", target: "_blank", rel: "noopener" %>
+        </p>
+        <p class="panel-hint">
+          Issues abertas viram tarefas do backlog (título, corpo, labels e link). Sincronizar de novo não duplica:
+          o vínculo é pelo número da issue. Issues fechadas no GitHub apenas marcam a tarefa, sem mudar o aceite.
+        </p>
+        <div class="button-row">
+          <%= button_to import_issues_project_path(@project), method: :post, class: "btn btn-sm btn-primary" do %>
+            <%= icon("refresh", size: 13) %> Importar issues abertas
+          <% end %>
+          <%= link_to @project.github_issues_url, class: "btn btn-sm btn-ghost", target: "_blank", rel: "noopener" do %>
+            <%= icon("external", size: 13) %> Issues no GitHub
+          <% end %>
+        </div>
+      <% else %>
+        <p class="muted-text">
+          Conecte um repositório para carregar issues abertas como tarefas do backlog.
+          <%= link_to "Editar projeto", edit_project_path(@project), class: "link" %> e informe <code>https://github.com/dono/repo</code>.
+        </p>
+      <% end %>
+    </section>
+
+    <section class="panel m-last">
+      <header class="panel-head">
+        <h2 class="panel-title">Execuções recentes</h2>
+      </header>
+      <% if @runs.any? %>
+        <ul class="compact-list">
+          <% @runs.each do |run| %>
+            <li>
+              <%= link_to run_path(run) do %>
+                <span class="status-dot tone-<%= tone_for_run_status(run.status) %>"></span>
+                #<%= run.id %> · <%= run.agent.name %> · <%= run.status_label %> · <%= time_ago_pt(run.created_at) %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="muted-text">Nenhuma execução neste projeto ainda.</p>
+      <% end %>
+    </section>
+  </aside>
+</div>

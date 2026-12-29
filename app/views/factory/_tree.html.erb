@@ -1,0 +1,29 @@
+<% if @groups.empty? %>
+  <div class="empty-state">
+    <span class="empty-icon"><%= icon("search", size: 22) %></span>
+    <h2>Nada por aqui com esses filtros</h2>
+    <p>
+      <% if @projects.empty? %>
+        Nenhum projeto cadastrado ainda. Crie uma tarefa para começar ou rode <code>bin/rails db:seed</code>.
+      <% else %>
+        Nenhum agente corresponde à combinação de projeto e status escolhida.
+      <% end %>
+    </p>
+    <div class="empty-actions">
+      <% if @project_filter.present? || @status_filter.present? %>
+        <%= link_to "Limpar filtros", factory_path, class: "btn btn-ghost" %>
+      <% end %>
+      <%= link_to "Nova tarefa", new_task_path, class: "btn btn-primary" %>
+    </div>
+  </div>
+<% else %>
+  <div class="tree-groups">
+    <% @groups.each do |group| %>
+      <%= render "factory/group", project: group[:project], agents: group[:agents] %>
+    <% end %>
+  </div>
+  <div class="empty-state empty-state-inline" data-search-empty hidden>
+    <p>Nenhum agente encontrado para essa busca.</p>
+  </div>
+<% end %>
+<span data-live="<%= @live %>" hidden></span>

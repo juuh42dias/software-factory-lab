@@ -1,0 +1,12 @@
+<% if notice.present? %>
+  <div class="flash flash-notice" role="status">
+    <%= icon("check-circle", size: 18) %>
+    <span><%= notice %></span>
+  </div>
+<% end %>
+<% if alert.present? %>
+  <div class="flash flash-alert" role="alert">
+    <%= icon("alert-triangle", size: 18) %>
+    <span><%= alert %></span>
+  </div>
+<% end %>

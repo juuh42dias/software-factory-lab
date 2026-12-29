@@ -1,0 +1,15 @@
+<% content_for :title, "Nova tarefa" %>
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <%= link_to "Entregas", tasks_path %>
+  <%= icon("chevron-right", size: 12) %>
+  <span>Nova tarefa</span>
+</nav>
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Nova tarefa</h1>
+    <p class="page-sub">Defina o pedido e critérios verificáveis. A execução vem depois, no cartão “Executar”.</p>
+  </div>
+</div>
+<section class="panel panel-form">
+  <%= render "form", task: @task, projects: @projects, agents: @agents %>
+</section>
