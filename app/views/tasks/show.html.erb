@@ -27,7 +27,7 @@
         <span class="panel-meta">entrada da fábrica</span>
       </header>
       <% if @task.description.present? %>
-        <div class="prose-block"><%= @task.description %></div>
+        <div class="prose-block prose-md"><%= render_markdown(@task.description) %></div>
       <% else %>
         <p class="muted-text">Sem descrição detalhada — o título é o pedido.</p>
       <% end %>

@@ -1,6 +1,8 @@
 class FactoryController < ApplicationController
   def show
     load_tree
+    @recent_tasks = Task.includes(:project).order(updated_at: :desc).limit(5).to_a
+    @active_runs = Run.where(status: %w[queued running]).includes(:agent, :task).order(created_at: :desc).limit(3).to_a
   end
 
   def tree

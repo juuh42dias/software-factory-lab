@@ -62,12 +62,60 @@
     <span class="filter-count"><%= @total_agents %> <%= @total_agents == 1 ? "agente" : "agentes" %></span>
   </div>
 
-  <div id="factory-tree" class="factory-tree"
-       data-controller="poll"
-       data-poll-url-value="<%= tree_factory_path(project: @project_filter.presence, status: @status_filter.presence) %>"
-       data-poll-interval-value="3000">
-    <div data-poll-target="content">
-      <%= render "factory/tree" %>
+  <div class="factory-layout">
+    <div id="factory-tree" class="factory-tree"
+         data-controller="poll"
+         data-poll-url-value="<%= tree_factory_path(project: @project_filter.presence, status: @status_filter.presence) %>"
+         data-poll-interval-value="3000">
+      <div data-poll-target="content">
+        <%= render "factory/tree" %>
+      </div>
     </div>
+
+    <aside class="factory-rail" aria-label="Resumo da fábrica">
+      <section class="panel rail-panel">
+        <header class="panel-head">
+          <h2 class="panel-title">Agora na fábrica</h2>
+          <span class="panel-meta"><%= @live ? "em atividade" : "em silêncio" %></span>
+        </header>
+        <% if @active_runs.any? %>
+          <ul class="rail-live-list">
+            <% @active_runs.each do |run| %>
+              <li>
+                <%= link_to run_path(run) do %>
+                  <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 12) %></span>
+                  <span class="rail-live-main">
+                    <span class="rail-live-title"><%= run.task.title %></span>
+                    <span class="rail-live-meta">Execução #<%= run.id %> · <%= run.agent.name %> · <%= run.status_label %></span>
+                  </span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="muted-text">Nenhuma execução em andamento. A fábrica está em silêncio.</p>
+        <% end %>
+      </section>
+
+      <section class="panel rail-panel">
+        <header class="panel-head">
+          <h2 class="panel-title">Últimas entregas</h2>
+          <%= link_to "Ver todas", tasks_path, class: "rail-link" %>
+        </header>
+        <ul class="rail-tasks">
+          <% @recent_tasks.each do |task| %>
+            <li>
+              <%= link_to task_path(task) do %>
+                <span class="status-dot tone-<%= tone_for_task_status(task.status) %>"></span>
+                <span class="rail-task-main">
+                  <span class="rail-task-title"><%= task.title %></span>
+                  <span class="rail-task-meta"><%= task.project.name %> · <%= task.status_label %> · <%= time_ago_pt(task.updated_at) %></span>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    </aside>
   </div>
 </div>

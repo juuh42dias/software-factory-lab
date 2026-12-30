@@ -33,12 +33,12 @@ O desenho parte de duas leituras: [What Is an AI Software Factory?](https://enco
 
 ## O que dá para fazer
 
-- **Fábrica** (`/`): árvore de agentes por projeto — líder coroado, subagentes criados em execução e agentes OpenCode — com estado explícito (trabalhando, aguardando, concluído, falhou, interrompido, ocioso), filtros por projeto/status, busca e atualização ao vivo.
-- **Entregas** (`/tasks`): backlog carregado de tarefas manuais e de issues abertas do GitHub, com status, prioridade, checks e vínculo com PR.
-- **Tarefa** (`/tasks/:id`): pedido + critérios de aceite, execução atual com linha do tempo, verificações (checks), formulário de despacho, pull request e **aceite humano** (aprovar / solicitar mudanças / rejeitar com notas). O feedback da revisão entra automaticamente no próximo prompt do agente.
+- **Fábrica** (`/`): árvore de agentes por projeto — líder coroado, subagentes criados em execução e agentes OpenCode — com estado explícito (trabalhando, aguardando, concluído, falhou, interrompido, ocioso), resumo por projeto, filtros por projeto/status, busca, atualização ao vivo e um trilho com o que está rodando agora e as últimas entregas.
+- **Entregas** (`/tasks`): backlog em lista densa, carregado de tarefas manuais e de issues abertas do GitHub, com status, responsável, checks, execuções e vínculo com PR/issue.
+- **Tarefa** (`/tasks/:id`): pedido (Markdown renderizado com segurança) + critérios de aceite, execução atual com linha do tempo, verificações (checks), formulário de despacho, pull request e **aceite humano** (aprovar / solicitar mudanças / rejeitar com notas). O feedback da revisão entra automaticamente no próximo prompt do agente.
 - **Execução** (`/runs/:id`): status, duração, tokens/custo, resultado, agentes que participaram (geração, reinícios, passo), linha do tempo completa, **Interromper**, **Retomar** do checkpoint e **Executar novamente**.
 - **Agentes e projetos**: ficha do agente com histórico, formulário para executar direto pelo agente, edição de projeto (ícone, cor, workspace, repositório GitHub) e adição de agentes OpenCode ao roster.
-- **Painel** (`/painel`): funil da fábrica, execuções por dia, taxa de conclusão, tempo médio, reinícios, aprovação humana, checks, uso de IA e atividade recente.
+- **Painel** (`/painel`): o que espera por você agora (entregas em revisão para aceite), **funil da fábrica** por estágio com as tarefas de cada etapa, ritmo e verificação (conclusão, tempo médio, reinícios, aprovação humana, checks), execuções por dia, uso de IA e atividade recente.
 - **Ajustes** (`/ajustes`): status da chave de IA, teste de conexão com o gateway, políticas da equipe supervisionada, ciclo de vida do servidor OpenCode da fábrica, workspace e revisor padrão.
 
 <p align="center">

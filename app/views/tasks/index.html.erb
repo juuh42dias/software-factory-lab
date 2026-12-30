@@ -34,32 +34,35 @@
       <% tone = tone_for_task_status(task.status) %>
       <li class="task-card tone-<%= tone %>">
         <%= link_to task_path(task), class: "task-card-link" do %>
-          <div class="task-card-top">
+          <span class="task-status-mark tone-<%= tone %>" aria-hidden="true"><%= icon(tone_icon(tone), size: 16) %></span>
+          <div class="task-card-body">
+            <h2 class="task-card-title"><%= task.title %></h2>
+            <div class="task-card-meta">
+              <span class="task-project">
+                <span class="status-dot" style="background: <%= task.project.color %>"></span>
+                <%= task.project.name %>
+              </span>
+              <span><%= icon("user", size: 13) %> <%= task.agent&.display_name || "sem responsável" %></span>
+              <% if task.checks.any? %>
+                <span><%= icon("list-checks", size: 13) %> <%= task.checks_summary %></span>
+              <% end %>
+              <% if task.runs.any? %>
+                <span><%= icon("play", size: 12) %> <%= task.runs.size %> <%= task.runs.size == 1 ? "execução" : "execuções" %></span>
+              <% end %>
+              <% if task.pr_url.present? %>
+                <span><%= icon("git-pr", size: 13) %> PR vinculado</span>
+              <% end %>
+              <% if task.github? %>
+                <span><%= icon("git-pr", size: 13) %> Issue #<%= task.github_issue_number %><%= " · fechada no GitHub" if task.github_issue_closed? %></span>
+              <% end %>
+            </div>
+          </div>
+          <div class="task-card-side">
             <span class="status-chip tone-<%= tone %>">
               <%= icon(tone_icon(tone), size: 13) %>
               <%= task.status_label %>
             </span>
-            <span class="task-project">
-              <span class="status-dot" style="background: <%= task.project.color %>"></span>
-              <%= task.project.name %>
-            </span>
             <span class="task-time"><%= time_ago_pt(task.updated_at) %></span>
-          </div>
-          <h2 class="task-card-title"><%= task.title %></h2>
-          <div class="task-card-meta">
-            <span><%= icon("user", size: 13) %> <%= task.agent&.display_name || "sem responsável" %></span>
-            <% if task.checks.any? %>
-              <span><%= icon("list-checks", size: 13) %> <%= task.checks_summary %></span>
-            <% end %>
-            <% if task.runs.any? %>
-              <span><%= icon("play", size: 12) %> <%= task.runs.size %> <%= task.runs.size == 1 ? "execução" : "execuções" %></span>
-            <% end %>
-            <% if task.pr_url.present? %>
-              <span><%= icon("git-pr", size: 13) %> PR vinculado</span>
-            <% end %>
-            <% if task.github? %>
-              <span><%= icon("git-pr", size: 13) %> Issue #<%= task.github_issue_number %><%= " · fechada no GitHub" if task.github_issue_closed? %></span>
-            <% end %>
           </div>
         <% end %>
       </li>

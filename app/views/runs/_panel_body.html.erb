@@ -67,7 +67,7 @@
   <% if run.status == "completed" && run.result.present? %>
     <section class="run-result">
       <h4 class="section-label">Resultado entregue</h4>
-      <div class="prose-block"><%= run.result %></div>
+      <div class="prose-block prose-md"><%= render_markdown(run.result) %></div>
     </section>
   <% elsif run.status == "failed" %>
     <div class="callout callout-danger">

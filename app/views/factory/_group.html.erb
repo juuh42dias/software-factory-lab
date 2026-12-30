@@ -7,6 +7,14 @@
       <span class="group-icon" style="<%= project_style(project) %>"><%= icon(project.icon, size: 18) %></span>
       <span class="group-name"><%= project.name %></span>
     <% end %>
+    <span class="group-summary">
+      <% working = agents.count { |a| %w[working waiting].include?(a.status) } %>
+      <% failed = agents.count { |a| a.status == "failed" } %>
+      <% done = agents.count { |a| a.status == "done" } %>
+      <% if working.positive? %><span class="is-working"><%= working %> em atividade</span><% end %>
+      <% if failed.positive? %><span class="is-failed"><%= failed %> <%= failed == 1 ? "falha" : "falhas" %></span><% end %>
+      <% if done.positive? %><span><%= done %> concluído<%= "s" if done > 1 %></span><% end %>
+    </span>
     <span class="group-count" data-search-count><%= agents.size %></span>
     <details class="menu">
       <summary class="menu-btn" aria-label="Opções de <%= project.name %>" title="Opções do projeto">
