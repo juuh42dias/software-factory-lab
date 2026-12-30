@@ -1,14 +1,6 @@
 class BoardController < ApplicationController
-  # Colunas do quadro: cada estágio real da máquina de estados, com "Devolvidas"
-  # agrupando mudanças solicitadas e rejeitadas (ambas voltam para a fila).
-  COLUMNS = [
-    { key: "open", label: "Aberta", statuses: %w[open], tone: "idle" },
-    { key: "running", label: "Em execução", statuses: %w[running], tone: "working" },
-    { key: "in_review", label: "Em revisão", statuses: %w[in_review], tone: "review" },
-    { key: "approved", label: "Aprovada", statuses: %w[approved], tone: "done" },
-    { key: "returned", label: "Devolvidas", statuses: %w[changes_requested rejected], tone: "warning" }
-  ].freeze
-
+  # Trabalho: a esteira da fábrica em cinco estações (inspirada no board de
+  # Lauren Tan) — Planejado → Construindo → Provando → Precisa de você → Entregue.
   def index
     @projects = Project.ordered.to_a
     @selected_project = @projects.find { |project| project.slug == params[:project].presence }
@@ -18,10 +10,11 @@ class BoardController < ApplicationController
     scope = scope.where(project_id: @selected_project.id) if @selected_project
     tasks = scope.to_a
 
-    @columns = COLUMNS.map do |column|
-      column.merge(tasks: tasks.select { |task| column[:statuses].include?(task.status) })
-    end
+    @stations = Factory::Stations.for(tasks, limit: 6)
+    @counts = @stations.index_by { |station| station[:key] }.transform_values { |station| station[:total] }
     @total = tasks.size
+    @proofs = tasks.index_with { |task| Factory::Proof.for(task) }
+    @latest_runs = tasks.index_with { |task| task.runs.max_by { |run| [ run.created_at.to_f, run.id ] } }
     @github_projects = @projects.select { |project| project.github_repo.present? }
     @task = Task.new(project_id: @selected_project&.id, priority: "normal")
   end

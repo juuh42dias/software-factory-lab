@@ -8,36 +8,43 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     @leader = create_leader(@project, name: "Vitrine")
   end
 
-  test "quadro mostra colunas, cartões e permite adicionar tarefa e importar issues" do
-    open_task = create_task(@project, title: "Ajustar rodapé")
-    review_task = create_task(@project, title: "Criar depoimentos", status: "in_review")
-    approved_task = create_task(@project, title: "Busca no cardápio", status: "approved")
+  test "trabalho mostra as cinco estações, prova separa Provando de Precisa de você e permite adicionar tarefa e importar issues" do
+    planned_task = create_task(@project, title: "Ajustar rodapé")
+    create_task(@project, title: "Construindo agora", status: "running")
+    create_task(@project, title: "Sem prova ainda", status: "in_review")
+    ready_task = create_task(@project, title: "Pronta para decidir", status: "in_review")
+    create_run(ready_task, @leader, status: "completed", result: "Feito", started_at: 1.minute.ago, finished_at: Time.current, duration_ms: 1000)
+    ready_task.checks.create!(name: "Testes", command: "bin/rails test", status: "passed", exit_code: 0)
+    create_task(@project, title: "Já entregue", status: "approved", reviewer: "Ana", reviewed_at: Time.current)
 
-    get board_path
+    get root_path
     assert_response :success
-    assert_select "h1", "Quadro"
+    assert_select "h1", "Trabalho"
     assert_select ".board-col", 5
-    assert_select ".board-col[data-column='open'] .board-card", 1
-    assert_select ".board-col[data-column='in_review'] .board-card[draggable='true']", 1
-    assert_select ".board-col[data-column='approved'] .board-card", 1
-    assert_select "a.board-card-title", text: review_task.title
-    assert_includes response.body, open_task.title
-    assert_includes response.body, approved_task.title
+    assert_select ".board-col[data-column='planned'] .board-card", 1
+    assert_select ".board-col[data-column='building'] .board-card", 1
+    assert_select ".board-col[data-column='proving'] .board-card", 1
+    assert_select ".board-col[data-column='needs_you'] .board-card[draggable='true']", 1
+    assert_select ".board-col[data-column='delivered'] .board-card", 1
+    assert_select "a.board-card-title", text: ready_task.title
+    assert_includes response.body, "1 entrega pronta para o seu aceite"
     assert_select "dialog.board-dialog"
     assert_select "form.board-add-form"
+    assert_includes response.body, planned_task.title
 
     get board_path(project: @project.slug)
     assert_response :success
-    assert_select ".board-card", 3
+    assert_select ".board-card", 5
 
     assert_difference -> { Task.count }, 1 do
-      post tasks_path, params: { task: { project_id: @project.id, title: "Nova pelo quadro", priority: "high" }, origem: "quadro", filtro: @project.slug }
+      post tasks_path, params: { task: { project_id: @project.id, title: "Nova pelo trabalho", priority: "high" }, origem: "quadro", filtro: @project.slug }
     end
     assert_redirected_to board_path(project: @project.slug)
     follow_redirect!
     assert_response :success
-    assert_includes response.body, "Tarefa adicionada em Aberta."
-    assert_includes response.body, "Nova pelo quadro"
+    assert_includes response.body, "Tarefa adicionada em Planejado."
+    assert_includes response.body, "Nova pelo trabalho"
+    assert_select ".board-col[data-column='planned'] .board-card", 2
 
     fake_result = Github::IssueImport::Result.new(project: @project, created: 1, updated: 0, unchanged: 0, closed: 0)
     stub_method(Github::IssueImport, :call, ->(*) { fake_result }) do
@@ -46,6 +53,14 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     assert_redirected_to board_path(project: @project.slug)
     follow_redirect!
     assert_includes response.body, "1 nova(s)"
+
+    # prova falha devolve a tarefa para "Provando" e tira de "Precisa de você"
+    ready_task.checks.first.update!(status: "failed", exit_code: 1)
+    get root_path
+    assert_response :success
+    assert_select ".board-col[data-column='proving'] .board-card", 2
+    assert_select ".board-col[data-column='needs_you'] .board-card", 0
+    assert_includes response.body, "Prova falhou"
   end
 
   test "mover pelo quadro aprova e devolve com notas; transições inválidas viram aviso" do
@@ -198,5 +213,40 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     end
     follow_redirect!
     assert_includes response.body, "sem permissão"
+  end
+
+  test "projeto exibe e salva os acordos da obra" do
+    get project_path(@project)
+    assert_response :success
+    assert_includes response.body, "Acordos da obra"
+    assert_includes response.body, "Princípios de design"
+
+    patch project_path(@project), params: {
+      project: {
+        design_principles: "Menos passos vencem mais configurações.",
+        project_goals: "Checkout funciona em 390px.",
+        empirical_research: "Medir antes de escolher."
+      }
+    }
+    assert_redirected_to project_path(@project)
+    @project.reload
+    assert_equal "Menos passos vencem mais configurações.", @project.design_principles
+    follow_redirect!
+    assert_includes response.body, "Checkout funciona em 390px."
+    assert_includes response.body, "Medir antes de escolher."
+  end
+
+  test "tarefa em revisão mostra decisão e prova antes do pedido" do
+    task = create_task(@project, title: "Revisar prova", status: "in_review")
+    create_run(task, @leader, status: "completed", result: "Resultado entregue", started_at: 2.minutes.ago, finished_at: Time.current, duration_ms: 1000)
+    task.checks.create!(name: "Testes", command: "bin/rails test", status: "passed", exit_code: 0)
+
+    get task_path(task)
+    assert_response :success
+    assert_select ".task-live-stack.is-reviewing"
+    assert_select ".proof-item.is-ok", 2
+    assert_includes response.body, "Prova antes da decisão"
+    assert_select ".task-proof-pill.is-ready"
+    assert_operator response.body.index("Decisão humana"), :<, response.body.index("Pedido")
   end
 end

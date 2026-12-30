@@ -9,10 +9,10 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     @opencode = create_opencode_agent(@project, name: "OpenCode Build")
   end
 
-  test "tela da fábrica mostra projetos e agentes e o filtro de status funciona" do
-    get root_path
+  test "tela da equipe mostra projetos e agentes e o filtro de status funciona" do
+    get factory_path
     assert_response :success
-    assert_select "h1", "Fábrica"
+    assert_select "h1", "Equipe"
     assert_select ".tree-group", 1
     assert_select ".tree-row", 2
     assert_select ".agent-name", text: "Maestro"

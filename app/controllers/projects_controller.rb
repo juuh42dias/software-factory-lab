@@ -71,6 +71,7 @@ class ProjectsController < ApplicationController
   end
 
   def project_params
-    params.require(:project).permit(:name, :description, :icon, :color, :workspace_path, :repo_url, :position)
+    params.require(:project).permit(:name, :description, :icon, :color, :workspace_path, :repo_url, :position,
+                                    :design_principles, :project_goals, :empirical_research)
   end
 end

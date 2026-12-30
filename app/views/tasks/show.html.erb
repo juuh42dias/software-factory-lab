@@ -1,5 +1,7 @@
 <% content_for :title, @task.title %>
 <% project = @project %>
+<% in_review = @task.status == "in_review" %>
+<% proof = in_review ? Factory::Proof.for(@task) : nil %>
 
 <nav class="crumbs" aria-label="Trilha de navegação">
   <%= link_to "Entregas", tasks_path %>
@@ -11,6 +13,18 @@
   <div class="page-head-text">
     <h1 class="page-title page-title-task"><%= @task.title %></h1>
     <p class="page-sub">Tarefa #<%= @task.id %> · prioridade <%= @task.priority_label.downcase %> · atualizada <%= time_ago_pt(@task.updated_at) %></p>
+    <div class="task-head-meta">
+      <% task_tone = tone_for_task_status(@task.status) %>
+      <span class="status-chip tone-<%= task_tone %>">
+        <%= icon(tone_icon(task_tone), size: 13) %> <%= @task.status_label %>
+      </span>
+      <% if in_review %>
+        <span class="task-proof-pill <%= proof.ready? ? "is-ready" : "is-missing" %>">
+          <%= icon(proof.ready? ? "check-circle" : "alert-triangle", size: 13) %>
+          <%= proof.ready? ? "Prova pronta" : "Falta prova" %> · <%= proof.summary %>
+        </span>
+      <% end %>
+    </div>
   </div>
   <div class="head-actions">
     <%= link_to edit_task_path(@task), class: "btn btn-ghost btn-sm" do %>
@@ -21,35 +35,18 @@
 
 <div class="task-grid">
   <div class="stack">
-    <section class="panel m-first">
-      <header class="panel-head">
-        <h2 class="panel-title">Pedido</h2>
-        <span class="panel-meta">entrada da fábrica</span>
-      </header>
-      <% if @task.description.present? %>
-        <div class="prose-block prose-md"><%= render_markdown(@task.description) %></div>
-      <% else %>
-        <p class="muted-text">Sem descrição detalhada — o título é o pedido.</p>
-      <% end %>
-      <% if @task.criteria_list.any? %>
-        <h3 class="section-label">Critérios de aceite</h3>
-        <ul class="criteria-list">
-          <% @task.criteria_list.each do |criterion| %>
-            <li><%= icon("check", size: 14) %><span><%= criterion %></span></li>
-          <% end %>
-        </ul>
-      <% end %>
-    </section>
-
-    <div id="task-live" class="m-third" data-controller="poll" data-poll-url-value="<%= panel_task_path(@task) %>" data-poll-interval-value="1800">
-      <div data-poll-target="content">
-        <%= render "tasks/live", task: @task, runs: @runs, latest_run: @latest_run, run_agents: @run_agents, events: @events, checks: @checks %>
-      </div>
-    </div>
+    <% live_locals = { task: @task, runs: @runs, latest_run: @latest_run, run_agents: @run_agents, events: @events, checks: @checks } %>
+    <% if in_review %>
+      <%= render "tasks/live_container", **live_locals, div_class: "m-first" %>
+      <%= render "tasks/request_panel", task: @task, panel_class: "m-second" %>
+    <% else %>
+      <%= render "tasks/request_panel", task: @task, panel_class: "m-first" %>
+      <%= render "tasks/live_container", **live_locals, div_class: "m-third" %>
+    <% end %>
   </div>
 
   <aside class="stack">
-    <section class="panel panel-accent m-second">
+    <section class="panel panel-accent m-second" id="executar">
       <header class="panel-head">
         <h2 class="panel-title">Executar</h2>
         <span class="panel-meta">despachar agente</span>

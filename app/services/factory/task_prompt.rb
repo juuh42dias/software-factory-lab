@@ -29,6 +29,15 @@ module Factory
         lines << "Feedback da última revisão humana (incorpore ou explique por que não se aplica):"
         lines << @task.review_notes.to_s.strip
       end
+      rules = @task.project.crew_rules
+      if rules.any?
+        lines << ""
+        lines << "Acordos da obra (siga sempre):"
+        rules.each do |rule|
+          lines << "#{rule[:title]}:"
+          lines << rule[:text].to_s.strip.truncate(1500)
+        end
+      end
       lines << ""
       lines << "Contexto: projeto #{@task.project.name} (workspace: #{@task.project.workspace_dir})."
       lines << ""

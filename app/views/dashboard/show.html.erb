@@ -1,45 +1,22 @@
 <% content_for :title, "Painel" %>
 <% m = @metrics %>
-<% pending_reviews = m.tasks_by_status["in_review"].to_i %>
-<% running_tasks = m.tasks_by_status["running"].to_i %>
-<% queued_tasks = m.tasks_by_status["open"].to_i %>
-<% changes_tasks = m.tasks_by_status["changes_requested"].to_i %>
-<%
-  if pending_reviews.positive?
-    answer_main = "#{pending_reviews} #{pending_reviews == 1 ? 'entrega aguarda' : 'entregas aguardam'} seu aceite"
-    answer_rest = [
-      (running_tasks.positive? ? "#{running_tasks} em execução" : nil),
-      (queued_tasks.positive? ? "#{queued_tasks} na fila" : nil),
-      (changes_tasks.positive? ? "#{changes_tasks} com mudanças solicitadas" : nil)
-    ].compact
-  elsif running_tasks.positive?
-    answer_main = "#{running_tasks} #{running_tasks == 1 ? 'tarefa em execução' : 'tarefas em execução'} agora"
-    answer_rest = [
-      (queued_tasks.positive? ? "#{queued_tasks} na fila" : nil),
-      (changes_tasks.positive? ? "#{changes_tasks} com mudanças solicitadas" : nil)
-    ].compact
-  elsif queued_tasks.positive?
-    answer_main = "#{queued_tasks} #{queued_tasks == 1 ? 'tarefa na fila' : 'tarefas na fila'} para despachar"
-    answer_rest = changes_tasks.positive? ? [ "#{changes_tasks} com mudanças solicitadas" ] : []
-  else
-    answer_main = "Nada aguardando você agora"
-    answer_rest = []
-  end
-%>
+<% answer = station_answer(@station_counts) %>
+<% needs_you = @station_counts["needs_you"].to_i %>
+<% proving = @station_counts["proving"].to_i %>
 
 <div class="page-head">
   <div class="page-head-text">
     <h1 class="page-title">Painel</h1>
     <p class="page-sub page-answer">
-      <strong><%= answer_main %></strong>
-      <% if answer_rest.any? %>
-        <span class="page-answer-rest">· <%= answer_rest.join(" · ") %></span>
+      <strong><%= answer[:main] %></strong>
+      <% if answer[:rest].any? %>
+        <span class="page-answer-rest">· <%= answer[:rest].join(" · ") %></span>
       <% end %>
     </p>
   </div>
   <div class="head-actions">
-    <%= link_to tasks_path, class: "btn btn-ghost btn-sm" do %>
-      <%= icon("branch", size: 14) %> Entregas
+    <%= link_to board_path, class: "btn btn-ghost btn-sm" do %>
+      <%= icon("board", size: 14) %> Trabalho
     <% end %>
     <%= link_to new_task_path, class: "btn btn-primary btn-sm" do %>
       <%= icon("plus", size: 15) %> Nova tarefa
@@ -52,32 +29,31 @@
     <header class="panel-head">
       <div class="panel-head-left">
         <h2 class="panel-title">Funil da fábrica</h2>
-        <span class="panel-meta">tarefas por estágio · atualizado agora</span>
+        <span class="panel-meta">as cinco estações da esteira · atualizado agora</span>
       </div>
       <div class="panel-head-right">
         <% if @returned.positive? || @rejected.positive? %>
           <span class="panel-meta flow-returns">
-            Retrabalho: <%= @returned %> com mudanças · <%= @rejected %> <%= @rejected == 1 ? "rejeitada" : "rejeitadas" %>
+            Devolvidas: <%= @returned %> com mudanças · <%= @rejected %> <%= @rejected == 1 ? "rejeitada" : "rejeitadas" %>
           </span>
         <% end %>
-        <%= link_to "Abrir quadro", board_path, class: "rail-link" %>
+        <%= link_to "Abrir trabalho", board_path, class: "rail-link" %>
       </div>
     </header>
 
-    <div class="flow" role="list" aria-label="Tarefas por estágio">
-      <% @flow.each do |stage| %>
-        <% status = stage[:status] %>
-        <% tone = tone_for_task_status(status) %>
+    <div class="flow" role="list" aria-label="Tarefas por estação da esteira">
+      <% @stations.each do |station| %>
+        <% tone = station[:tone] %>
         <div class="flow-col tone-<%= tone %>" role="listitem">
           <div class="flow-head">
             <span class="flow-title">
-              <span class="status-dot tone-<%= tone %>"></span><%= Task::STATUS_LABELS[status] %>
+              <span class="status-dot tone-<%= tone %>"></span><%= station[:label] %>
             </span>
-            <span class="flow-count"><%= stage[:total] %></span>
+            <span class="flow-count"><%= station[:total] %></span>
           </div>
           <div class="flow-body">
-            <% if stage[:tasks].any? %>
-              <% stage[:tasks].each do |task| %>
+            <% if station[:tasks].any? %>
+              <% station[:tasks].each do |task| %>
                 <%= link_to task_path(task), class: "flow-card" do %>
                   <span class="flow-card-title"><%= task.title %></span>
                   <span class="flow-card-meta">
@@ -86,11 +62,11 @@
                   </span>
                 <% end %>
               <% end %>
-              <% if stage[:total] > stage[:tasks].size %>
-                <%= link_to "+#{stage[:total] - stage[:tasks].size} em #{Task::STATUS_LABELS[status].downcase}", tasks_path(status: status), class: "flow-more" %>
+              <% if station[:total] > station[:tasks].size %>
+                <%= link_to "+#{station[:total] - station[:tasks].size} em #{station[:label].downcase}", board_path, class: "flow-more" %>
               <% end %>
             <% else %>
-              <p class="flow-empty">Nada neste estágio.</p>
+              <p class="flow-empty">Nada nesta estação.</p>
             <% end %>
           </div>
         </div>
@@ -101,40 +77,46 @@
   <aside class="panel attention-panel" aria-label="Precisa de você">
     <header class="panel-head">
       <h2 class="panel-title">Precisa de você</h2>
-      <span class="panel-meta"><%= pending_reviews %> em revisão</span>
+      <span class="panel-meta"><%= needs_you %> pronta<%= "s" if needs_you != 1 %> para decidir</span>
     </header>
 
     <% if @review_tasks.any? %>
       <ul class="attention-list">
         <% @review_tasks.each do |task| %>
           <li class="attention-item">
-            <span class="attention-mark tone-review"><%= icon("eye", size: 14) %></span>
+            <span class="attention-mark tone-review"><%= icon("check-circle", size: 14) %></span>
             <div class="attention-text">
               <%= link_to task.title, task_path(task, anchor: "revisao"), class: "attention-title" %>
-              <span class="attention-meta"><%= task.project.name %> · <%= task.agent&.name || "sem responsável" %> · <%= time_ago_pt(task.updated_at) %></span>
+              <span class="attention-meta"><%= task.project.name %> · <%= task.agent&.name || "sem responsável" %> · prova pronta</span>
             </div>
-            <%= link_to "Revisar", task_path(task, anchor: "revisao"), class: "btn btn-sm btn-primary" %>
+            <%= link_to "Revisar", task_path(task, anchor: "revisao"), class: "btn btn-sm board-card-cta" %>
           </li>
         <% end %>
       </ul>
-      <% if pending_reviews > @review_tasks.size %>
+      <% if needs_you > @review_tasks.size %>
         <p class="attention-more">
-          <%= link_to "+#{pending_reviews - @review_tasks.size} em revisão", tasks_path(status: "in_review"), class: "link" %>
+          <%= link_to "+#{needs_you - @review_tasks.size} prontas para decidir", board_path, class: "link" %>
         </p>
       <% end %>
     <% else %>
       <div class="attention-clear">
         <span class="attention-clear-mark"><%= icon("check", size: 15) %></span>
         <div>
-          <strong>Nenhum aceite pendente.</strong>
-          <p>Quando uma execução terminar, a entrega aparece aqui para você revisar.</p>
+          <strong>Nada precisa de você agora.</strong>
+          <p>
+            <% if proving.positive? %>
+              <%= proving %> <%= proving == 1 ? "entrega aguarda" : "entregas aguardam" %> prova (checks) antes de chegar aqui.
+            <% else %>
+              Quando uma execução terminar com prova (resultado + checks), a entrega aparece aqui para você decidir.
+            <% end %>
+          </p>
         </div>
       </div>
     <% end %>
 
     <% if @active_runs.any? %>
       <div class="attention-now">
-        <h3 class="section-label">Agora na fábrica</h3>
+        <h3 class="section-label">Construindo agora</h3>
         <ul class="compact-list">
           <% @active_runs.each do |run| %>
             <li>
@@ -274,7 +256,7 @@
         <li><span class="stat-key">Mudanças solicitadas</span><span class="stat-val"><%= m.review_counts["changes_requested"] %></span></li>
         <li><span class="stat-key">Rejeitadas</span><span class="stat-val"><%= m.review_counts["rejected"] %></span></li>
         <li><span class="stat-key">Checks falhos ou com erro</span><span class="stat-val"><%= m.checks_counts["failed"].to_i + m.checks_counts["error"].to_i %></span></li>
-        <li><span class="stat-key">Tarefas aguardando execução</span><span class="stat-val"><%= queued_tasks + changes_tasks %></span></li>
+        <li><span class="stat-key">Tarefas aguardando execução</span><span class="stat-val"><%= @station_counts["planned"].to_i %></span></li>
       </ul>
     </section>
   </div>

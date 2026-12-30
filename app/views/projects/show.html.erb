@@ -1,7 +1,7 @@
 <% content_for :title, @project.name %>
 
 <nav class="crumbs" aria-label="Trilha de navegação">
-  <%= link_to "Fábrica", factory_path %>
+  <%= link_to "Equipe", factory_path %>
   <%= icon("chevron-right", size: 12) %>
   <span><%= @project.name %></span>
 </nav>
@@ -204,3 +204,23 @@
     </section>
   </aside>
 </div>
+
+<section class="panel rules-panel" id="acordos">
+  <header class="panel-head">
+    <div class="panel-head-left">
+      <h2 class="panel-title">Acordos da obra</h2>
+      <span class="panel-meta">as 3 skills do projeto · entram em todo prompt</span>
+    </div>
+    <%= link_to edit_project_path(@project, anchor: "acordos"), class: "btn btn-sm btn-ghost" do %>
+      <%= icon("file-text", size: 14) %> Editar acordos
+    <% end %>
+  </header>
+  <div class="rules-grid">
+    <% @project.crew_rules.each do |rule| %>
+      <article class="rule-card">
+        <h3><%= rule[:title] %></h3>
+        <div class="rule-text"><%= simple_format(rule[:text]) %></div>
+      </article>
+    <% end %>
+  </div>
+</section>

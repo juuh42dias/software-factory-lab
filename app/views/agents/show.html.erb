@@ -4,7 +4,7 @@
 <% latest_events = @latest_run ? @latest_run.events.includes(:run_agent).chronological.to_a : [] %>
 
 <nav class="crumbs" aria-label="Trilha de navegação">
-  <%= link_to "Fábrica", factory_path %>
+  <%= link_to "Equipe", factory_path %>
   <%= icon("chevron-right", size: 12) %>
   <%= link_to project.name, project_path(project) %>
   <%= icon("chevron-right", size: 12) %>

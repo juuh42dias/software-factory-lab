@@ -1,0 +1,21 @@
+<%# locals: task, panel_class %>
+<section class="panel <%= panel_class %>">
+  <header class="panel-head">
+    <h2 class="panel-title">Pedido</h2>
+    <span class="panel-meta">entrada da fábrica</span>
+  </header>
+  <% if task.description.present? %>
+    <div class="prose-block prose-md"><%= render_markdown(task.description) %></div>
+  <% else %>
+    <p class="muted-text">Sem descrição detalhada — o título é o pedido.</p>
+  <% end %>
+  <% criteria_in_text = task.criteria_list.any? && task.criteria_list.all? { |criterion| task.description.to_s.include?(criterion) } %>
+  <% if task.criteria_list.any? && !criteria_in_text %>
+    <h3 class="section-label">Critérios de aceite</h3>
+    <ul class="criteria-list">
+      <% task.criteria_list.each do |criterion| %>
+        <li><%= icon("check", size: 14) %><span><%= criterion %></span></li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

@@ -1,9 +1,12 @@
 Rails.application.routes.draw do
-  root "factory#show"
+  root "board#index"
 
-  get "fabrica", to: "factory#show", as: :factory
-  get "fabrica/arvore", to: "factory#tree", as: :tree_factory
-  get "quadro", to: "board#index", as: :board
+  get "trabalho", to: "board#index", as: :board
+  get "quadro", to: redirect("/trabalho")
+  get "equipe", to: "factory#show", as: :factory
+  get "equipe/arvore", to: "factory#tree", as: :tree_factory
+  get "fabrica", to: redirect("/equipe")
+  get "fabrica/arvore", to: redirect("/equipe/arvore")
   get "diretorios", to: "directories#index", as: :directories
 
   resources :projects, param: :slug, only: %i[new create show edit update] do

@@ -13,10 +13,12 @@ Uma **software factory experimental** em Ruby on Rails para **visualizar e geren
 
 O desenho parte de duas leituras: [What Is an AI Software Factory?](https://encore.dev/articles/what-is-an-ai-software-factory) (Encore) e [What is an AI software factory?](https://vercel.com/i/what-is-an-ai-software-factory) (Vercel). A esteira ao redor do agente — escopo, permissões, verificação, aceite e recuperação — é tratada como parte do produto, não como detalhe.
 
+A usabilidade segue os conceitos públicos de **Lauren Tan** sobre software factories ([Superbash](https://www.superbash.ai/articles/lauren-tan-software-factory-3-skills/), [All Code Is Slop (Except Mine)](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine)): **uma esteira de cinco estações** (Planejado → Construindo → Provando → Precisa de você → Entregue) em que o humano só olha **Precisa de você**, a regra **"sem prova, sem entrega"** (execução com resultado + checks passando) e **três acordos em texto por projeto** (princípios de design, metas e pesquisa empírica) injetados em todo prompt.
+
 <p align="center">
-  <img src="docs/screenshots/fabrica-mobile.png" width="300" alt="Tela Fábrica no mobile: árvore de agentes por projeto" />
+  <img src="docs/screenshots/trabalho-mobile.png" width="300" alt="Tela Trabalho no mobile: Precisa de você em primeiro, seguido das outras estações" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/fabrica-desktop.png" width="760" alt="Tela Fábrica no desktop" />
+  <img src="docs/screenshots/trabalho.png" width="760" alt="Tela Trabalho no desktop: as cinco estações da esteira com Precisa de você em destaque" />
 </p>
 
 ## Sumário
@@ -33,22 +35,30 @@ O desenho parte de duas leituras: [What Is an AI Software Factory?](https://enco
 
 ## O que dá para fazer
 
-- **Fábrica** (`/`): árvore de agentes por projeto — líder coroado, subagentes criados em execução e agentes OpenCode — com estado explícito (trabalhando, aguardando, concluído, falhou, interrompido, ocioso), resumo por projeto, filtros por projeto/status, busca, atualização ao vivo e um trilho com o que está rodando agora e as últimas entregas.
-- **Quadro** (`/quadro`): kanban das tarefas em cinco colunas (Aberta → Em execução → Em revisão → Aprovada → Devolvidas), com criação rápida de tarefa em Aberta, filtro por projeto, importação de issues do GitHub e **arrastar-e-soltar** dos cartões em revisão para Aprovada ou Devolvidas (com decisão e notas de revisão). Iniciar execução continua na tarefa; o quadro não finge uma execução que não existe.
-- **Projetos e workspace local** (`/projects/new`, `/projects/:slug`): crie um projeto apontando para uma **pasta que já existe na máquina** (seletor de diretórios com raízes permitidas), **clone** um repositório GitHub (`gh repo clone`, com fallback `git clone`), **atualize** com `git pull --ff-only` e veja branch, último commit e alterações locais. O seletor detecta repositórios Git e preenche a URL do GitHub sozinho.
+- **Trabalho** (`/`, antigo `/quadro`): a esteira em **cinco estações** — **Planejado** (abertas + devolvidas), **Construindo** (execução rodando), **Provando** (em revisão sem prova completa), **Precisa de você** (em revisão com prova pronta: execução com resultado + checks ok) e **Entregue** (aprovadas). O cabeçalho responde o que precisa de você; a coluna **Precisa de você** é a única destacada em âmbar e os cartões dela podem ser arrastados para **Entregue** (aprovar) ou de volta para **Planejado** (solicitar mudanças/rejeitar com notas). Tem criação rápida em Planejado, filtro por projeto, importação de issues e, no mobile, **Precisa de você aparece primeiro**.
+- **Equipe** (`/equipe`, antigo `/fabrica`): árvore de agentes por projeto — líder coroado, subagentes criados em execução e agentes OpenCode — com estado explícito (trabalhando, aguardando, concluído, falhou, interrompido, ocioso), resumo por projeto, filtros por projeto/status, busca, atualização ao vivo e um trilho com o que está rodando agora e as últimas entregas.
+- **Projetos e workspace local** (`/projects/new`, `/projects/:slug`): crie um projeto apontando para uma **pasta que já existe na máquina** (seletor de diretórios com raízes permitidas), **clone** um repositório GitHub (`gh repo clone`, com fallback `git clone`), **atualize** com `git pull --ff-only` e veja branch, último commit e alterações locais. O seletor detecta repositórios Git e preenche a URL do GitHub sozinho. A página do projeto mostra os **Acordos da obra** (editáveis em *Editar projeto*).
 - **Entregas** (`/tasks`): backlog em lista densa, carregado de tarefas manuais e de issues abertas do GitHub, com status, responsável, checks, execuções e vínculo com PR/issue. No projeto, **Exportar issues (JSON)** baixa todas as issues do repositório (abertas e fechadas) via `gh issue list`.
-- **Tarefa** (`/tasks/:id`): pedido (Markdown renderizado com segurança) + critérios de aceite, execução atual com linha do tempo, verificações (checks), formulário de despacho, pull request, **Publicar como issue no GitHub** (`gh issue create`) e **aceite humano** (aprovar / solicitar mudanças / rejeitar com notas). O feedback da revisão entra automaticamente no próximo prompt do agente.
+- **Tarefa** (`/tasks/:id`): quando está em revisão, abre com a **Decisão humana no topo** — checklist de prova (resultado da execução + checks; PR é evidência opcional), aviso quando falta prova e o formulário aprovar / solicitar mudanças / rejeitar com notas. O pedido (Markdown renderizado com segurança) e a execução com linha do tempo, checks, formulário de despacho, pull request e **Publicar como issue no GitHub** (`gh issue create`) vêm em seguida. O feedback da revisão entra automaticamente no próximo prompt do agente.
 - **Execução** (`/runs/:id`): status, duração, tokens/custo, resultado, agentes que participaram (geração, reinícios, passo), linha do tempo completa, **Interromper**, **Retomar** do checkpoint e **Executar novamente**.
 - **Agentes e projetos**: ficha do agente com histórico, formulário para executar direto pelo agente, edição de projeto (ícone, cor, workspace, repositório GitHub) e adição de agentes OpenCode ao roster.
-- **Painel** (`/painel`): o que espera por você agora (entregas em revisão para aceite), **funil da fábrica** por estágio com as tarefas de cada etapa, ritmo e verificação (conclusão, tempo médio, reinícios, aprovação humana, checks), execuções por dia, uso de IA e atividade recente.
+- **Painel** (`/painel`): o que espera por você agora (só entregas com prova pronta), **funil da fábrica** nas mesmas cinco estações da esteira, ritmo e verificação (conclusão, tempo médio, reinícios, aprovação humana, checks), execuções por dia, uso de IA e atividade recente.
 - **Ajustes** (`/ajustes`): status da chave de IA, teste de conexão com o gateway, políticas da equipe supervisionada, ciclo de vida do servidor OpenCode da fábrica, workspace e revisor padrão.
 
 <p align="center">
-  <img src="docs/screenshots/quadro.png" width="860" alt="Quadro kanban: tarefas por estágio, com cartões em revisão arrastáveis para Aprovada ou Devolvidas" />
+  <img src="docs/screenshots/tarefa-revisao.png" width="860" alt="Tarefa em revisão: decisão humana e checklist de prova no topo, execução e evidências em seguida" />
 </p>
 
+## Esteira, prova e acordos (inspirado em Lauren Tan)
+
+- **Uma esteira, um olhar.** As cinco estações espelham o trabalho real: *Planejado* (backlog e devolvidas), *Construindo* (agente rodando), *Provando* (execução terminou, prova incompleta), *Precisa de você* (prova pronta, decisão humana) e *Entregue* (aprovada). O dono do produto só precisa vigiar **Precisa de você**.
+- **Sem prova, sem entrega.** `Factory::Proof` define prova como execução concluída com resultado **e** pelo menos um check, todos passando. Sem isso a tarefa fica em **Provando** (com CTA *Ver prova* para adicionar/rodar checks) e não entra em **Precisa de você**; o arrasto para **Entregue** só existe a partir de **Precisa de você**. Na tarefa, a prova aparece antes do formulário de decisão; se estiver incompleta, há um aviso — a decisão humana continua possível, mas explícita.
+- **Três acordos da obra (as 3 skills).** Cada projeto guarda `design_principles`, `project_goals` e `empirical_research` (com padrões sensatos) editáveis em *Editar projeto*. Eles entram em **todo prompt** enviado aos agentes, para que decidam com o mesmo critério sem perguntar: ex. *"Menos passos vencem mais configurações"*, metas verificáveis e *"teste contra dados reais; registre o porquê"*.
+- **Equipe de obra com papéis explícitos.** *Mestre de Obras/Encarregado* coordena o plano; *Arquiteto* (front+back), *Engenheiro* (backend), *Pintor* (frontend/design + skill `impeccable`), *Pedreiro* (dev full-stack sênior) e o subagente *Servente de Pedreiro* executam no workspace. O formulário de despacho agrupa a coordenação e a equipe de obra com o papel de cada um e só mostra o campo *Modo* quando a coordenação supervisionada está selecionada.
+- **O que fica deliberadamente de fora:** auto-merge, auto-deploy e qualquer decisão irreversível automática. O aceite e o merge continuam humanos, como manda a constituição da fábrica.
+
 <p align="center">
-  <img src="docs/screenshots/tarefa-revisao.png" width="860" alt="Página de tarefa com execução, checks e aceite humano" />
+  <img src="docs/screenshots/equipe.png" width="860" alt="Tela Equipe: árvore de agentes da obra por projeto, com trilho de execuções e últimas entregas" />
 </p>
 
 ## Dois motores de execução
@@ -202,12 +212,13 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 
 | Rota | Tela |
 | --- | --- |
-| `/` e `/fabrica` | Árvore de agentes por projeto (filtros e busca) |
-| `/quadro` | Quadro kanban: tarefas por estágio, criação rápida, importar issues, arrastar em revisão |
+| `/` e `/trabalho` | **Trabalho**: a esteira de cinco estações (Planejado → Construindo → Provando → Precisa de você → Entregue) |
+| `/equipe` | **Equipe**: árvore de agentes por projeto (filtros e busca) |
+| `/quadro`, `/fabrica` | Redirecionam para `/trabalho` e `/equipe` |
 | `/tasks` | Entregas (backlog, importação do GitHub) |
-| `/tasks/:id` | Tarefa: pedido, execução, checks, aceite, PR, issue no GitHub e histórico |
+| `/tasks/:id` | Tarefa: decisão humana + prova no topo (em revisão), pedido, execução, checks, PR, issue e histórico |
 | `/runs/:id` | Execução: resultado, agentes, timeline, interromper/retomar |
-| `/agents/:id`, `/projects/:slug` | Agente e projeto (workspace local, clone/pull, issues) |
+| `/agents/:id`, `/projects/:slug` | Agente e projeto (workspace local, clone/pull, issues, Acordos da obra) |
 | `/projects/new`, `/projects/:slug/edit` | Criar/editar projeto com seletor de pastas local |
 | `/diretorios` | JSON somente leitura das pastas permitidas (usado pelo seletor) |
 | `/painel` | Métricas e atividade recente |
@@ -217,14 +228,14 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 ## Testes e qualidade
 
 ```bash
-bin/rails test          # 98 testes (Minitest)
+bin/rails test          # 117 testes (Minitest)
 bin/rubocop             # estilo (rubocop-rails-omakase)
 bin/brakeman            # análise estática de segurança
 bin/bundler-audit       # vulnerabilidades em gems
 bin/importmap audit     # vulnerabilidades em pacotes JS
 ```
 
-A suíte cobre modelos e configurações, os dois executores (incluindo o CLI real do `supervised-agents` em modo mock e o ciclo **interromper → retomar → concluir** com SIGTERM), dispatcher (teto de concorrência e allowlist de gateway), revisão humana e movimentação pelo Quadro, importação/exportação/publicação de issues, seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes), comandos externos sem shell e sem herdar segredos, clone/pull com fallback `gh`/`git` e status do workspace, checks (sucesso, falha, timeout, revisão git), recuperação de execuções órfãs, política de permissões do OpenCode, allowlist de inferência, cabeçalhos de segurança, gate HTTP Basic e fluxos completos de integração — sem exigir rede, `gh` autenticado, chave de IA ou servidor OpenCode.
+A suíte cobre modelos e configurações (incluindo os Acordos da obra), os dois executores (incluindo o CLI real do `supervised-agents` em modo mock e o ciclo **interromper → retomar → concluir** com SIGTERM), dispatcher (teto de concorrência e allowlist de gateway), prova e estações da esteira (separação Provando × Precisa de você), revisão humana e movimentação pelo Trabalho, catálogo de agentes OpenCode e skill `impeccable`, importação/exportação/publicação de issues, seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes), comandos externos sem shell e sem herdar segredos, clone/pull com fallback `gh`/`git` e status do workspace, checks (sucesso, falha, timeout, revisão git), recuperação de execuções órfãs, política de permissões do OpenCode, allowlist de inferência, cabeçalhos de segurança, gate HTTP Basic e fluxos completos de integração — sem exigir rede, `gh` autenticado, chave de IA ou servidor OpenCode.
 
 ## Segurança, limites e não-objetivos
 

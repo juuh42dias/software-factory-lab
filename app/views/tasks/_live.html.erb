@@ -1,8 +1,8 @@
 <%# locals: task, runs, latest_run, run_agents, events, checks %>
 <% live = task.active_runs.exists? || checks.any? { |check| %w[queued running].include?(check.status) } %>
 
-<div class="task-live-stack">
-  <section class="panel">
+<div class="task-live-stack<%= ' is-reviewing' if task.status == 'in_review' %>">
+  <section class="panel" data-panel="execution" id="execucao">
     <header class="panel-head">
       <h2 class="panel-title">Execução</h2>
       <span class="panel-meta">
@@ -39,10 +39,10 @@
     <% end %>
   </section>
 
-  <section class="panel" id="revisao">
+  <section class="panel" id="revisao" data-panel="review">
     <header class="panel-head">
       <div class="panel-head-left">
-        <h2 class="panel-title">Aceite humano</h2>
+        <h2 class="panel-title">Decisão humana</h2>
         <% task_tone = tone_for_task_status(task.status) %>
         <span class="status-chip tone-<%= task_tone %>">
           <% if task.status == "running" %>
@@ -58,7 +58,21 @@
 
     <% case task.status %>
     <% when "in_review" %>
-      <p class="panel-hint">A execução terminou. Confira o resultado, os checks e o pull request antes de decidir.</p>
+      <% proof = Factory::Proof.for(task) %>
+      <div class="review-proof">
+        <h3 class="section-label">Prova antes da decisão</h3>
+        <%= render "tasks/proof", task: task, proof: proof %>
+        <% unless proof.ready? %>
+          <div class="callout callout-warning">
+            <%= icon("alert-triangle", size: 16) %>
+            <div>
+              <strong>Prova incompleta: <%= proof.blocking_item&.detail %>.</strong>
+              <p class="callout-hint">Você ainda pode decidir, mas o recomendado é <a href="#checks" class="link">adicionar ou rodar os checks</a> antes de aprovar.</p>
+            </div>
+          </div>
+        <% end %>
+      </div>
+      <p class="panel-hint">Confira o resultado, a prova acima e o pull request — então registre a decisão.</p>
       <%= form_with url: review_task_path(task), method: :post, class: "form-stack review-form" do %>
         <fieldset class="field">
           <legend class="label">Decisão</legend>
@@ -121,7 +135,7 @@
 
   <%= render "tasks/checks", task: task, checks: checks %>
 
-  <section class="panel">
+  <section class="panel" data-panel="history">
     <header class="panel-head">
       <h2 class="panel-title">Histórico da tarefa</h2>
       <span class="panel-meta"><%= events.size %> <%= events.size == 1 ? "evento" : "eventos" %></span>

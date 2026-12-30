@@ -1,0 +1,10 @@
+<% proof = local_assigns[:proof] || Factory::Proof.for(task) %>
+<ul class="proof-list">
+  <% proof.items.each do |item| %>
+    <li class="proof-item is-<%= item.status %>">
+      <span class="proof-icon"><%= icon(proof_icon_for(item.status), size: 15) %></span>
+      <span class="proof-label"><%= item.label %></span>
+      <span class="proof-detail"><%= item.detail %></span>
+    </li>
+  <% end %>
+</ul>

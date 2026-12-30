@@ -123,4 +123,18 @@ class FactoryModelsTest < ActiveSupport::TestCase
     assert_in_delta 2000, run.duration_ms, 400
     assert_equal "Simulação (mock)", run.provider_label
   end
+
+  test "project expõe os acordos da obra com padrões e textos próprios" do
+    project = create_project
+    assert_equal Project::DEFAULT_DESIGN_PRINCIPLES, project.design_principles_text
+    assert_equal Project::DEFAULT_PROJECT_GOALS, project.project_goals_text
+    assert_equal Project::DEFAULT_EMPIRICAL_RESEARCH, project.empirical_research_text
+
+    project.update!(design_principles: "Regra X")
+    assert_equal "Regra X", project.design_principles_text
+    assert_equal [ "Princípios de design", "Metas do projeto", "Pesquisa empírica" ], project.crew_rules.map { |rule| rule[:title] }
+
+    invalid = Project.new(name: "X", design_principles: "a" * 4001)
+    assert_not invalid.valid?
+  end
 end

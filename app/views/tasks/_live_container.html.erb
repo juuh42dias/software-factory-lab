@@ -1,0 +1,6 @@
+<%# locals: task, runs, latest_run, run_agents, events, checks, div_class %>
+<div id="task-live" class="<%= div_class %>" data-controller="poll" data-poll-url-value="<%= panel_task_path(task) %>" data-poll-interval-value="1800">
+  <div data-poll-target="content">
+    <%= render "tasks/live", task: task, runs: runs, latest_run: latest_run, run_agents: run_agents, events: events, checks: checks %>
+  </div>
+</div>

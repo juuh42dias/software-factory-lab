@@ -1,8 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Quadro: arrastar cartões em revisão para Aprovada ou Devolvidas.
-// O envio é um POST de formulário comum (com CSRF do Rails); o servidor decide
-// se a transição é permitida e redireciona de volta para o quadro.
+// Trabalho: arrastar cartões de "Precisa de você" para Entregue (aprovar) ou
+// Planejado (devolver com decisão e notas). O envio é um POST de formulário
+// comum (com CSRF do Rails); o servidor valida a transição e redireciona de
+// volta para a esteira.
 export default class extends Controller {
   static targets = ["column", "moveForm", "moveTo", "moveNotes", "dialog", "dialogTask", "notes"]
   static values = { moveTemplate: String }
@@ -53,10 +54,10 @@ export default class extends Controller {
     const target = column.dataset.column
     this.dragEnd()
 
-    if (target === "returned") {
+    if (target === "planned") {
       this.openDialog(taskId, taskTitle)
     } else {
-      this.submitMove(taskId, target, "")
+      this.submitMove(taskId, "approved", "")
     }
   }
 
@@ -83,7 +84,7 @@ export default class extends Controller {
   openDialog(taskId, taskTitle) {
     if (!this.hasDialogTarget) return
     this.pendingTaskId = taskId
-    this.dialogTaskTarget.textContent = `"${taskTitle}" vai voltar para mudanças ou ser rejeitada. Descreva o motivo.`
+    this.dialogTaskTarget.textContent = `"${taskTitle}" vai voltar para o Planejado como mudanças solicitadas ou rejeitada. Descreva o motivo.`
     this.notesTarget.value = ""
     if (typeof this.dialogTarget.showModal === "function") this.dialogTarget.showModal()
     else this.dialogTarget.setAttribute("open", "")

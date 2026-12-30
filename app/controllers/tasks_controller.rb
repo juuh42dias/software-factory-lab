@@ -32,7 +32,7 @@ class TasksController < ApplicationController
     if @task.save
       @task.events.create!(source: "factory", event_type: "task_created", summary: "Tarefa criada: #{@task.title}", occurred_at: Time.current)
       if params[:origem] == "quadro"
-        redirect_to board_path(project: params[:filtro].presence), notice: "Tarefa adicionada em Aberta."
+        redirect_to board_path(project: params[:filtro].presence), notice: "Tarefa adicionada em Planejado."
       else
         redirect_to task_path(@task), notice: "Tarefa criada. Dispare uma execução para colocá-la na fábrica."
       end

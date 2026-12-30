@@ -1,8 +1,8 @@
 module ApplicationHelper
   NAV_ITEMS = [
-    { key: :factory, label: "Fábrica", path: :factory_path, icon: "chat", desc: "Árvore de agentes por projeto" },
-    { key: :board, label: "Quadro", path: :board_path, icon: "board", desc: "Kanban de tarefas por estágio" },
-    { key: :tasks, label: "Entregas", path: :tasks_path, icon: "branch", desc: "Tarefas, checks e revisões" },
+    { key: :board, label: "Trabalho", path: :root_path, icon: "board", desc: "A esteira: do planejado ao entregue" },
+    { key: :tasks, label: "Entregas", path: :tasks_path, icon: "branch", desc: "Lista de tarefas, checks e revisões" },
+    { key: :factory, label: "Equipe", path: :factory_path, icon: "factory", desc: "Agentes da obra por projeto" },
     { key: :dashboard, label: "Painel", path: :dashboard_path, icon: "chart", desc: "Métricas e sinais da fábrica" },
     { key: :settings, label: "Ajustes", path: :settings_path, icon: "gear", desc: "Conexões, políticas e sobre" }
   ].freeze
@@ -63,7 +63,10 @@ module ApplicationHelper
     return "agora" if seconds < 45
     return "há #{(seconds / 60.0).round.clamp(1, 59)} min" if seconds < 3600
     return "há #{(seconds / 3600.0).round} h" if seconds < 86_400
-    return "há #{(seconds / 86_400.0).round} dias" if seconds < 7.days.to_i
+    if seconds < 7.days.to_i
+      days = (seconds / 86_400.0).round
+      return "há #{days} #{days == 1 ? 'dia' : 'dias'}"
+    end
 
     time.in_time_zone.strftime("%d/%m/%Y")
   end
@@ -130,6 +133,60 @@ module ApplicationHelper
 
   def project_style(project)
     "color: #{project.color}"
+  end
+
+  # Papel curto do agente na obra, usado no formulário de despacho e nas fichas.
+  def agent_crew_hint(agent)
+    return "plano e análise (não edita o workspace)" if agent.leader?
+
+    case agent.opencode_agent.to_s
+    when "arquiteto" then "front + back"
+    when "engenheiro" then "backend"
+    when "pintor" then "frontend/design + impeccable"
+    when "pedreiro" then "full-stack sênior"
+    when "servente-de-pedreiro" then "apoio dos Pedreiros"
+    else agent.description.presence || agent.engine_label
+    end
+  end
+
+  # Frase-resumo da esteira (mesma lógica no Trabalho e no Painel).
+  def station_answer(counts)
+    needs_you = counts["needs_you"].to_i
+    building = counts["building"].to_i
+    proving = counts["proving"].to_i
+    planned = counts["planned"].to_i
+    delivered = counts["delivered"].to_i
+
+    main = if needs_you.positive?
+      "#{needs_you} #{needs_you == 1 ? 'entrega pronta' : 'entregas prontas'} para o seu aceite"
+    elsif building.positive?
+      "#{building} #{building == 1 ? 'tarefa em construção' : 'tarefas em construção'} agora"
+    elsif proving.positive?
+      "#{proving} #{proving == 1 ? 'entrega em prova' : 'entregas em prova'} — falta prova"
+    elsif planned.positive?
+      "#{planned} #{planned == 1 ? 'tarefa planejada' : 'tarefas planejadas'} para despachar"
+    elsif delivered.positive?
+      "#{delivered} #{delivered == 1 ? 'entrega concluída' : 'entregas concluídas'}"
+    else
+      "Nada na esteira agora"
+    end
+
+    rest = []
+    rest << "#{building} em construção" if building.positive? && needs_you.positive?
+    rest << "#{proving} em prova" if proving.positive? && (needs_you.positive? || building.positive?)
+    rest << "#{planned} #{planned == 1 ? 'planejada' : 'planejadas'}" if planned.positive? && (needs_you.positive? || building.positive? || proving.positive?)
+    rest << "#{delivered} #{delivered == 1 ? 'entregue' : 'entregues'}" if delivered.positive? && needs_you.zero? && building.zero? && proving.zero? && planned.zero?
+    { main: main, rest: rest }
+  end
+
+  def proof_icon_for(status)
+    case status.to_sym
+    when :ok then "check-circle"
+    when :failed then "x-circle"
+    when :pending then "clock"
+    when :info then "git-pr"
+    else "alert-triangle"
+    end
   end
 
   def selected_agent_option(agent)

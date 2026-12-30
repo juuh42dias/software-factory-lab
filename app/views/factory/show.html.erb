@@ -1,12 +1,12 @@
-<% content_for :title, "Fábrica" %>
+<% content_for :title, "Equipe" %>
 <% project_filter_name = @project_filter.present? ? (@projects.find { |p| p.slug == @project_filter }&.name || @project_filter) : "Todos os projetos" %>
 <% status_labels = { "working" => "Trabalhando", "done" => "Concluídos", "failed" => "Falhas", "idle" => "Ociosos" } %>
 
 <div data-controller="search">
   <div class="page-head">
     <div class="page-head-text">
-      <h1 class="page-title">Fábrica</h1>
-      <p class="page-sub">Quem está trabalhando agora, por projeto e por líder.</p>
+      <h1 class="page-title">Equipe</h1>
+      <p class="page-sub">Quem está na obra agora, por projeto e por líder.</p>
     </div>
     <div class="head-actions">
       <%= link_to new_project_path, class: "btn btn-ghost btn-sm" do %>

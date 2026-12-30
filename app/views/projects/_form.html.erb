@@ -56,6 +56,27 @@
     <p class="form-hint">Com o repositório configurado, a página do projeto clona (<code>gh repo clone</code> ou <code>git clone</code>), atualiza (<code>git pull --ff-only</code>) e importa, exporta ou publica issues usando o <code>gh</code> CLI autenticado.</p>
   </div>
 
+  <% if @project.persisted? %>
+    <div class="rules-edit" id="acordos">
+      <h2 class="section-label">Acordos da obra <span class="section-count">entram em todo prompt dos agentes</span></h2>
+      <p class="form-hint">As três skills em texto do projeto, inspiradas em Lauren Tan: princípios de design, metas e pesquisa empírica. Deixe vazio para usar o texto padrão.</p>
+      <div class="form-stack">
+        <div class="field">
+          <%= form.label :design_principles, "Princípios de design", class: "label" %>
+          <%= form.text_area :design_principles, rows: 4, class: "input", placeholder: Project::DEFAULT_DESIGN_PRINCIPLES %>
+        </div>
+        <div class="field">
+          <%= form.label :project_goals, "Metas do projeto", class: "label" %>
+          <%= form.text_area :project_goals, rows: 4, class: "input", placeholder: Project::DEFAULT_PROJECT_GOALS %>
+        </div>
+        <div class="field">
+          <%= form.label :empirical_research, "Pesquisa empírica", class: "label" %>
+          <%= form.text_area :empirical_research, rows: 4, class: "input", placeholder: Project::DEFAULT_EMPIRICAL_RESEARCH %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
   <div class="form-actions">
     <%= link_to "Cancelar", @project.persisted? ? project_path(@project) : factory_path, class: "btn btn-ghost" %>
     <button type="submit" class="btn btn-primary"><%= icon("check", size: 15) %> <%= @project.persisted? ? "Salvar projeto" : "Criar projeto" %></button>
