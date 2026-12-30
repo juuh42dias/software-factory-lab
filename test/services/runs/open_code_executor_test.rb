@@ -189,6 +189,30 @@ class Runs::OpenCodeExecutorTest < ActiveSupport::TestCase
     assert_includes event.summary, "segredo.txt"
   end
 
+  test "Pedreiro recebe permissão para acionar o subagente servente-de-pedreiro" do
+    pedreiro = create_opencode_agent(@project, name: "Pedreiro", opencode_agent: "pedreiro")
+    client = FakeClient.new([ success_messages ])
+    run = build_run(agent: pedreiro, config: { "opencode_agent" => "pedreiro", "timeout" => 60 })
+
+    Runs::OpenCodeExecutor.new(run, client: client, sleeper: ->(_) { }).start!
+
+    permissions = client.created_sessions.first[:permissions]
+    assert_includes permissions, { action: "subagent", resource: "servente-de-pedreiro", effect: "allow" }
+    assert_includes permissions, { action: "subagent", resource: "*", effect: "deny" }
+    assert_equal "pedreiro", client.created_sessions.first[:agent]
+  end
+
+  test "Engenheiro não recebe permissão de subagente" do
+    engenheiro = create_opencode_agent(@project, name: "Engenheiro", opencode_agent: "engenheiro")
+    client = FakeClient.new([ success_messages ])
+    run = build_run(agent: engenheiro, config: { "opencode_agent" => "engenheiro", "timeout" => 60 })
+
+    Runs::OpenCodeExecutor.new(run, client: client, sleeper: ->(_) { }).start!
+
+    permissions = client.created_sessions.first[:permissions]
+    assert_not_includes permissions, { action: "subagent", resource: "servente-de-pedreiro", effect: "allow" }
+  end
+
   test "respeita o ajuste que libera shell nas sessões OpenCode" do
     Setting.set("opencode_allow_shell", true)
     client = FakeClient.new([ success_messages ])

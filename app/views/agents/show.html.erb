@@ -129,11 +129,18 @@
     <% else %>
       <section class="panel m-first">
         <div class="empty-inline">
-          <p>
-            Este subagente é criado e acionado pelo líder
-            <% if @leader %><strong><%= link_to @leader.name, agent_path(@leader), class: "link" %></strong><% end %>
-            durante as execuções. Para disparar, use o líder ou uma tarefa.
-          </p>
+          <% if @agent.opencode? %>
+            <p>
+              Este subagente de apoio é acionado pelos <strong>Pedreiros</strong> durante as sessões OpenCode
+              (e também pode ser espelhado pelo líder em execuções supervisionadas). Para disparar, escolha um Pedreiro ou outro agente primário na tarefa.
+            </p>
+          <% else %>
+            <p>
+              Este subagente é criado e acionado pelo líder
+              <% if @leader %><strong><%= link_to @leader.name, agent_path(@leader), class: "link" %></strong><% end %>
+              durante as execuções. Para disparar, use o líder ou uma tarefa.
+            </p>
+          <% end %>
         </div>
       </section>
     <% end %>

@@ -246,7 +246,10 @@ module Runs
     end
 
     def session_permissions
-      OpenCode::Permissions.for(allow_shell: ActiveModel::Type::Boolean.new.cast(Setting.get("opencode_allow_shell")))
+      OpenCode::Permissions.for(
+        allow_shell: ActiveModel::Type::Boolean.new.cast(Setting.get("opencode_allow_shell")),
+        allow_subagents: @run.agent.opencode_agent == "pedreiro"
+      )
     end
 
     def ensure_run_agent!(status: "running")

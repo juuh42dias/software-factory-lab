@@ -22,7 +22,7 @@
       <% if editing %>
         Ajuste nome, modelo ou descrição. O agente OpenCode roda no servidor dedicado da fábrica.
       <% else %>
-        Um agente OpenCode executa uma sessão real (build, plan…) no workspace do projeto, usando a chave de IA do ambiente.
+        Um agente OpenCode executa uma sessão real (Arquiteto, Engenheiro, Pintor, Pedreiro…) no workspace do projeto, usando a chave de IA do ambiente.
       <% end %>
     </p>
   </div>
@@ -50,7 +50,7 @@
         </div>
         <div class="field">
           <%= form.label :name, "Nome no roster", class: "label" %>
-          <%= form.text_field :name, class: "input", placeholder: "Deixe vazio para “OpenCode · build”", autocomplete: "off" %>
+          <%= form.text_field :name, class: "input", placeholder: "Ex.: Pedreiro (vazio = “OpenCode · agente”)", autocomplete: "off" %>
         </div>
       </div>
     <% else %>
@@ -65,7 +65,7 @@
         <div class="field">
           <%= form.label :opencode_agent, "Agente OpenCode", class: "label" %>
           <%= form.select :opencode_agent, options_for_select(@opencode_agent_options, @agent.opencode_agent), {}, class: "input select" %>
-          <p class="form-hint">Agentes primários disponíveis no servidor OpenCode da fábrica.</p>
+          <p class="form-hint">Agentes primários disponíveis no servidor OpenCode da fábrica (a equipe de obra é instalada a partir de <code>config/opencode/agents</code>).</p>
         </div>
         <div class="field">
           <%= form.label :model, "Modelo", class: "label" %>

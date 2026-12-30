@@ -52,6 +52,7 @@ module Factory
         [
           "Orientações:",
           "- Você está no workspace do projeto e pode ler/editar arquivos e rodar comandos.",
+          "- Siga o papel do agente desta execução: Engenheiro (engenharia backend), Arquiteto (engenharia front+back), Pintor (frontend/design; use a skill impeccable) ou Pedreiro (dev full-stack sênior; pode delegar apoio ao subagente servente-de-pedreiro).",
           "- Entregue um resultado objetivo, citando o que foi feito e as evidências (arquivos, comandos, testes).",
           "- Não invente resultados de testes ou de ferramentas.",
           "- Se faltar informação para concluir, diga explicitamente o que está bloqueando."
@@ -59,9 +60,10 @@ module Factory
       else
         [
           "Orientações:",
-          "- Você lidera uma equipe de subagentes sem acesso a shell ou arquivos: o resultado desta execução é um plano, análise ou especificação estruturada.",
+          "- Você coordena a equipe supervisionada como mestre de obras, com subagentes sem acesso a shell ou arquivos: o resultado desta execução é um plano, análise ou especificação estruturada.",
           "- Delegue partes independentes a subagentes com `delegate(name, task)` e consolide com `finish(answer)`.",
-          "- Não prometa implementação que dependa de ferramentas que a equipe não tem; se a tarefa exigir edição de código, produza o plano detalhado e indique que a execução no workspace deve ser feita por um agente OpenCode.",
+          "- Quando fizer sentido, peça análises usando os nomes estáveis `arquiteto` (front+back), `engenheiro` (backend), `pintor` (frontend/design) ou `servente` (apoio).",
+          "- Não prometa implementação que dependa de ferramentas que a equipe não tem; se a tarefa exigir edição de código, produza o plano detalhado e indique que a execução no workspace deve ser feita por um agente OpenCode (Pedreiro).",
           "- Não invente resultados: use apenas o que vier dos subagentes."
         ]
       end

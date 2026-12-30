@@ -123,6 +123,8 @@ module OpenCode
           File.chmod(0o700, path)
         end
 
+        AgentCatalog.install!(home: home)
+
         workspace = Setting.workspace_root
         ensure_directory(workspace)
 

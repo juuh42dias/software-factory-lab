@@ -41,6 +41,9 @@ module OpenCode
 
     TRAVERSAL_DENY = %w[.. ../* */../*].freeze
 
+    # Subagentes de apoio que um Pedreiro pode acionar durante a sessão.
+    SUBAGENT_HELPERS = %w[servente-de-pedreiro].freeze
+
     # Lista explícita (com espaços dentro dos padrões de comando; não usar %w aqui).
     DANGEROUS_SHELL_DENY = [
       "sudo", "sudo *",
@@ -55,7 +58,7 @@ module OpenCode
 
     module_function
 
-    def for(allow_shell: false)
+    def for(allow_shell: false, allow_subagents: false)
       rules = [
         # Base permissiva para ferramentas de leitura/edição dentro do workspace...
         { action: "*", resource: "*", effect: "allow" },
@@ -68,6 +71,12 @@ module OpenCode
         { action: "websearch", resource: "*", effect: "deny" },
         { action: "generate_image", resource: "*", effect: "deny" }
       ]
+
+      if allow_subagents
+        SUBAGENT_HELPERS.each do |helper|
+          rules << { action: "subagent", resource: helper, effect: "allow" }
+        end
+      end
 
       deny_rules("read", SECRET_READ_DENY + TRAVERSAL_DENY).each { |rule| rules << rule }
       # Exceção intencional depois das negações: exemplos de ambiente são seguros.

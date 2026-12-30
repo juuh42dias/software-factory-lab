@@ -58,11 +58,28 @@ O mesmo roster de agentes pode executar trabalho de duas formas complementares:
 | Motor | Para que serve | Como funciona |
 | --- | --- | --- |
 | **Equipe supervisionada** (`leader`) | Planejar, analisar, especificar, pesquisar | Usa a gem [supervised-agents](https://github.com/juuh42dias/supervised-agents) como processo filho: um líder delega a subagentes, cada passo vira checkpoint em SQLite, falhas e sinais disparam reinícios com orçamento e gerações. A Fábrica Lab espelha o SQLite no PostgreSQL e mostra a árvore e a linha do tempo ao vivo. |
-| **Sessão OpenCode** (`opencode`) | Editar arquivos no workspace (e, opcionalmente, rodar comandos) | Usa um servidor `opencode serve` dedicado e isolado da fábrica (autenticado com a chave do ambiente). Cada execução é uma sessão com agente `build`/`plan`, modelo e a política `OpenCode::Permissions` (sem shell por padrão, sem rede, sem acesso externo ao workspace, sem leitura de `.env`/segredos). Mensagens, ferramentas, tokens e custo são espelhados como eventos. |
+| **Sessão OpenCode** (`opencode`) | Editar arquivos no workspace (e, opcionalmente, rodar comandos) | Usa um servidor `opencode serve` dedicado e isolado da fábrica (autenticado com a chave do ambiente). Cada execução é uma sessão com um agente da equipe de obra (`pedreiro`, `engenheiro`, `arquiteto`, `pintor`) ou `build`/`plan`, modelo e a política `OpenCode::Permissions` (sem shell por padrão, sem rede, sem acesso externo ao workspace, sem leitura de `.env`/segredos). Mensagens, ferramentas, tokens e custo são espelhados como eventos. |
 
 Os subagentes do runtime supervisionado **não têm shell nem sistema de arquivos** (apenas `note`, `finish` e capacidades registradas, como `web_search`). Por isso o prompt do líder é explícito sobre esse limite, e a execução no workspace fica com o agente OpenCode. O aceite e o merge são sempre humanos.
 
-**Permissões do agente OpenCode:** a sessão nasce sem shell, sem `webfetch`/`websearch`, sem subagentes/Code Mode, sem acesso a diretórios fora do workspace e sem leitura/edição de arquivos de segredos (`.env*`, chaves, credenciais). Pedidos pendentes de permissão são negados e registrados. O shell é **opt-in** em Ajustes (`opencode_allow_shell`). Os checks da fábrica rodam os comandos de verificação (com ambiente mínimo, sem segredos do processo Rails) — o fluxo recomendado é: agente edita → Checks rodam testes → humano revisa.
+**Permissões do agente OpenCode:** a sessão nasce sem shell, sem `webfetch`/`websearch`, sem subagentes/Code Mode, sem acesso a diretórios fora do workspace e sem leitura/edição de arquivos de segredos (`.env*`, chaves, credenciais). Exceção única: o **Pedreiro** pode acionar o subagente `servente-de-pedreiro` (permissão `subagent` liberada só para esse helper). Pedidos pendentes de permissão são negados e registrados. O shell é **opt-in** em Ajustes (`opencode_allow_shell`). Os checks da fábrica rodam os comandos de verificação (com ambiente mínimo, sem segredos do processo Rails) — o fluxo recomendado é: agente edita → Checks rodam testes → humano revisa.
+
+## Equipe de obra (agentes)
+
+Cada projeto recebe uma equipe de construção civil. Os títulos são os cargos e cada um tem um papel explícito no prompt e no fluxo:
+
+| Agente | Motor | Papel |
+| --- | --- | --- |
+| **Mestre de Obras** (ou **Encarregado**) | Equipe supervisionada (`leader`) | Coordena o plano, delega análises a subagentes (Arquiteto/Engenheiro/Pintor) e consolida a entrega. |
+| **Arquiteto** | OpenCode (`arquiteto`) | Olha a engenharia de ponta a ponta: **front e back**, fronteiras, contratos, dados e trade-offs. |
+| **Engenheiro** | OpenCode (`engenheiro`) | Cuida da engenharia do **lado backend**: APIs, banco e migrações, jobs, integrações, regras e testes. |
+| **Pintor** | OpenCode (`pintor`) | Cuida do **frontend e design**; usa **sempre** a skill `impeccable` (carregada no XDG isolado do servidor OpenCode) e verifica a interface. |
+| **Pedreiro** | OpenCode (`pedreiro`) | Dev **full-stack sênior**: implementa de ponta a ponta (front + back), escreve/roda testes e pode acionar o subagente `servente-de-pedreiro`. |
+| **Servente de Pedreiro** | Subagente OpenCode (`servente-de-pedreiro`) | Apoio dos Pedreiros: localizar arquivos/símbolos, resumir código, rodar testes pontuais e tarefas repetitivas, sem decidir arquitetura. |
+
+Os prompts dos agentes OpenCode ficam versionados em `config/opencode/agents/*.md`; ao subir o servidor dedicado, `OpenCode::AgentCatalog` copia esses agentes e cria um symlink somente leitura para as skills locais do usuário (`~/.config/opencode/skills`, ex.: `impeccable`; configurável por `FACTORY_OPENCODE_SKILLS_DIR`). Assim o Pintor tem a skill disponível sem que a fábrica herde o restante da configuração pessoal do OpenCode.
+
+No modo **Equipe supervisionada**, os subagentes do runtime não têm shell/arquivos: o prompt orienta o líder a usar os nomes estáveis `arquiteto`, `engenheiro`, `pintor` e `servente` para análises; quando o trabalho exige edição no workspace, a execução fica com um agente OpenCode (normalmente o Pedreiro). Subagentes do runtime que não sejam especialistas são exibidos como **Servente de Pedreiro** no roster.
 
 ### `OPENCODE_API_KEY_SELF_AGENT`
 
@@ -82,7 +99,7 @@ Para exercitar a fábrica de ponta a ponta, foi criado o mini projeto de estudo 
 | --- | --- | --- |
 | [#1 Busca por nome no cardápio](https://github.com/juuh42dias/mini-cafe-gelado/issues/1) | OpenCode (`Pedreiro`) | Importada do GitHub → checks configurados (`node --test`, sintaxe JS) → agente editou `menu.js`, `app.js`, `index.html`, `styles.css` e testes em 15 chamadas de ferramenta → 7 testes passando → checks passaram → **aprovada** por revisão humana → commit/merge manual fechou a issue. |
 | [#2 Selo “mais pedido”](https://github.com/juuh42dias/mini-cafe-gelado/issues/2) | OpenCode (`Pedreiro`) | Executada em uma branch → checks + revisão humana → PR [#5](https://github.com/juuh42dias/mini-cafe-gelado/pull/5) aberto e sincronizado na tarefa (`pr_state: open → merged`) → merge manual → importação seguinte marcou a issue como fechada sem alterar o aceite. |
-| [#3 Seção de depoimentos](https://github.com/juuh42dias/mini-cafe-gelado/issues/3) | Equipe supervisionada (`Encarregado`) | O mestre de obras delegou a `Arquiteto`, `Projetista` e `Técnico de Segurança`; entregou a especificação e os textos finais da seção; **aprovada** como especificação para implementação posterior. |
+| [#3 Seção de depoimentos](https://github.com/juuh42dias/mini-cafe-gelado/issues/3) | Equipe supervisionada (`Encarregado`) | O mestre de obras delegou a `Arquiteto`, `Engenheiro` e `Pintor`; entregou a especificação e os textos finais da seção; **aprovada** como especificação para implementação posterior. |
 | [#4 Botão de pedido no WhatsApp](https://github.com/juuh42dias/mini-cafe-gelado/issues/4) | — | Continua no backlog (issue aberta), pronta para despacho. |
 
 Os registros dessa execução (issues, PR, commits e o diff gerado pelos agentes) estão no repositório do mini projeto; o banco local da fábrica é descartável (`bin/rails db:seed` recria o demo). *Nota:* no teste acima o shell estava liberado na sessão (o agente rodou `node --test` por conta própria). Hoje o padrão é **sem shell** — os testes continuam sendo executados pelos Checks da fábrica, e o shell pode ser reativado conscientemente em Ajustes.
@@ -141,7 +158,7 @@ cd software-factory-lab
 bin/setup --skip-server        # bundle install + db:prepare
 
 export OPENCODE_API_KEY_SELF_AGENT="..."   # opcional para IA real; sem ela use o modo Simulação / modelos free
-bin/rails db:seed                          # projeto "Geral" + líder Mestre de Obras + agente OpenCode Pedreiro
+bin/rails db:seed                          # projeto "Geral" + equipe de obra (Mestre de Obras, Arquiteto, Engenheiro, Pintor, Pedreiro, Servente)
 # ou, para dados de exemplo (projetos Café Gelado e Portal do Cliente + execução mock):
 SEED_DEMO=1 bin/rails db:seed
 

@@ -31,6 +31,18 @@ class OpenCode::PermissionsTest < ActiveSupport::TestCase
     assert_operator allow_index, :>, deny_index
   end
 
+  test "permite ao Pedreiro acionar apenas o subagente Servente de Pedreiro" do
+    default_rules = OpenCode::Permissions.for
+    assert_not_includes default_rules, { action: "subagent", resource: "servente-de-pedreiro", effect: "allow" }
+
+    rules = OpenCode::Permissions.for(allow_subagents: true)
+    deny_all = rules.index { |rule| rule[:action] == "subagent" && rule[:resource] == "*" && rule[:effect] == "deny" }
+    allow_helper = rules.index { |rule| rule[:action] == "subagent" && rule[:resource] == "servente-de-pedreiro" && rule[:effect] == "allow" }
+    assert deny_all.present? && allow_helper.present?
+    assert_operator allow_helper, :>, deny_all, "allow do servente precisa vir depois da negação geral de subagentes"
+    assert_includes rules, { action: "subagent", resource: "*", effect: "deny" }
+  end
+
   test "com shell habilitado, libera shell mas mantém bloqueios de comandos perigosos depois" do
     rules = OpenCode::Permissions.for(allow_shell: true)
 

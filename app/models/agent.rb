@@ -9,15 +9,23 @@ class Agent < ApplicationRecord
     "opencode" => "Agente OpenCode"
   }.freeze
 
-  # Nomes de subagentes gerados pelo runtime (ex.: cenário mock) traduzidos para
-  # cargos de construção civil. O slug original é preservado para o runtime
-  # reencontrar o mesmo agente entre execuções.
+  # Equipe de obra: nomes de subagentes gerados pelo runtime (ex.: cenário mock)
+  # traduzidos para os papéis da equipe. Especialistas (arquiteto, engenheiro,
+  # pintor, pedreiro) reutilizam o agente OpenCode do projeto; os demais viram
+  # Servente de Pedreiro. O slug original é preservado para o runtime reencontrar
+  # o mesmo agente entre execuções.
   CREW_TITLE_ALIASES = {
-    "pesquisador" => "Orçamentista",
-    "redator" => "Projetista",
-    "especificador" => "Arquiteto",
-    "revisor" => "Técnico de Segurança",
-    "construtor" => "Pedreiro"
+    "arquiteto" => "Arquiteto",
+    "engenheiro" => "Engenheiro",
+    "pintor" => "Pintor",
+    "pedreiro" => "Pedreiro",
+    "construtor" => "Pedreiro",
+    "servente" => "Servente de Pedreiro",
+    "servente_de_pedreiro" => "Servente de Pedreiro",
+    "pesquisador" => "Servente de Pedreiro",
+    "redator" => "Servente de Pedreiro",
+    "especificador" => "Servente de Pedreiro",
+    "revisor" => "Servente de Pedreiro"
   }.freeze
 
   ENGINE_LABELS = {
@@ -83,13 +91,19 @@ class Agent < ApplicationRecord
   # O slug é normalizado (sem acentos, minúsculo, [a-z0-9_-]) para que o mesmo
   # subagente seja reutilizado entre execuções do projeto.
   def self.find_or_create_worker!(project:, name:)
-    normalized = I18n.transliterate(name.to_s.strip.downcase).gsub(/[^a-z0-9_-]+/, "_").gsub(/\A_+|_+\z/, "")
+    normalized = I18n.transliterate(name.to_s.strip.downcase).gsub(/[^a-z0-9]+/, "_").gsub(/\A_+|_+\z/, "")
     normalized = "agente" if normalized.empty?
     slug = normalized[0, 48]
     agent = find_by(project: project, slug: slug)
     return agent if agent
 
-    display = CREW_TITLE_ALIASES.fetch(slug) { titleize_worker_name(name, slug) }
+    mapped = CREW_TITLE_ALIASES[slug]
+    if mapped == "Servente de Pedreiro"
+      helper = find_by(project: project, name: mapped, role: "worker")
+      return helper if helper
+    end
+
+    display = mapped || titleize_worker_name(name, slug)
     create!(project: project, name: display, slug: slug, role: "worker", engine: "supervised")
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
     find_by(project: project, slug: slug)

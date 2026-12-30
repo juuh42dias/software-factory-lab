@@ -135,7 +135,7 @@ module ApplicationHelper
   def selected_agent_option(agent)
     if agent.leader?
       "#{agent.name} · líder (Equipe supervisionada)"
-    elsif agent.opencode?
+    elsif agent.role == "opencode"
       "#{agent.name} (agente OpenCode)"
     else
       "#{agent.name} · subagente (Equipe supervisionada)"

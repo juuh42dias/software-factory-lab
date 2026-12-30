@@ -152,7 +152,7 @@ class TasksController < ApplicationController
   end
 
   def runnable_agents(project)
-    project.agents.ordered.select { |agent| agent.leader? || agent.opencode? }
+    project.agents.ordered.select { |agent| agent.leader? || agent.role == "opencode" }
   end
 
   def load_form_options
