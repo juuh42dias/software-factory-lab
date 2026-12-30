@@ -3,9 +3,16 @@ Rails.application.routes.draw do
 
   get "fabrica", to: "factory#show", as: :factory
   get "fabrica/arvore", to: "factory#tree", as: :tree_factory
+  get "quadro", to: "board#index", as: :board
+  get "diretorios", to: "directories#index", as: :directories
 
-  resources :projects, param: :slug, only: %i[show edit update] do
-    member { post :import_issues }
+  resources :projects, param: :slug, only: %i[new create show edit update] do
+    member do
+      post :import_issues
+      get :export_issues
+      post :clone_repo
+      post :pull_repo
+    end
     resources :agents, only: %i[new create]
   end
 
@@ -21,6 +28,8 @@ Rails.application.routes.draw do
       post :review
       post :sync_pr
       post :run_checks
+      post :move
+      post :publish_issue
     end
     resources :runs, only: :create
     resources :checks, only: %i[create destroy] do

@@ -23,6 +23,10 @@ class Event < ApplicationRecord
     "check_error" => "Check com erro",
     "pr_synced" => "Pull request sincronizado",
     "github_issue_closed" => "Issue fechada no GitHub",
+    "github_issue_created" => "Issue criada no GitHub",
+    "workspace_cloned" => "Repositório clonado",
+    "workspace_pulled" => "Workspace atualizado (git pull)",
+    "task_reopened" => "Tarefa devolvida para a fila",
     # runtime supervisionado (supervised-agents)
     "run_created" => "Execução criada no runtime",
     "agent_created" => "Agente criado no runtime",
@@ -75,7 +79,7 @@ class Event < ApplicationRecord
 
   def tone
     case event_type
-    when /completed|passed|approved|resolved|executed/ then "success"
+    when /completed|passed|approved|resolved|executed|cloned|pulled/ then "success"
     when /failed|error|crashed|rejected|exhausted/ then "danger"
     when /restart|interrupt|shutdown|signal|changes_requested/ then "warning"
     when /llm|tool|prompt|assistant|spawned|started|created|queued/ then "info"

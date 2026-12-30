@@ -100,6 +100,30 @@
       <% end %>
     </section>
 
+    <% if project.github_repo.present? %>
+      <section class="panel m-last">
+        <header class="panel-head">
+          <h2 class="panel-title">Issue no GitHub</h2>
+          <span class="panel-meta"><%= project.github_repo %></span>
+        </header>
+        <% if @task.github? %>
+          <% issue_href = github_href(@task.github_issue_url) || project.github_issues_url %>
+          <p class="gh-repo">
+            <%= icon("git-pr", size: 15) %>
+            <%= link_to "Issue ##{@task.github_issue_number}", issue_href, class: "link", target: "_blank", rel: "noopener" %>
+            <% if @task.github_issue_closed? %><span class="tag tag-muted">fechada</span><% end %>
+          </p>
+          <p class="panel-hint">A importação de issues do projeto mantém título e descrição em dia; o aceite continua sendo humano.</p>
+        <% else %>
+          <p class="panel-hint">Esta tarefa ainda não tem issue no repositório. Publicar cria a issue com o título, a descrição e os critérios de aceite — útil para discutir ou acompanhar fora da fábrica.</p>
+          <%= button_to publish_issue_task_path(@task), method: :post, class: "btn btn-sm btn-ghost",
+                        form: { data: { turbo_confirm: "Criar uma issue no GitHub para esta tarefa?" } } do %>
+            <%= icon("upload", size: 14) %> Publicar como issue no GitHub
+          <% end %>
+        <% end %>
+      </section>
+    <% end %>
+
     <section class="panel m-last">
       <header class="panel-head">
         <h2 class="panel-title">Detalhes</h2>
@@ -113,20 +137,6 @@
         <div><dt>Workspace</dt><dd><code class="wrap"><%= project.workspace_dir %></code></dd></div>
         <% if @task.branch.present? %>
           <div><dt>Branch</dt><dd><code><%= @task.branch %></code></dd></div>
-        <% end %>
-        <% if @task.github? %>
-          <% issue_href = github_href(@task.github_issue_url) %>
-          <div>
-            <dt>Issue no GitHub</dt>
-            <dd>
-              <% if issue_href %>
-                <%= link_to "##{@task.github_issue_number} · abrir issue", issue_href, class: "link", target: "_blank", rel: "noopener" %>
-              <% else %>
-                #<%= @task.github_issue_number %>
-              <% end %>
-              <% if @task.github_issue_closed? %><span class="tag tag-muted">fechada no GitHub</span><% end %>
-            </dd>
-          </div>
         <% end %>
         <% if @task.base_revision.present? %>
           <div><dt>Revisão base</dt><dd><code><%= @task.base_revision %></code></dd></div>

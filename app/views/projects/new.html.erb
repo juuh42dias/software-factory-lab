@@ -1,0 +1,18 @@
+<% content_for :title, "Novo projeto" %>
+
+<nav class="crumbs" aria-label="Trilha de navegação">
+  <%= link_to "Fábrica", factory_path %>
+  <%= icon("chevron-right", size: 12) %>
+  <span>Novo projeto</span>
+</nav>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Novo projeto</h1>
+    <p class="page-sub">Aponte para uma pasta que já existe na máquina ou conecte um repositório do GitHub para clonar depois.</p>
+  </div>
+</div>
+
+<section class="panel panel-form">
+  <%= render "form" %>
+</section>

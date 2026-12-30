@@ -1,5 +1,5 @@
 class TasksController < ApplicationController
-  before_action :set_task, only: %i[show panel edit update destroy review sync_pr run_checks]
+  before_action :set_task, only: %i[show panel edit update destroy review sync_pr run_checks move publish_issue]
 
   def index
     @status_filter = params[:status].presence
@@ -31,7 +31,11 @@ class TasksController < ApplicationController
     @task.status = "open"
     if @task.save
       @task.events.create!(source: "factory", event_type: "task_created", summary: "Tarefa criada: #{@task.title}", occurred_at: Time.current)
-      redirect_to task_path(@task), notice: "Tarefa criada. Dispare uma execução para colocá-la na fábrica."
+      if params[:origem] == "quadro"
+        redirect_to board_path(project: params[:filtro].presence), notice: "Tarefa adicionada em Aberta."
+      else
+        redirect_to task_path(@task), notice: "Tarefa criada. Dispare uma execução para colocá-la na fábrica."
+      end
     else
       load_form_options
       render :new, status: :unprocessable_entity
@@ -77,7 +81,7 @@ class TasksController < ApplicationController
   def import_issues
     projects = Project.ordered.select { |project| project.github_repo.present? }
     if projects.empty?
-      redirect_to tasks_path, alert: "Nenhum projeto tem repositório GitHub configurado. Edite um projeto e informe https://github.com/dono/repo."
+      redirect_to import_target, alert: "Nenhum projeto tem repositório GitHub configurado. Edite um projeto e informe https://github.com/dono/repo."
       return
     end
 
@@ -91,10 +95,27 @@ class TasksController < ApplicationController
     end
 
     if errors.any?
-      redirect_to tasks_path, alert: errors.to_sentence
+      redirect_to import_target, alert: errors.to_sentence
     else
-      redirect_to tasks_path, notice: parts.join(" · ")
+      redirect_to import_target, notice: parts.join(" · ")
     end
+  end
+
+  # Movimentação manual pelo Quadro (decisões humanas de revisão ou volta para a fila).
+  def move
+    Factory::TaskMove.call(task: @task, to: params[:to], reviewer: params[:reviewer], notes: params[:notes])
+    redirect_to board_path(project: params[:filtro].presence),
+                notice: "#{@task.title.truncate(48)} está agora em #{@task.reload.status_label}."
+  rescue Factory::TaskMove::Error, Factory::TaskReview::Error => e
+    redirect_to board_path(project: params[:filtro].presence), alert: e.message
+  end
+
+  # Publica a tarefa local como issue no GitHub do projeto (gh issue create).
+  def publish_issue
+    url = Github::IssuePublish.call(@task)
+    redirect_to task_path(@task), notice: "Issue criada no GitHub: #{url.sub('https://github.com/', '')}."
+  rescue Github::IssuePublish::Error => e
+    redirect_to task_path(@task), alert: "Não foi possível publicar a issue: #{e.message}"
   end
 
   def run_checks
@@ -115,6 +136,10 @@ class TasksController < ApplicationController
 
   def set_task
     @task = Task.includes(:project, :agent).find(params[:id])
+  end
+
+  def import_target
+    params[:origem] == "quadro" ? board_path(project: params[:filtro].presence) : tasks_path
   end
 
   def load_panel_data

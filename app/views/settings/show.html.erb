@@ -201,7 +201,7 @@
       <div class="field">
         <label class="label" for="s_workspace">Workspace root</label>
         <input id="s_workspace" name="settings[workspace_root]" type="text" class="input input-mono" value="<%= @settings['workspace_root'] %>" placeholder="<%= Setting.workspace_root %>">
-        <p class="form-hint">Vazio usa <code>~/fabrica-lab-workspaces</code> (fora do repositório da fábrica, para que os agentes não alcancem o código e os artefatos da Fábrica Lab). Cada projeto sem caminho próprio ganha uma pasta com seu slug.</p>
+        <p class="form-hint">Vazio usa <code>~/fabrica-lab-workspaces</code> (fora do repositório da fábrica, para que os agentes não alcancem o código e os artefatos da Fábrica Lab). Cada projeto sem caminho próprio ganha uma pasta com seu slug. O seletor de pastas dos projetos lista as raízes de <code>FACTORY_BROWSE_ROOTS</code> (padrão: <code>~/projects</code>, <code>~/code</code>, <code>~/src</code>…).</p>
       </div>
       <div class="form-grid-3">
         <div class="field">

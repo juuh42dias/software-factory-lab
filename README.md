@@ -34,12 +34,18 @@ O desenho parte de duas leituras: [What Is an AI Software Factory?](https://enco
 ## O que dá para fazer
 
 - **Fábrica** (`/`): árvore de agentes por projeto — líder coroado, subagentes criados em execução e agentes OpenCode — com estado explícito (trabalhando, aguardando, concluído, falhou, interrompido, ocioso), resumo por projeto, filtros por projeto/status, busca, atualização ao vivo e um trilho com o que está rodando agora e as últimas entregas.
-- **Entregas** (`/tasks`): backlog em lista densa, carregado de tarefas manuais e de issues abertas do GitHub, com status, responsável, checks, execuções e vínculo com PR/issue.
-- **Tarefa** (`/tasks/:id`): pedido (Markdown renderizado com segurança) + critérios de aceite, execução atual com linha do tempo, verificações (checks), formulário de despacho, pull request e **aceite humano** (aprovar / solicitar mudanças / rejeitar com notas). O feedback da revisão entra automaticamente no próximo prompt do agente.
+- **Quadro** (`/quadro`): kanban das tarefas em cinco colunas (Aberta → Em execução → Em revisão → Aprovada → Devolvidas), com criação rápida de tarefa em Aberta, filtro por projeto, importação de issues do GitHub e **arrastar-e-soltar** dos cartões em revisão para Aprovada ou Devolvidas (com decisão e notas de revisão). Iniciar execução continua na tarefa; o quadro não finge uma execução que não existe.
+- **Projetos e workspace local** (`/projects/new`, `/projects/:slug`): crie um projeto apontando para uma **pasta que já existe na máquina** (seletor de diretórios com raízes permitidas), **clone** um repositório GitHub (`gh repo clone`, com fallback `git clone`), **atualize** com `git pull --ff-only` e veja branch, último commit e alterações locais. O seletor detecta repositórios Git e preenche a URL do GitHub sozinho.
+- **Entregas** (`/tasks`): backlog em lista densa, carregado de tarefas manuais e de issues abertas do GitHub, com status, responsável, checks, execuções e vínculo com PR/issue. No projeto, **Exportar issues (JSON)** baixa todas as issues do repositório (abertas e fechadas) via `gh issue list`.
+- **Tarefa** (`/tasks/:id`): pedido (Markdown renderizado com segurança) + critérios de aceite, execução atual com linha do tempo, verificações (checks), formulário de despacho, pull request, **Publicar como issue no GitHub** (`gh issue create`) e **aceite humano** (aprovar / solicitar mudanças / rejeitar com notas). O feedback da revisão entra automaticamente no próximo prompt do agente.
 - **Execução** (`/runs/:id`): status, duração, tokens/custo, resultado, agentes que participaram (geração, reinícios, passo), linha do tempo completa, **Interromper**, **Retomar** do checkpoint e **Executar novamente**.
 - **Agentes e projetos**: ficha do agente com histórico, formulário para executar direto pelo agente, edição de projeto (ícone, cor, workspace, repositório GitHub) e adição de agentes OpenCode ao roster.
 - **Painel** (`/painel`): o que espera por você agora (entregas em revisão para aceite), **funil da fábrica** por estágio com as tarefas de cada etapa, ritmo e verificação (conclusão, tempo médio, reinícios, aprovação humana, checks), execuções por dia, uso de IA e atividade recente.
 - **Ajustes** (`/ajustes`): status da chave de IA, teste de conexão com o gateway, políticas da equipe supervisionada, ciclo de vida do servidor OpenCode da fábrica, workspace e revisor padrão.
+
+<p align="center">
+  <img src="docs/screenshots/quadro.png" width="860" alt="Quadro kanban: tarefas por estágio, com cartões em revisão arrastáveis para Aprovada ou Devolvidas" />
+</p>
 
 <p align="center">
   <img src="docs/screenshots/tarefa-revisao.png" width="860" alt="Página de tarefa com execução, checks e aceite humano" />
@@ -110,8 +116,9 @@ Decisões principais (detalhadas no documento HTML):
 6. **Servidor OpenCode dedicado** — XDG próprio em `storage/opencode/`, Basic Auth e porta livre.
 7. **Polling dirigido a regiões** (`[data-live="true"]`) — sem WebSocket, pausa enquanto o usuário edita.
 8. **Recuperação** — varredura leve marca runs órfãs como interrompidas ou reenvia jobs de acompanhamento (`watch`).
-9. **GitHub como intake** — issues idempotentes por `(projeto, número)`; checklist `- [ ]` vira critérios de aceite; fechamento não muda o aceite.
+9. **GitHub como intake e saída** — issues idempotentes por `(projeto, número)`; checklist `- [ ]` vira critérios de aceite; fechamento não muda o aceite. Exportação em JSON, publicação de tarefas como issues e sincronização de PR usam o `gh` CLI autenticado.
 10. **Front-end sem build step** — importmap + Stimulus + CSS com tokens; navegação inferior flutuante no mobile.
+11. **Workspace local com git/gh CLI** — o seletor de pastas lista apenas raízes permitidas (`FACTORY_BROWSE_ROOTS`), sem arquivos nem pastas ocultas e bloqueando symlinks para fora; clone/pull rodam por argv (sem shell), com ambiente mínimo sem segredos do Rails e timeout.
 
 Mais detalhes de produto e design: [`PRODUCT.md`](PRODUCT.md) e [`DESIGN.md`](DESIGN.md).
 
@@ -122,7 +129,8 @@ Mais detalhes de produto e design: [`PRODUCT.md`](PRODUCT.md) e [`DESIGN.md`](DE
 - **Ruby 4.0** (ou ≥ 3.2 compatível com Rails 8.1) e **Bundler**
 - **PostgreSQL** rodando localmente
 - Opcional: **[OpenCode](https://opencode.ai)** (`opencode` no `PATH` ou `OPENCODE_BIN`) para sessões OpenCode reais
-- Opcional: **`gh` CLI autenticado** (`gh auth login`) para importar issues e sincronizar PRs
+- **git** CLI (clone, pull e status do workspace)
+- Opcional: **`gh` CLI autenticado** (`gh auth login`) para clonar repositórios privados, importar/exportar/publicar issues e sincronizar PRs
 
 ### Instalação
 
@@ -152,6 +160,7 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 | `FACTORY_AUTH_USER` / `FACTORY_AUTH_PASSWORD` | não | Quando **ambas** estão definidas, exige HTTP Basic em toda a interface (recomendado fora de `localhost`). |
 | `FACTORY_ALLOWED_INFERENCE_HOSTS` | não | Hosts extras (separados por vírgula) permitidos como URL base do gateway de inferência, além de `https://opencode.ai`. Ex.: `127.0.0.1,meu-gateway.interno`. |
 | `FACTORY_WORKSPACES_ROOT` | não | Diretório raiz dos workspaces padrão (padrão: `~/fabrica-lab-workspaces`, fora do repositório da fábrica). |
+| `FACTORY_BROWSE_ROOTS` | não | Raízes navegáveis pelo seletor de pastas dos projetos, separadas por `:` (padrão: `~/projects`, `~/code`, `~/src`, `~/Developer`, `~/workspace` ou `~`). |
 | `FACTORY_ALLOWED_HOSTS` | não | Em produção, lista de hosts permitidos no Host Authorization do Rails (separados por vírgula). |
 
 ### Diretórios locais (ignorados pelo Git)
@@ -162,24 +171,28 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 
 ## Como usar
 
-1. **Crie ou importe uma tarefa.** Em *Entregas → Nova tarefa*, ou configure o repositório GitHub de um projeto e use **Importar issues abertas** (ou *Importar do GitHub* na lista de entregas).
-2. **Despache um agente.** Na tarefa, escolha o agente e o modo:
+1. **Abra um projeto.** Em *Fábrica → Novo projeto*, escolha uma pasta local existente com **Escolher pasta…** (o seletor navega as raízes permitidas e preenche o repositório GitHub se a pasta for um clone) ou informe a URL de um repositório GitHub. Na página do projeto, use **Clonar repositório** (quando a pasta ainda não existe) e **Atualizar (git pull)** para manter o workspace em dia. Sem pasta escolhida, o projeto usa `~/fabrica-lab-workspaces/<slug>`.
+2. **Crie ou importe uma tarefa.** Em *Entregas → Nova tarefa*, no **Quadro** (coluna Aberta), ou configure o repositório GitHub de um projeto e use **Importar issues abertas** (na página do projeto, no Quadro ou *Importar do GitHub* em Entregas). Em *Exportar issues (JSON)* o projeto baixa todas as issues do repositório; na tarefa, **Publicar como issue no GitHub** cria uma issue a partir do pedido local.
+3. **Despache um agente.** Na tarefa, escolha o agente e o modo:
    - `líder (Equipe supervisionada)` + **IA real (OpenCode Go)** ou **Simulação (mock)**;
    - `agente OpenCode` (ex.: `Construtor (agente OpenCode)`) para editar o workspace (shell desligado por padrão; ative em Ajustes se quiser que o agente execute comandos).
-3. **Acompanhe ao vivo.** A página da execução atualiza status, agentes, resultado e linha do tempo sozinha. Você pode sair — o estado fica salvo.
-4. **Verifique.** Adicione checks (ex.: `node --test`, `bin/rails test`, `bin/rubocop`) e rode. Cada check guarda saída, código de saída, duração e revisão git.
-5. **Revise.** Com a tarefa *Em revisão*, registre **Aprovar**, **Solicitar mudanças** ou **Rejeitar** com notas. O aceite é humano; o merge é feito por você no GitHub (a fábrica pode sincronizar o estado do PR via `gh`).
-6. **Recupere quando precisar.** **Interromper** (SIGTERM ou `/interrupt`) preserva o checkpoint; **Retomar** continua do último passo commitado no SQLite. **Executar novamente** cria uma nova tentativa.
+4. **Acompanhe ao vivo.** A página da execução atualiza status, agentes, resultado e linha do tempo sozinha. Você pode sair — o estado fica salvo.
+5. **Verifique.** Adicione checks (ex.: `node --test`, `bin/rails test`, `bin/rubocop`) e rode. Cada check guarda saída, código de saída, duração e revisão git.
+6. **Revise.** Com a tarefa *Em revisão*, registre **Aprovar**, **Solicitar mudanças** ou **Rejeitar** com notas na tarefa — ou arraste o cartão no **Quadro** para *Aprovada* ou *Devolvidas* (a devolução pede notas). O aceite é humano; o merge é feito por você no GitHub (a fábrica pode sincronizar o estado do PR via `gh`).
+7. **Recupere quando precisar.** **Interromper** (SIGTERM ou `/interrupt`) preserva o checkpoint; **Retomar** continua do último passo commitado no SQLite. **Executar novamente** cria uma nova tentativa.
 
 ### Rotas principais
 
 | Rota | Tela |
 | --- | --- |
 | `/` e `/fabrica` | Árvore de agentes por projeto (filtros e busca) |
+| `/quadro` | Quadro kanban: tarefas por estágio, criação rápida, importar issues, arrastar em revisão |
 | `/tasks` | Entregas (backlog, importação do GitHub) |
-| `/tasks/:id` | Tarefa: pedido, execução, checks, aceite, PR e histórico |
+| `/tasks/:id` | Tarefa: pedido, execução, checks, aceite, PR, issue no GitHub e histórico |
 | `/runs/:id` | Execução: resultado, agentes, timeline, interromper/retomar |
-| `/agents/:id`, `/projects/:slug` | Agente e projeto |
+| `/agents/:id`, `/projects/:slug` | Agente e projeto (workspace local, clone/pull, issues) |
+| `/projects/new`, `/projects/:slug/edit` | Criar/editar projeto com seletor de pastas local |
+| `/diretorios` | JSON somente leitura das pastas permitidas (usado pelo seletor) |
 | `/painel` | Métricas e atividade recente |
 | `/ajustes` | Chave, políticas, servidor OpenCode, workspace |
 | `/docs/arquitetura.html` | Documento de arquitetura com diagramas Mermaid |
@@ -187,20 +200,21 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 ## Testes e qualidade
 
 ```bash
-bin/rails test          # 68 testes (Minitest)
+bin/rails test          # 98 testes (Minitest)
 bin/rubocop             # estilo (rubocop-rails-omakase)
 bin/brakeman            # análise estática de segurança
 bin/bundler-audit       # vulnerabilidades em gems
 bin/importmap audit     # vulnerabilidades em pacotes JS
 ```
 
-A suíte cobre modelos e configurações, os dois executores (incluindo o CLI real do `supervised-agents` em modo mock e o ciclo **interromper → retomar → concluir** com SIGTERM), dispatcher (teto de concorrência e allowlist de gateway), revisão humana, importação de issues (idempotência, checklist → critérios, fechamento), checks (sucesso, falha, timeout, revisão git), recuperação de execuções órfãs, política de permissões do OpenCode, allowlist de inferência, cabeçalhos de segurança, gate HTTP Basic e fluxos completos de integração — sem exigir rede, `gh` autenticado, chave de IA ou servidor OpenCode.
+A suíte cobre modelos e configurações, os dois executores (incluindo o CLI real do `supervised-agents` em modo mock e o ciclo **interromper → retomar → concluir** com SIGTERM), dispatcher (teto de concorrência e allowlist de gateway), revisão humana e movimentação pelo Quadro, importação/exportação/publicação de issues, seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes), comandos externos sem shell e sem herdar segredos, clone/pull com fallback `gh`/`git` e status do workspace, checks (sucesso, falha, timeout, revisão git), recuperação de execuções órfãs, política de permissões do OpenCode, allowlist de inferência, cabeçalhos de segurança, gate HTTP Basic e fluxos completos de integração — sem exigir rede, `gh` autenticado, chave de IA ou servidor OpenCode.
 
 ## Segurança, limites e não-objetivos
 
 Projeto experimental para estudo — veja [`SECURITY.md`](SECURITY.md). Resumo:
 
 - **Uso local por padrão:** a interface roda em `127.0.0.1` e pode ser protegida com HTTP Basic opcional (`FACTORY_AUTH_USER` / `FACTORY_AUTH_PASSWORD`). Não há RBAC/multiusuário. Em produção, use TLS (`force_ssl` já ativo) e `FACTORY_ALLOWED_HOSTS`.
+- **Acesso ao sistema de arquivos:** o seletor de pastas só lista diretórios dentro de `FACTORY_BROWSE_ROOTS` (padrão: pastas de código da home), sem arquivos nem pastas ocultas, e bloqueia caminhos e symlinks que escapem das raízes. `git`/`gh` rodam por argv (sem shell), com ambiente mínimo (`Factory::ChildEnv`), `GIT_TERMINAL_PROMPT=0`/`GH_PROMPT_DISABLED=1` e timeout; o que o agente pode ler/escrever continua limitado ao workspace do projeto e às permissões do OpenCode.
 - **Agentes e checks:** o agente OpenCode trabalha com permissões restritas por sessão (sem shell por padrão; shell opt-in em Ajustes). Checks executam comandos (`bash -lc`) no workspace do projeto com timeout. Não há sandbox de container — use apenas workspaces sem segredos reais.
 - **Chave de IA:** `OPENCODE_API_KEY_SELF_AGENT` vive só no ambiente, nunca é persistida nem logada, e o gateway de inferência é validado por allowlist (`https` em `opencode.ai` ou `FACTORY_ALLOWED_INFERENCE_HOSTS`).
 - **Aceite e merge humanos:** o agente não faz commit, push nem merge; issues fechadas no GitHub não alteram o aceite.

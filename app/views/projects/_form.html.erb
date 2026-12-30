@@ -1,0 +1,92 @@
+<%= form_with model: @project, class: "form-stack form-wide",
+      html: { data: { controller: "directory-picker", directory_picker_url_value: directories_path } } do |form| %>
+  <% if @project.errors.any? %>
+    <div class="callout callout-danger">
+      <%= icon("alert-triangle", size: 18) %>
+      <div>
+        <strong>Não foi possível salvar o projeto.</strong>
+        <ul class="error-list">
+          <% @project.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+        </ul>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="field">
+    <%= form.label :name, "Nome", class: "label" %>
+    <%= form.text_field :name, class: "input", required: true, autocomplete: "off" %>
+  </div>
+
+  <div class="field">
+    <%= form.label :description, "Descrição", class: "label" %>
+    <%= form.text_field :description, class: "input", autocomplete: "off" %>
+  </div>
+
+  <div class="form-grid-3">
+    <div class="field">
+      <%= form.label :icon, "Ícone", class: "label" %>
+      <%= form.select :icon, Project::ICONS.map { |key, label| [ label, key ] }, {}, class: "input select" %>
+    </div>
+    <div class="field">
+      <%= form.label :color, "Cor", class: "label" %>
+      <%= form.color_field :color, class: "input color-input" %>
+    </div>
+    <div class="field">
+      <%= form.label :position, "Ordem", class: "label" %>
+      <%= form.number_field :position, class: "input", min: 0 %>
+    </div>
+  </div>
+
+  <div class="field" id="workspace">
+    <label class="label" for="project_workspace_path">Pasta local do projeto</label>
+    <div class="dir-picker-row">
+      <%= form.text_field :workspace_path, class: "input input-mono", placeholder: "ex.: /Users/voce/projetos/meu-repo", autocomplete: "off",
+            data: { directory_picker_target: "input", action: "input->directory-picker#inputChanged" } %>
+      <button type="button" class="btn btn-ghost" data-action="directory-picker#open">
+        <%= icon("folder", size: 15) %> Escolher pasta…
+      </button>
+    </div>
+    <p class="form-hint">Escolha uma pasta que já contém o projeto para o agente trabalhar nela, ou deixe vazio para usar <code>~/fabrica-lab-workspaces/&lt;slug&gt;</code>. Se a pasta for um repositório Git com origin no GitHub, o repositório abaixo é preenchido sozinho.</p>
+  </div>
+
+  <div class="field">
+    <%= form.label :repo_url, "Repositório GitHub (opcional)", class: "label" %>
+    <%= form.url_field :repo_url, class: "input input-mono", placeholder: "https://github.com/dono/repo", autocomplete: "off",
+          data: { directory_picker_target: "repo" } %>
+    <p class="form-hint">Com o repositório configurado, a página do projeto clona (<code>gh repo clone</code> ou <code>git clone</code>), atualiza (<code>git pull --ff-only</code>) e importa, exporta ou publica issues usando o <code>gh</code> CLI autenticado.</p>
+  </div>
+
+  <div class="form-actions">
+    <%= link_to "Cancelar", @project.persisted? ? project_path(@project) : factory_path, class: "btn btn-ghost" %>
+    <button type="submit" class="btn btn-primary"><%= icon("check", size: 15) %> <%= @project.persisted? ? "Salvar projeto" : "Criar projeto" %></button>
+  </div>
+
+  <dialog class="dir-dialog" data-directory-picker-target="dialog" aria-labelledby="dir-dialog-title">
+    <div class="dir-dialog-inner">
+      <header class="dir-dialog-head">
+        <div>
+          <h2 id="dir-dialog-title" class="panel-title">Escolher pasta do projeto</h2>
+          <p class="panel-meta">Somente pastas locais permitidas; pastas ocultas ficam de fora.</p>
+        </div>
+        <button type="button" class="icon-mini" data-action="directory-picker#close" aria-label="Fechar seletor">
+          <%= icon("x", size: 16) %>
+        </button>
+      </header>
+
+      <nav class="dir-crumbs" data-directory-picker-target="crumbs" aria-label="Caminho atual"></nav>
+      <p class="dir-status" data-directory-picker-target="status" hidden></p>
+
+      <ul class="dir-list" data-directory-picker-target="list" aria-label="Subpastas"></ul>
+
+      <p class="dir-error" data-directory-picker-target="error" role="alert" hidden></p>
+
+      <footer class="dir-dialog-foot">
+        <span class="dir-current" data-directory-picker-target="current">Escolha uma raiz para explorar</span>
+        <div class="button-row">
+          <button type="button" class="btn btn-ghost btn-sm" data-action="directory-picker#close">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" data-action="directory-picker#selectCurrent" data-directory-picker-target="confirm" disabled>Usar esta pasta</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+<% end %>

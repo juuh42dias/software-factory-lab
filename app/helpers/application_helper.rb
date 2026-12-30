@@ -1,6 +1,7 @@
 module ApplicationHelper
   NAV_ITEMS = [
     { key: :factory, label: "Fábrica", path: :factory_path, icon: "chat", desc: "Árvore de agentes por projeto" },
+    { key: :board, label: "Quadro", path: :board_path, icon: "board", desc: "Kanban de tarefas por estágio" },
     { key: :tasks, label: "Entregas", path: :tasks_path, icon: "branch", desc: "Tarefas, checks e revisões" },
     { key: :dashboard, label: "Painel", path: :dashboard_path, icon: "chart", desc: "Métricas e sinais da fábrica" },
     { key: :settings, label: "Ajustes", path: :settings_path, icon: "gear", desc: "Conexões, políticas e sobre" }

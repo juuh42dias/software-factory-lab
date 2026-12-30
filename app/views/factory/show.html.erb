@@ -9,11 +9,14 @@
       <p class="page-sub">Quem está trabalhando agora, por projeto e por líder.</p>
     </div>
     <div class="head-actions">
-      <%= link_to new_task_path, class: "icon-btn", title: "Nova tarefa", "aria-label": "Nova tarefa" do %>
-        <%= icon("plus", size: 20) %>
+      <%= link_to new_project_path, class: "btn btn-ghost btn-sm" do %>
+        <%= icon("folder", size: 15) %> Novo projeto
+      <% end %>
+      <%= link_to new_task_path, class: "btn btn-primary btn-sm" do %>
+        <%= icon("plus", size: 15) %> Nova tarefa
       <% end %>
       <button type="button" class="icon-btn" data-action="search#toggle" aria-label="Buscar agentes" title="Buscar agentes">
-        <%= icon("search", size: 20) %>
+        <%= icon("search", size: 18) %>
       </button>
     </div>
   </div>

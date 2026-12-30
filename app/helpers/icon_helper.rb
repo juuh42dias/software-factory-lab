@@ -51,7 +51,11 @@ module IconHelper
     "cpu" => '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/>',
     "flask" => '<path d="M9.5 3.5h5M10 3.5v6L4.8 18.8A1.5 1.5 0 0 0 6.1 21h11.8a1.5 1.5 0 0 0 1.3-2.2L14 9.5v-6"/><path d="M7.5 15h9"/>',
     "dot" => '<circle cx="12" cy="12" r="4"/>',
-    "book-open" => '<path d="M3.5 5.5h6a2.5 2.5 0 0 1 2.5 2.5v11.5a2 2 0 0 0-2-2H3.5V5.5ZM20.5 5.5h-6A2.5 2.5 0 0 0 12 8v11.5a2 2 0 0 1 2-2h6.5V5.5Z"/>'
+    "book-open" => '<path d="M3.5 5.5h6a2.5 2.5 0 0 1 2.5 2.5v11.5a2 2 0 0 0-2-2H3.5V5.5ZM20.5 5.5h-6A2.5 2.5 0 0 0 12 8v11.5a2 2 0 0 1 2-2h6.5V5.5Z"/>',
+    "board" => '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M8.5 4.5v15M15.5 4.5v15"/><path d="M5.5 8.5h.8M11 8.5h2.4M17.5 8.5h1"/>',
+    "download" => '<path d="M12 4v10.5M8 11l4 4 4-4M4.5 19.5h15"/>',
+    "upload" => '<path d="M12 15.5V5M8 8.5l4-4 4 4M4.5 19.5h15"/>',
+    "grip" => '<circle cx="9" cy="6.5" r="1.15"/><circle cx="15" cy="6.5" r="1.15"/><circle cx="9" cy="12" r="1.15"/><circle cx="15" cy="12" r="1.15"/><circle cx="9" cy="17.5" r="1.15"/><circle cx="15" cy="17.5" r="1.15"/>'
   }.freeze
 
   HEAVY_STROKE = %w[more].freeze

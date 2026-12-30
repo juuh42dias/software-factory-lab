@@ -1,0 +1,159 @@
+<% content_for :title, "Quadro" %>
+
+<div class="page-head">
+  <div class="page-head-text">
+    <h1 class="page-title">Quadro</h1>
+    <p class="page-sub">
+      Tarefas por estágio, do backlog ao aceite. Abra um cartão em <strong>Em revisão</strong> para decidir —
+      ou, no computador, arraste-o para <strong>Aprovada</strong> ou <strong>Devolvidas</strong>.
+    </p>
+  </div>
+  <div class="head-actions">
+    <% if @github_projects.any? %>
+      <%= button_to import_issues_tasks_path(origem: "quadro", filtro: @project_filter), method: :post, class: "btn btn-ghost btn-sm",
+                    form: { data: { turbo_confirm: "Importar issues abertas do GitHub dos projetos com repositório configurado?" } } do %>
+        <%= icon("refresh", size: 14) %> Importar issues
+      <% end %>
+    <% end %>
+    <%= link_to new_task_path(project_id: @selected_project&.id), class: "btn btn-primary btn-sm" do %>
+      <%= icon("plus", size: 15) %> Nova tarefa
+    <% end %>
+  </div>
+</div>
+
+<div class="filter-row">
+  <details class="pill-menu">
+    <summary class="pill">
+      <%= icon("folder", size: 14) %>
+      <span><%= @selected_project ? @selected_project.name : "Todos os projetos" %></span>
+      <%= icon("chevron-down", size: 14) %>
+    </summary>
+    <div class="pill-pop">
+      <%= link_to "Todos os projetos", board_path, class: ("is-selected" unless @selected_project) %>
+      <% @projects.each do |project| %>
+        <%= link_to project.name, board_path(project: project.slug), class: ("is-selected" if @selected_project == project) %>
+      <% end %>
+    </div>
+  </details>
+  <span class="filter-count"><%= @total %> <%= @total == 1 ? "tarefa" : "tarefas" %> no quadro</span>
+</div>
+
+<div data-controller="board" data-board-move-template-value="<%= move_task_path('TASK_ID') %>">
+  <div class="board">
+    <% @columns.each do |column| %>
+      <% key = column[:key] %>
+      <% droppable = %w[approved returned].include?(key) %>
+      <section class="board-col tone-<%= column[:tone] %>" data-board-target="column" data-column="<%= key %>"
+               data-droppable="<%= droppable %>"
+               aria-label="<%= column[:label] %>"
+               data-action="dragover->board#dragOver dragleave->board#dragLeave drop->board#drop">
+        <header class="board-col-head">
+          <span class="board-col-title"><span class="status-dot tone-<%= column[:tone] %>"></span><%= column[:label] %></span>
+          <span class="board-col-count"><%= column[:tasks].size %></span>
+        </header>
+
+        <div class="board-col-body">
+          <% if key == "open" %>
+            <details class="board-add">
+              <summary class="board-add-toggle"><%= icon("plus", size: 14) %> Adicionar em Aberta</summary>
+              <%= form_with model: @task, url: tasks_path, class: "board-add-form" do |form| %>
+                <%= hidden_field_tag :origem, "quadro" %>
+                <%= hidden_field_tag :filtro, @project_filter %>
+                <div class="field">
+                  <%= form.label :title, "Título", class: "label" %>
+                  <%= form.text_field :title, class: "input", placeholder: "Ex.: Corrigir link do rodapé", required: true, autocomplete: "off" %>
+                </div>
+                <div class="field">
+                  <%= form.label :project_id, "Projeto", class: "label" %>
+                  <%= form.collection_select :project_id, @projects, :id, :name, {}, class: "input select", required: true %>
+                </div>
+                <div class="field">
+                  <%= form.label :priority, "Prioridade", class: "label" %>
+                  <%= form.select :priority, Task::PRIORITIES.map { |priority| [ Task::PRIORITY_LABELS[priority], priority ] }, {}, class: "input select" %>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm btn-block"><%= icon("plus", size: 14) %> Adicionar tarefa</button>
+              <% end %>
+            </details>
+          <% end %>
+
+          <% if column[:tasks].any? %>
+            <% column[:tasks].each do |task| %>
+              <% tone = tone_for_task_status(task.status) %>
+              <% draggable = task.status == "in_review" %>
+              <article class="board-card tone-<%= tone %>" data-board-target="card" data-task-id="<%= task.id %>" data-task-title="<%= task.title %>"
+                       draggable="<%= draggable %>" data-action="dragstart->board#dragStart dragend->board#dragEnd">
+                <div class="board-card-head">
+                  <span class="board-card-project">
+                    <span class="status-dot" style="background: <%= task.project.color %>"></span>
+                    <%= task.project.name %>
+                  </span>
+                  <% if draggable %>
+                    <span class="board-grip" title="Arraste para Aprovada ou Devolvidas" aria-hidden="true"><%= icon("grip", size: 14) %></span>
+                  <% end %>
+                </div>
+                <%= link_to task.title, task_path(task), class: "board-card-title", draggable: "false" %>
+                <% if task.status == "changes_requested" || task.status == "rejected" %>
+                  <span class="mini-flag tone-<%= tone %>"><%= task.status_label %></span>
+                <% end %>
+                <div class="board-card-meta">
+                  <% if task.priority != "normal" %><span>prioridade <%= task.priority_label.downcase %></span><% end %>
+                  <% if task.checks.any? %><span><%= icon("list-checks", size: 12) %> <%= task.checks_summary %></span><% end %>
+                  <% if task.runs.any? %><span><%= icon("play", size: 11) %> <%= task.runs.size %></span><% end %>
+                  <% if task.pr_url.present? %><span><%= icon("git-pr", size: 12) %> PR</span><% end %>
+                  <% if task.github? %><span><%= icon("git-pr", size: 12) %> #<%= task.github_issue_number %></span><% end %>
+                </div>
+                <footer class="board-card-foot">
+                  <span class="board-card-agent"><%= task.agent&.name || "sem responsável" %></span>
+                  <span class="board-card-time"><%= time_ago_pt(task.updated_at) %></span>
+                  <% if task.status == "in_review" %>
+                    <%= link_to "Revisar", task_path(task, anchor: "revisao"), class: "board-card-action", draggable: "false" %>
+                  <% end %>
+                </footer>
+              </article>
+            <% end %>
+          <% elsif key != "open" %>
+            <p class="board-col-empty"><%= key == "returned" ? "Nada devolvido." : "Nada neste estágio." %></p>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+
+  <%= form_with url: "#", method: :post, class: "board-move-form", html: { hidden: true, data: { board_target: "moveForm" } } do %>
+    <%= hidden_field_tag :authenticity_token, form_authenticity_token %>
+    <input type="hidden" name="to" value="" data-board-target="moveTo">
+    <input type="hidden" name="notes" value="" data-board-target="moveNotes">
+    <input type="hidden" name="filtro" value="<%= @project_filter %>">
+  <% end %>
+
+  <dialog class="board-dialog" data-board-target="dialog" aria-labelledby="board-dialog-title">
+    <form method="dialog" class="form-stack" data-action="submit->board#confirmReturn">
+      <header class="panel-head">
+        <h2 id="board-dialog-title" class="panel-title">Devolver entrega</h2>
+        <button type="button" class="icon-mini" data-action="board#closeDialog" aria-label="Fechar"><%= icon("x", size: 16) %></button>
+      </header>
+      <p class="panel-hint" data-board-target="dialogTask"></p>
+      <fieldset class="field">
+        <legend class="label">Decisão</legend>
+        <div class="choice-row">
+          <label class="choice choice-warning">
+            <input type="radio" name="decision" value="changes_requested" checked>
+            <span><%= icon("refresh", size: 15) %> Solicitar mudanças</span>
+          </label>
+          <label class="choice choice-danger">
+            <input type="radio" name="decision" value="rejected">
+            <span><%= icon("x-circle", size: 15) %> Rejeitar</span>
+          </label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label class="label" for="board-dialog-notes">Notas da revisão <span class="label-hint">(obrigatório)</span></label>
+        <textarea id="board-dialog-notes" class="input" rows="3" required data-board-target="notes" placeholder="O que precisa mudar ou por que está sendo rejeitada…"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-action="board#closeDialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Confirmar devolução</button>
+      </div>
+    </form>
+  </dialog>
+</div>

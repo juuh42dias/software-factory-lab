@@ -37,6 +37,7 @@ class ApplicationController < ActionController::Base
   def nav_section
     case controller_name
     when "factory" then :factory
+    when "board" then :board
     when "tasks", "checks", "runs" then :tasks
     when "dashboard" then :dashboard
     when "settings" then :settings

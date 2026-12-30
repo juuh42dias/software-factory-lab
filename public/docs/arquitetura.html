@@ -317,7 +317,7 @@ flowchart TB
         <header><span class="id">ADR-09</span><h3>GitHub como intake e contexto, via gh CLI</h3></header>
         <dl>
           <dt>Contexto</dt><dd>Times já vivem em issues e pull requests; o artigo da Vercel cita webhooks/issues alimentando a fila.</dd>
-          <dt>Decisão</dt><dd>Sem OAuth próprio: <code>gh issue list</code> importa issues abertas como tarefas (idempotente por <code>(projeto, número)</code>) e <code>gh pr view</code> sincroniza estado/checks do PR vinculado. Labels viram prioridade; issue fechada apenas marca <code>github_issue_state=closed</code> e registra evento.</dd>
+          <dt>Decisão</dt><dd>Sem OAuth próprio: <code>gh issue list</code> importa issues abertas como tarefas (idempotente por <code>(projeto, número)</code>), exporta todas as issues do repositório em JSON (<code>--state all</code>) e <code>gh issue create</code> publica uma tarefa local como issue. <code>gh pr view</code> sincroniza estado/checks do PR vinculado. Labels viram prioridade; issue fechada apenas marca <code>github_issue_state=closed</code> e registra evento.</dd>
           <dt>Consequências</dt><dd>Depende do <code>gh</code> autenticado localmente; erros aparecem como flash na interface. Tarefas em andamento ou em revisão não têm título/corpo sobrescritos pelo importador.</dd>
         </dl>
       </div>
@@ -326,8 +326,17 @@ flowchart TB
         <header><span class="id">ADR-10</span><h3>Front-end sem build step, mobile-first</h3></header>
         <dl>
           <dt>Contexto</dt><dd>O projeto é um estudo; simplicidade operacional vale mais que um pipeline de CSS/JS.</dd>
-          <dt>Decisão</dt><dd>Importmap + Stimulus + ERB; CSS autoral com tokens em um arquivo; fontes Geist/Geist Mono self-hosted via Propshaft; ícones SVG autorais. A navegação vira barra inferior flutuante em telas &lt; 1024 px, inspirada na captura de referência (T3 Code).</dd>
+          <dt>Decisão</dt><dd>Importmap + Stimulus + ERB; CSS autoral com tokens em um arquivo; fontes Barlow Condensed (display), Geist e Geist Mono self-hosted via Propshaft; ícones SVG autorais. A navegação vira barra inferior flutuante em telas &lt; 1024 px.</dd>
           <dt>Consequências</dt><dd>Deploy é só Rails + PostgreSQL. Sem bundle de JS, o custo é escrever CSS à mão e manter a biblioteca de ícones. Ordem dos painéis no mobile é ajustada por classes de ordem no CSS, sem duplicar markup.</dd>
+        </dl>
+      </div>
+
+      <div class="adr">
+        <header><span class="id">ADR-11</span><h3>Workspace local e GitHub via git/gh CLI, sem shell</h3></header>
+        <dl>
+          <dt>Contexto</dt><dd>Os projetos vivem em pastas locais ou repositórios GitHub; a fábrica precisa abrir pastas existentes, clonar, atualizar e conversar com issues sem embutir credenciais nem um cliente Git próprio.</dd>
+          <dt>Decisão</dt><dd>O seletor de pastas (<code>Workspace::Browser</code> + <code>GET /diretorios</code>) lista apenas diretórios dentro de <code>FACTORY_BROWSE_ROOTS</code>, sem arquivos nem pastas ocultas, bloqueando caminhos e symlinks que escapem das raízes. Clone usa <code>gh repo clone</code> para GitHub com fallback para <code>git clone</code>; atualização usa <code>git pull --ff-only</code>. Todos os comandos externos passam por <code>Factory::Command</code>: argv sem shell, ambiente mínimo (<code>Factory::ChildEnv</code>, sem herdar segredos do Rails), <code>GIT_TERMINAL_PROMPT=0</code>/<code>GH_PROMPT_DISABLED=1</code>, timeout e grupo de processos próprio. O estado do workspace (branch, commit, alterações locais) é lido por <code>Workspace::Inspector</code>.</dd>
+          <dt>Consequências</dt><dd>O app depende de <code>git</code> e, opcionalmente, <code>gh</code> autenticado na máquina; erros de rede/autenticação viram flash na interface. O quadro (<code>BoardController</code>) só permite movimentos humanos: decisões de revisão via <code>Factory::TaskReview</code> e volta para a fila sem execução ativa; iniciar execução continua exclusivo do despachante.</dd>
         </dl>
       </div>
 
@@ -387,10 +396,12 @@ flowchart TB
             <tr><td>Factory::TaskReview</td><td><code>app/services/factory/task_review.rb</code></td><td>Decisão humana de revisão com validação (notas obrigatórias ao devolver/rejeitar) e evento correspondente.</td></tr>
             <tr><td>Factory::Metrics</td><td><code>app/services/factory/metrics.rb</code></td><td>Agrega KPIs do painel: funil, execuções, taxa de conclusão, tempo médio, reinícios, agentes, revisões, checks, tokens/custo e atividade.</td></tr>
             <tr><td>Checks::Runner</td><td><code>app/services/checks/runner.rb</code></td><td>Executa o comando no workspace com timeout e grupo de processos, captura saída/código/duração e lê a revisão git atual.</td></tr>
-            <tr><td>Github::IssueImport / PullRequestSync</td><td><code>app/services/github/*</code></td><td>Importa issues abertas como tarefas (idempotente, prioridade por label, detecta fechamento) e sincroniza estado/checks de PR.</td></tr>
+            <tr><td>Github::IssueImport / IssueExport / IssuePublish / PullRequestSync</td><td><code>app/services/github/*</code></td><td>Importa issues abertas como tarefas (idempotente, prioridade por label, detecta fechamento), exporta todas as issues em JSON, publica tarefas como issues e sincroniza estado/checks de PR.</td></tr>
+            <tr><td>Workspace::Browser / Inspector / GitSync</td><td><code>app/services/workspace/*</code></td><td>Lista pastas permitidas (raízes de <code>FACTORY_BROWSE_ROOTS</code>), lê branch/commit/alterações locais e clona ou atualiza o workspace com <code>gh</code>/<code>git</code> via <code>Factory::Command</code>.</td></tr>
+            <tr><td>Factory::Command / TaskMove</td><td><code>app/services/factory/command.rb</code>, <code>task_move.rb</code></td><td>Executa comandos externos por argv com ambiente mínimo e timeout; aplica movimentos manuais do Quadro (decisões de revisão e volta para a fila sem execução ativa).</td></tr>
             <tr><td>Jobs</td><td><code>app/jobs/run_job.rb</code>, <code>check_execution_job.rb</code></td><td><code>RunJob(run_id, mode = start|resume|watch)</code> e <code>CheckExecutionJob(check_id)</code>. Em desenvolvimento usam o adaptador async; em produção, Solid Queue.</td></tr>
-            <tr><td>Controllers + Views</td><td><code>app/controllers</code>, <code>app/views</code></td><td>Telas Fábrica, Entregas, Tarefa, Execução, Agente, Projeto, Painel e Ajustes; fragmentos HTML para polling.</td></tr>
-            <tr><td>Stimulus</td><td><code>app/javascript/controllers</code></td><td><code>poll</code> (regiões vivas), <code>search</code> (busca client-side), <code>collapse</code> (grupos da árvore).</td></tr>
+            <tr><td>Controllers + Views</td><td><code>app/controllers</code>, <code>app/views</code></td><td>Telas Fábrica, Quadro (kanban), Entregas, Tarefa, Execução, Agente, Projeto (workspace local + GitHub), Painel e Ajustes; seletor de pastas (<code>DirectoriesController</code>); fragmentos HTML para polling.</td></tr>
+            <tr><td>Stimulus</td><td><code>app/javascript/controllers</code></td><td><code>poll</code> (regiões vivas), <code>search</code> (busca client-side), <code>collapse</code> (grupos da árvore), <code>board</code> (arrastar cartões em revisão) e <code>directory-picker</code> (seletor de pastas)).</td></tr>
             <tr><td>supervised-agents</td><td>gem via Git (<code>juuh42dias/supervised-agents</code>)</td><td>Runtime de atores com mailbox, supervisão hierárquica, orçamento de reinícios, checkpoints em SQLite e retomada por <code>resume</code>.</td></tr>
             <tr><td>Servidor OpenCode</td><td><code>opencode serve</code> (binário externo)</td><td>Executa agentes reais (<code>build</code>, <code>plan</code>…) em uma sessão com ferramentas, usando o provedor <code>opencode</code> habilitado pela chave.</td></tr>
           </tbody>

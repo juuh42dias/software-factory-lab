@@ -54,11 +54,14 @@
         <h2 class="panel-title">Funil da fábrica</h2>
         <span class="panel-meta">tarefas por estágio · atualizado agora</span>
       </div>
-      <% if @returned.positive? || @rejected.positive? %>
-        <span class="panel-meta flow-returns">
-          Retrabalho: <%= @returned %> com mudanças · <%= @rejected %> <%= @rejected == 1 ? "rejeitada" : "rejeitadas" %>
-        </span>
-      <% end %>
+      <div class="panel-head-right">
+        <% if @returned.positive? || @rejected.positive? %>
+          <span class="panel-meta flow-returns">
+            Retrabalho: <%= @returned %> com mudanças · <%= @rejected %> <%= @rejected == 1 ? "rejeitada" : "rejeitadas" %>
+          </span>
+        <% end %>
+        <%= link_to "Abrir quadro", board_path, class: "rail-link" %>
+      </div>
     </header>
 
     <div class="flow" role="list" aria-label="Tarefas por estágio">

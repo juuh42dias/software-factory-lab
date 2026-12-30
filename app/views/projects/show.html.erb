@@ -87,12 +87,59 @@
   </div>
 
   <aside class="stack">
+    <section class="panel m-last" id="workspace">
+      <header class="panel-head">
+        <h2 class="panel-title">Workspace local</h2>
+        <span class="panel-meta"><%= @workspace.git? ? "repositório Git" : (@workspace.exists? ? "pasta local" : "ainda não existe") %></span>
+      </header>
+      <p class="workspace-path"><code class="wrap"><%= @workspace.path %></code></p>
+      <% if @workspace.git? %>
+        <dl class="workspace-facts">
+          <div>
+            <dt>Branch</dt>
+            <dd>
+              <code><%= @workspace.branch.presence || "(sem commits)" %></code>
+              <% if @workspace.dirty? %><span class="tag tag-muted">alterações locais</span><% end %>
+            </dd>
+          </div>
+          <% if @workspace.revision.present? %>
+            <div><dt>Último commit</dt><dd><code><%= @workspace.revision %></code> · <%= @workspace.commit_subject %></dd></div>
+          <% end %>
+        </dl>
+      <% elsif @workspace.exists? %>
+        <p class="muted-text"><%= @workspace.empty? ? "A pasta existe e está vazia." : "A pasta existe, mas não é um repositório Git." %></p>
+      <% else %>
+        <p class="muted-text">
+          <% if @project.github_repo.present? %>
+            A pasta ainda não existe neste computador. Clone o repositório para o workspace ou escolha outra pasta.
+          <% else %>
+            A pasta ainda não existe. Escolha uma pasta local ou informe um repositório GitHub para clonar.
+          <% end %>
+        </p>
+      <% end %>
+      <div class="button-row">
+        <% if @project.github_repo.present? && @workspace.clonable? && !@workspace.git? %>
+          <%= button_to clone_repo_project_path(@project), method: :post, class: "btn btn-sm btn-primary" do %>
+            <%= icon("download", size: 14) %> Clonar repositório
+          <% end %>
+        <% end %>
+        <% if @workspace.git? %>
+          <%= button_to pull_repo_project_path(@project), method: :post, class: "btn btn-sm btn-ghost" do %>
+            <%= icon("refresh", size: 14) %> Atualizar (git pull)
+          <% end %>
+        <% end %>
+        <%= link_to edit_project_path(@project, anchor: "workspace"), class: "btn btn-sm btn-ghost" do %>
+          <%= icon("folder", size: 14) %> Trocar pasta
+        <% end %>
+      </div>
+      <p class="panel-hint workspace-hint">Clonar usa <code>gh repo clone</code> para GitHub (ou <code>git clone</code>); atualizar usa <code>git pull --ff-only</code>.</p>
+    </section>
+
     <section class="panel m-last">
       <header class="panel-head">
-        <h2 class="panel-title">Conexões</h2>
+        <h2 class="panel-title">Projeto</h2>
       </header>
       <dl class="meta-list">
-        <div><dt>Workspace</dt><dd><code class="wrap"><%= @project.workspace_dir %></code></dd></div>
         <div>
           <dt>Líder</dt>
           <dd><%= @project.leader ? link_to(@project.leader.name, agent_path(@project.leader), class: "link") : "—" %></dd>
@@ -120,6 +167,9 @@
         <div class="button-row">
           <%= button_to import_issues_project_path(@project), method: :post, class: "btn btn-sm btn-primary" do %>
             <%= icon("refresh", size: 13) %> Importar issues abertas
+          <% end %>
+          <%= link_to export_issues_project_path(@project), class: "btn btn-sm btn-ghost", data: { turbo: false } do %>
+            <%= icon("download", size: 13) %> Exportar issues (JSON)
           <% end %>
           <%= link_to @project.github_issues_url, class: "btn btn-sm btn-ghost", target: "_blank", rel: "noopener" do %>
             <%= icon("external", size: 13) %> Issues no GitHub
