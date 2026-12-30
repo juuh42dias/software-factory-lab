@@ -1,7 +1,15 @@
 <%# locals: task, runs, latest_run, run_agents, events, checks %>
-<% live = task.active_runs.exists? || checks.any? { |check| %w[queued running].include?(check.status) } %>
+<% live = task.active_runs.exists? || checks.any? { |check| %w[queued running].include?(check.status) } || task.deploy_status == "deploying" %>
+<% focus = %w[testing in_review approved].include?(task.status) %>
+<% panel_title = case task.status
+  when "testing" then "Fase de testes (Q.A.)"
+  when "in_review" then "Decisão humana"
+  when "approved" then "Deploy"
+  when "deployed" then "Entrega implantada"
+  else "Próxima etapa"
+end %>
 
-<div class="task-live-stack<%= ' is-reviewing' if task.status == 'in_review' %>">
+<div class="task-live-stack<%= ' is-reviewing' if focus %>">
   <section class="panel" data-panel="execution" id="execucao">
     <header class="panel-head">
       <h2 class="panel-title">Execução</h2>
@@ -42,7 +50,7 @@
   <section class="panel" id="revisao" data-panel="review">
     <header class="panel-head">
       <div class="panel-head-left">
-        <h2 class="panel-title">Decisão humana</h2>
+        <h2 class="panel-title"><%= panel_title %></h2>
         <% task_tone = tone_for_task_status(task.status) %>
         <span class="status-chip tone-<%= task_tone %>">
           <% if task.status == "running" %>
@@ -53,10 +61,77 @@
           <%= task.status_label %>
         </span>
       </div>
-      <span class="panel-meta">o merge continua sendo de uma pessoa</span>
+      <span class="panel-meta">
+        <% if task.status == "in_review" %>
+          <%= Setting.pr_merge_on_approve? ? "aprovar também aprova e mergeia o PR aberto" : "o merge do PR fica com você no GitHub" %>
+        <% elsif task.status == "testing" %>
+          Q.A. cético: testes + revisão de código
+        <% elsif task.status == "approved" %>
+          pronta para produção
+        <% elsif task.status == "deployed" %>
+          implantada em produção
+        <% else %>
+          acompanhe a esteira
+        <% end %>
+      </span>
     </header>
 
     <% case task.status %>
+    <% when "testing" %>
+      <% proof = Factory::Proof.for(task) %>
+      <div class="review-proof">
+        <h3 class="section-label">Prova antes da revisão</h3>
+        <%= render "tasks/proof", task: task, proof: proof %>
+        <% unless proof.ready? %>
+          <div class="callout callout-warning">
+            <%= icon("alert-triangle", size: 16) %>
+            <div>
+              <strong>A prova ainda está incompleta: <%= proof.blocking_item&.detail %>.</strong>
+              <p class="callout-hint">A tarefa só entra em Revisão com execução concluída e todos os checks verdes. <a href="#checks" class="link">Adicione ou rode os checks</a>; você também pode devolver para ajustes abaixo.</p>
+            </div>
+          </div>
+        <% end %>
+      </div>
+      <%= render "tasks/qa", task: task %>
+      <div class="qa-actions">
+        <% if proof.ready? && !task.active_runs.exists? && !task.checks_live? %>
+          <%= button_to advance_task_path(task), method: :post, class: "btn btn-primary btn-sm" do %>
+            <%= icon("send", size: 14) %> Enviar para revisão
+          <% end %>
+          <p class="panel-hint">A prova está pronta: você pode levar a tarefa para Revisão sem esperar pelo Q.A.</p>
+        <% else %>
+          <button type="button" class="btn btn-ghost btn-sm" disabled><%= icon("send", size: 14) %> Enviar para revisão</button>
+          <p class="panel-hint">
+            <% if task.active_runs.exists? %>Há uma execução ativa. Aguarde terminar para enviar manualmente.
+            <% elsif task.checks_live? %>Os checks estão rodando. Aguarde o resultado para enviar manualmente.
+            <% else %>Complete a prova (execução + checks) para enviar manualmente.
+            <% end %>
+          </p>
+        <% end %>
+      </div>
+      <details class="qa-return">
+        <summary class="qa-return-toggle"><%= icon("refresh", size: 14) %> Devolver para ajustes sem esperar</summary>
+        <%= form_with url: review_task_path(task), method: :post, class: "form-stack" do %>
+          <fieldset class="field">
+            <legend class="label">Decisão</legend>
+            <div class="choice-row">
+              <label class="choice choice-warning"><input type="radio" name="decision" value="changes_requested" checked><span><%= icon("refresh", size: 15) %> Solicitar mudanças</span></label>
+              <label class="choice choice-danger"><input type="radio" name="decision" value="rejected"><span><%= icon("x-circle", size: 15) %> Rejeitar</span></label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label class="label" for="qa_return_reviewer">Revisor</label>
+            <input id="qa_return_reviewer" type="text" name="reviewer" value="<%= default_reviewer %>" class="input" autocomplete="name">
+          </div>
+          <div class="field">
+            <label class="label" for="qa_return_notes">Notas <span class="label-hint">(obrigatório)</span></label>
+            <textarea id="qa_return_notes" name="notes" rows="3" class="input" required placeholder="O que precisa mudar ou por que está sendo rejeitada…"></textarea>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-ghost btn-sm" type="submit"><%= icon("refresh", size: 14) %> Devolver para ajustes</button>
+          </div>
+        <% end %>
+      </details>
     <% when "in_review" %>
       <% proof = Factory::Proof.for(task) %>
       <div class="review-proof">
@@ -72,7 +147,8 @@
           </div>
         <% end %>
       </div>
-      <p class="panel-hint">Confira o resultado, a prova acima e o pull request — então registre a decisão.</p>
+      <%= render "tasks/auto_review", task: task %>
+      <p class="panel-hint">Confira o resultado, a prova acima e o pull request — então registre a decisão. Com PR aberto e o merge automático ligado em Ajustes, <strong>Aprovar</strong> aprova a revisão e faz o merge pelo <code>gh</code>. A aprovação leva a tarefa para <strong>Deploy</strong>.</p>
       <%= form_with url: review_task_path(task), method: :post, class: "form-stack review-form" do %>
         <fieldset class="field">
           <legend class="label">Decisão</legend>
@@ -98,19 +174,73 @@
       <div class="callout callout-success">
         <%= icon("check-circle", size: 18) %>
         <div>
-          <strong>Aprovada na revisão humana<%= task.reviewer.present? ? " por #{task.reviewer}" : "" %>.</strong>
+          <strong>Aprovada<%= task.reviewer.present? ? " por #{task.reviewer}" : "" %>.</strong>
           <% if task.reviewed_at %><p><%= full_time_pt(task.reviewed_at) %></p><% end %>
           <% if task.review_notes.present? %><p class="callout-notes"><%= task.review_notes %></p><% end %>
-          <p class="callout-hint">Aceite registrado. Faça o merge pelo pull request — a fábrica não faz merge automático.</p>
+          <p class="callout-hint">Aceite registrado.<% if task.pr_url.present? %> Pull request: <%= task.pr_state.presence || "sem estado sincronizado" %>.<% else %> Sem pull request vinculado.<% end %></p>
         </div>
       </div>
+      <% if task.deploy_status == "deploying" %>
+        <div class="callout callout-info deploy-box">
+          <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 15) %></span>
+          <div>
+            <strong>Deploy em andamento…</strong>
+            <p class="callout-hint">Executando <code><%= task.project.deploy_command %></code> no workspace do projeto. A tarefa vai para <strong>Concluído</strong> quando o comando terminar com sucesso.</p>
+          </div>
+        </div>
+      <% elsif task.deploy_status == "failed" %>
+        <div class="callout callout-danger deploy-box">
+          <%= icon("x-circle", size: 17) %>
+          <div>
+            <strong>O deploy falhou.</strong>
+            <p class="callout-hint">A tarefa continua em <strong>Deploy</strong> para você corrigir e tentar de novo.</p>
+            <% if task.deploy_output.present? %>
+              <details class="deploy-output" open>
+                <summary>Saída do deploy</summary>
+                <pre><%= task.deploy_output %></pre>
+              </details>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+      <div class="deploy-block">
+        <% command = task.project.deploy_command.to_s.strip %>
+        <% if command.present? %>
+          <p class="panel-hint">Comando de deploy do projeto (executado no workspace via <code>bash -lc</code>, ambiente mínimo e timeout de <%= Setting.get("deploy_timeout") %>s):</p>
+          <code class="deploy-command">$ <%= command %></code>
+        <% else %>
+          <p class="panel-hint">O projeto não tem comando de deploy configurado. O botão registra o deploy manualmente e move a tarefa para <strong>Concluído</strong>; para automatizar, edite o projeto e informe o comando de deploy.</p>
+        <% end %>
+        <% unless task.deploy_status == "deploying" %>
+          <%= button_to deploy_task_path(task), method: :post, class: "btn btn-primary btn-sm deploy-btn",
+                        form: { data: { turbo_confirm: deploy_confirm_for(task.project) } } do %>
+            <%= icon("rocket", size: 15) %> <%= task.deploy_status == "failed" ? "Tentar deploy de novo" : "Fazer deploy" %>
+          <% end %>
+        <% end %>
+      </div>
+    <% when "deployed" %>
+      <div class="callout callout-success">
+        <%= icon("check-circle", size: 18) %>
+        <div>
+          <strong>Implantada em produção.</strong>
+          <% if task.deployed_at %><p><%= full_time_pt(task.deployed_at) %></p><% end %>
+          <p class="callout-hint">Aprovada<%= task.reviewer.present? ? " por #{task.reviewer}" : "" %>.<% if task.pr_url.present? %> Pull request: <%= task.pr_state.presence || "sem estado sincronizado" %>.<% end %></p>
+          <% if task.review_notes.present? %><p class="callout-notes"><%= task.review_notes %></p><% end %>
+        </div>
+      </div>
+      <% if task.deploy_output.present? %>
+        <details class="deploy-output">
+          <summary>Saída do deploy</summary>
+          <pre><%= task.deploy_output %></pre>
+        </details>
+      <% end %>
     <% when "changes_requested" %>
       <div class="callout callout-warning">
         <%= icon("refresh", size: 18) %>
         <div>
           <strong>Mudanças solicitadas<%= task.reviewer.present? ? " por #{task.reviewer}" : "" %>.</strong>
           <% if task.review_notes.present? %><p class="callout-notes"><%= task.review_notes %></p><% end %>
-          <p class="callout-hint">Dispare uma nova execução: o feedback acima entra automaticamente no objetivo enviado ao agente.</p>
+          <p class="callout-hint">Dispare uma nova execução: o feedback acima entra automaticamente no objetivo enviado ao agente. Ao concluir, a tarefa volta para Testando (Q.A.).</p>
         </div>
       </div>
     <% when "rejected" %>
@@ -125,9 +255,9 @@
     <% else %>
       <p class="panel-hint">
         <% if task.status == "running" %>
-          Assim que a execução atual terminar, a tarefa entra em revisão e o formulário de aceite aparece aqui.
+          Assim que a execução atual terminar, a tarefa entra em <strong>Testando</strong>: o Fiscal de Obras (Q.A.) testa e revisa, os checks rodam e só então ela chega à <strong>Revisão</strong>.
         <% else %>
-          O aceite fica disponível quando a tarefa entra em revisão, depois de uma execução concluída.
+          O aceite fica disponível em <strong>Revisão</strong>, depois de uma execução concluída, do Q.A. e da prova pronta (checks verdes).
         <% end %>
       </p>
     <% end %>

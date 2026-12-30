@@ -1,4 +1,4 @@
-# Lote de "Executar todos": agrupa tarefas em Planejado distribuídas entre os
+# Lote de "Executar todos": agrupa tarefas em A fazer distribuídas entre os
 # agentes da equipe. Os itens aguardam vaga e são despachados por Runs::BatchPump
 # conforme o teto de execuções ativas permite.
 class RunBatch < ApplicationRecord

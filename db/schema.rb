@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_193000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_224500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -85,6 +85,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_193000) do
     t.text "design_principles"
     t.text "project_goals"
     t.text "empirical_research"
+    t.string "deploy_command"
     t.index ["slug"], name: "index_projects_on_slug", unique: true
   end
 
@@ -162,8 +163,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_193000) do
     t.integer "duration_ms"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "kind", default: "work", null: false
+    t.bigint "reviewed_run_id"
+    t.string "verdict"
+    t.text "verdict_notes"
     t.index ["agent_id"], name: "index_runs_on_agent_id"
+    t.index ["kind"], name: "index_runs_on_kind"
     t.index ["project_id"], name: "index_runs_on_project_id"
+    t.index ["reviewed_run_id"], name: "index_runs_on_reviewed_run_id"
     t.index ["status"], name: "index_runs_on_status"
     t.index ["task_id"], name: "index_runs_on_task_id"
   end
@@ -197,6 +204,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_193000) do
     t.integer "github_issue_number"
     t.string "github_issue_url"
     t.string "github_issue_state"
+    t.string "deploy_status"
+    t.text "deploy_output"
+    t.datetime "deployed_at"
     t.index ["agent_id"], name: "index_tasks_on_agent_id"
     t.index ["project_id", "github_issue_number"], name: "index_tasks_on_project_and_github_issue", unique: true, where: "(github_issue_number IS NOT NULL)"
     t.index ["project_id"], name: "index_tasks_on_project_id"

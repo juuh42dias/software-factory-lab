@@ -29,6 +29,10 @@ module ActiveSupport
       )
     end
 
+    def create_fiscal_agent(project, overrides = {})
+      create_opencode_agent(project, { name: "Fiscal de Obras", opencode_agent: "fiscal", slug: "fiscal_de_obras" }.merge(overrides))
+    end
+
     def create_task(project, overrides = {})
       Task.create!(
         { project: project, title: "Tarefa de teste", description: "Descrição da tarefa",

@@ -1,6 +1,7 @@
 module Factory
-  # Registra a decisão humana de revisão de uma tarefa (aceite, mudanças ou rejeição).
-  # O aceite é sempre humano: nenhuma execução aprova a si mesma.
+  # Registra a decisão humana de revisão de uma tarefa (aceite, mudanças ou
+  # rejeição). O aceite acontece em Revisão; devolver para ajustes ou rejeitar
+  # também pode ser feito na fase de testes (Testando), antes do Q.A. terminar.
   class TaskReview
     class Error < StandardError; end
 
@@ -24,7 +25,11 @@ module Factory
     def call
       choice = DECISIONS[@decision] or raise Error, "Decisão de revisão inválida."
       raise Error, "Informe o nome de quem revisou." if @reviewer.empty?
-      raise Error, "A tarefa precisa estar em revisão para receber uma decisão (status atual: #{@task.status_label})." unless @task.status == "in_review"
+
+      allowed = allowed_statuses_for(@decision)
+      unless allowed.include?(@task.status)
+        raise Error, "A tarefa precisa estar em revisão para receber uma decisão (status atual: #{@task.status_label})."
+      end
       if choice[:status] != "approved" && @notes.empty?
         raise Error, "Descreva o motivo ou o que precisa mudar antes de devolver a tarefa."
       end
@@ -32,7 +37,7 @@ module Factory
       ActiveRecord::Base.transaction do
         @task.with_lock do
           @task.reload
-          raise Error, "A tarefa não está mais em revisão." unless @task.status == "in_review"
+          raise Error, "A tarefa mudou de estado (status atual: #{@task.status_label})." unless allowed.include?(@task.status)
 
           @task.update!(status: choice[:status], reviewer: @reviewer, review_notes: @notes.presence, reviewed_at: Time.current)
           Event.record!(
@@ -45,6 +50,14 @@ module Factory
         end
       end
       @task
+    end
+
+    private
+
+    # Aprovar exige a tarefa em Revisão; devolver/rejeitar também é permitido
+    # durante os testes (o humano pode interromper o Q.A. e pedir ajustes).
+    def allowed_statuses_for(decision)
+      decision.to_s == "approve" ? %w[in_review] : %w[in_review testing]
     end
   end
 end

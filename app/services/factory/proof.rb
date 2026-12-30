@@ -1,8 +1,9 @@
 module Factory
-  # Prova de uma entrega antes da decisão humana: o que já foi demonstrado
-  # (execução concluída com resultado e checks) e o que falta.
-  # Só entra em "Precisa de você" a tarefa em revisão com prova pronta;
-  # sem prova, ela fica em "Provando".
+  # Prova de uma entrega antes da revisão: o que já foi demonstrado
+  # (execução de trabalho concluída com resultado e checks verdes) e o que falta.
+  # A prova é a porteira de Testando → Revisão (junto com o Q.A.) e também
+  # libera o cartão de Revisão para ir a Deploy; runs de Q.A. e de revisão
+  # automática não contam como execução de trabalho.
   class Proof
     Item = Struct.new(:key, :label, :status, :detail, keyword_init: true) do
       def ok? = status == :ok
@@ -38,10 +39,12 @@ module Factory
 
     private
 
+    # Só execuções de trabalho contam como prova; Runs de revisão automática
+    # (kind "review") ficam de fora.
     def latest_run
       runs = @task.runs
       if runs.loaded?
-        runs.max_by { |run| [ run.created_at.to_f, run.id ] }
+        runs.select(&:work?).max_by { |run| [ run.created_at.to_f, run.id ] }
       else
         @task.latest_run
       end

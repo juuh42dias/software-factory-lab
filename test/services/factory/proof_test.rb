@@ -74,4 +74,17 @@ class Factory::ProofTest < ActiveSupport::TestCase
     completed_run(other, result: "")
     assert_includes Factory::Proof.for(other.reload).blocking_item.detail, "sem resultado"
   end
+
+  test "ignora runs de revisão automática e de Q.A. na prova" do
+    run = completed_run
+    @task.checks.create!(name: "Testes", command: "bin/rails test", status: "passed", exit_code: 0)
+    create_run(@task, nil, kind: "review", reviewed_run_id: run.id, status: "failed", result: "", engine: "supervised", provider: "mock")
+    create_run(@task, nil, kind: "qa", reviewed_run_id: run.id, status: "failed", result: "", engine: "supervised", provider: "mock")
+
+    proof = Factory::Proof.for(@task.reload)
+
+    assert proof.ready?
+    assert_equal "1/1 checks ok · execução ok", proof.summary
+    assert_equal run.id, proof.items.find { |item| item.key == "execution" }.detail[/Execução #(\d+)/, 1].to_i
+  end
 end

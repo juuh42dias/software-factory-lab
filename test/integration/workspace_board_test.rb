@@ -8,33 +8,42 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     @leader = create_leader(@project, name: "Vitrine")
   end
 
-  test "trabalho mostra as cinco estações, prova separa Provando de Precisa de você e permite adicionar tarefa e importar issues" do
+  test "trabalho mostra as seis estações do fluxo, prova e Q.A., e permite adicionar tarefa e importar issues" do
     planned_task = create_task(@project, title: "Ajustar rodapé")
     create_task(@project, title: "Construindo agora", status: "running")
+    create_task(@project, title: "Em testes agora", status: "testing")
     create_task(@project, title: "Sem prova ainda", status: "in_review")
     ready_task = create_task(@project, title: "Pronta para decidir", status: "in_review")
     create_run(ready_task, @leader, status: "completed", result: "Feito", started_at: 1.minute.ago, finished_at: Time.current, duration_ms: 1000)
     ready_task.checks.create!(name: "Testes", command: "bin/rails test", status: "passed", exit_code: 0)
-    create_task(@project, title: "Já entregue", status: "approved", reviewer: "Ana", reviewed_at: Time.current)
+    create_task(@project, title: "Pronta para deploy", status: "approved", reviewer: "Ana", reviewed_at: Time.current)
+    create_task(@project, title: "Já implantada", status: "deployed", reviewer: "Ana", reviewed_at: Time.current,
+                deployed_at: Time.current, deploy_status: "deployed")
 
     get root_path
     assert_response :success
     assert_select "h1", "Trabalho"
-    assert_select ".board-col", 5
+    assert_select ".board-col", 6
+    assert_equal %w[planned building testing review deploy done], css_select(".board-col").map { |col| col["data-column"] }
     assert_select ".board-col[data-column='planned'] .board-card", 1
     assert_select ".board-col[data-column='building'] .board-card", 1
-    assert_select ".board-col[data-column='proving'] .board-card", 1
-    assert_select ".board-col[data-column='needs_you'] .board-card[draggable='true']", 1
-    assert_select ".board-col[data-column='delivered'] .board-card", 1
+    assert_select ".board-col[data-column='testing'] .board-card", 1
+    assert_select ".board-col[data-column='review'] .board-card", 2
+    assert_select ".board-col[data-column='review'] .board-card[draggable='true']", 1
+    assert_select ".board-col[data-column='deploy'] .board-card", 1
+    assert_select ".board-col[data-column='deploy'] button", text: /Fazer deploy/
+    assert_select ".board-col[data-column='done'] .board-card", 1
     assert_select "a.board-card-title", text: ready_task.title
-    assert_includes response.body, "1 entrega pronta para o seu aceite"
+    assert_includes response.body, "2 entregas em revisão"
+    assert_includes response.body, "Falta prova"
+    assert_includes response.body, "Pronta para revisar"
     assert_select "dialog.board-dialog"
     assert_select "form.board-add-form"
     assert_includes response.body, planned_task.title
 
     get board_path(project: @project.slug)
     assert_response :success
-    assert_select ".board-card", 5
+    assert_select ".board-card", 7
 
     assert_difference -> { Task.count }, 1 do
       post tasks_path, params: { task: { project_id: @project.id, title: "Nova pelo trabalho", priority: "high" }, origem: "quadro", filtro: @project.slug }
@@ -42,7 +51,7 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     assert_redirected_to board_path(project: @project.slug)
     follow_redirect!
     assert_response :success
-    assert_includes response.body, "Tarefa adicionada em Planejado."
+    assert_includes response.body, "Tarefa adicionada em A fazer."
     assert_includes response.body, "Nova pelo trabalho"
     assert_select ".board-col[data-column='planned'] .board-card", 2
 
@@ -54,13 +63,14 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_includes response.body, "1 nova(s)"
 
-    # prova falha devolve a tarefa para "Provando" e tira de "Precisa de você"
+    # prova falha: o cartão continua em Revisão, mas deixa de ser arrastável
     ready_task.checks.first.update!(status: "failed", exit_code: 1)
     get root_path
     assert_response :success
-    assert_select ".board-col[data-column='proving'] .board-card", 2
-    assert_select ".board-col[data-column='needs_you'] .board-card", 0
-    assert_includes response.body, "Prova falhou"
+    assert_select ".board-col[data-column='review'] .board-card", 2
+    assert_select ".board-col[data-column='review'] .board-card[draggable='true']", 0
+    assert_select ".board-col[data-column='deploy'] .board-card", 1
+    assert_includes response.body, "1 de 1 check(s) com falha"
   end
 
   test "mover pelo quadro aprova e devolve com notas; transições inválidas viram aviso" do
@@ -70,7 +80,7 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     assert_redirected_to board_path(project: @project.slug)
     assert_equal "approved", review.reload.status
     follow_redirect!
-    assert_includes response.body, "está agora em Aprovada"
+    assert_includes response.body, "está agora em Aprovada para deploy"
 
     review2 = create_task(@project, title: "Outra entrega", status: "in_review")
     post move_task_path(review2), params: { to: "changes_requested", notes: "", filtro: @project.slug }
@@ -340,5 +350,223 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
       assert_select ".diff-line.diff-add", text: /linha nova/
       assert_select ".diff-line.diff-del", text: /linha dois/
     end
+  end
+
+  test "aprovar tarefa com PR aberto aprova a revisão e faz merge pelo gh" do
+    task = create_task(@project, title: "Com PR", status: "in_review",
+                       pr_url: "https://github.com/org/repo/pull/7", pr_state: "open")
+    called = []
+    fake = Github::PullRequestMerge::Result.new(status: :merged, message: "PR aprovado e mergeado (merge)", approval_warning: nil)
+    stub_method(Github::PullRequestMerge, :call, ->(t, runner: nil) { called << t.id; fake }) do
+      post review_task_path(task), params: { decision: "approve", reviewer: "Ana", notes: "Critérios atendidos" }
+      assert_redirected_to task_path(task)
+      follow_redirect!
+      assert_includes response.body, "Decisão registrada: Aprovada para deploy."
+      assert_includes response.body, "PR aprovado e mergeado (merge)."
+    end
+
+    assert_equal "approved", task.reload.status
+    assert_equal [ task.id ], called
+  end
+
+  test "falha no merge do PR mantém a aprovação e avisa no flash" do
+    task = create_task(@project, title: "PR travado", status: "in_review",
+                       pr_url: "https://github.com/org/repo/pull/9", pr_state: "open")
+    stub_method(Github::PullRequestMerge, :call, ->(*) { raise Github::PullRequestMerge::Error, "checks obrigatórios falharam" }) do
+      post review_task_path(task), params: { decision: "approve", reviewer: "Ana", notes: "ok" }
+      follow_redirect!
+      assert_includes response.body, "Decisão registrada: Aprovada para deploy."
+      assert_includes response.body, "PR não foi mergeado"
+      assert_includes response.body, "checks obrigatórios falharam"
+    end
+    assert_equal "approved", task.reload.status
+  end
+
+  test "decisão que não é aprovar não tenta mergear PR" do
+    task = create_task(@project, title: "Voltar", status: "in_review",
+                       pr_url: "https://github.com/org/repo/pull/10", pr_state: "open")
+    def called_flag = @called
+    stub_method(Github::PullRequestMerge, :call, ->(*) { raise "não deveria chamar merge" }) do
+      post review_task_path(task), params: { decision: "request_changes", reviewer: "Ana", notes: "Ajustar teste" }
+    end
+    assert_redirected_to task_path(task)
+    assert_equal "changes_requested", task.reload.status
+  end
+
+  test "arrastar para Deploy no Trabalho também faz merge do PR aberto" do
+    task = create_task(@project, title: "PR no board", status: "in_review",
+                       pr_url: "https://github.com/org/repo/pull/11", pr_state: "open")
+    called = []
+    fake = Github::PullRequestMerge::Result.new(status: :merged, message: "PR aprovado e mergeado (merge)", approval_warning: nil)
+    stub_method(Github::PullRequestMerge, :call, ->(t, runner: nil) { called << t.id; fake }) do
+      post move_task_path(task), params: { to: "approved", filtro: @project.slug, reviewer: "Ana" }
+      assert_redirected_to board_path(project: @project.slug)
+      follow_redirect!
+      assert_includes response.body, "PR aprovado e mergeado (merge)."
+    end
+    assert_equal "approved", task.reload.status
+    assert_equal [ task.id ], called
+  end
+
+  test "tarefa em revisão mostra revisão automática em andamento e parecer não aprovado" do
+    Setting.set("auto_approve_enabled", true)
+    task = create_task(@project, title: "Auto", status: "in_review")
+    work = create_run(task, @leader, status: "completed", result: "Feito")
+    task.checks.create!(name: "Testes", command: "true", status: "passed", exit_code: 0)
+    review = create_run(task, @leader, kind: "review", reviewed_run_id: work.id, status: "running")
+
+    get task_path(task)
+    assert_response :success
+    assert_includes response.body, "Revisão automática em andamento"
+    assert_includes response.body, "está avaliando a entrega"
+
+    review.update_columns(status: "completed", result: "VEREDITO: SOLICITAR_MUDANCAS\nPARECER: Faltam testes de borda.",
+                          verdict: "request_changes", verdict_notes: "Faltam testes de borda.")
+    get task_path(task)
+    assert_response :success
+    assert_includes response.body, "solicitou mudanças"
+    assert_includes response.body, "Faltam testes de borda."
+    assert_includes response.body, "decisão continua com você"
+    assert_equal "in_review", task.reload.status
+  ensure
+    Setting.reset!("auto_approve_enabled")
+  end
+
+  test "tarefa em testes mostra o Q.A. em andamento e permite envio manual para Revisão" do
+    fiscal = create_fiscal_agent(@project)
+    task = create_task(@project, title: "Cupom de desconto", status: "testing")
+    work = create_run(task, @leader, status: "completed", result: "Cupom implementado", started_at: 2.minutes.ago,
+                      finished_at: Time.current, duration_ms: 1200)
+    task.checks.create!(name: "Testes", command: "bin/rails test", status: "passed", exit_code: 0)
+    qa = create_run(task, fiscal, engine: "opencode", provider: "opencode", status: "running", kind: "qa",
+                    reviewed_run_id: work.id, started_at: 1.minute.ago)
+
+    get task_path(task)
+    assert_response :success
+    assert_select ".task-live-stack.is-reviewing"
+    assert_select "#revisao .status-chip", text: /Em testes/
+    assert_includes response.body, "Fase de testes (Q.A.)"
+    assert_includes response.body, "Fiscal de Obras testando"
+    assert_select "#revisao .qa-actions button[disabled]", text: /Enviar para revisão/
+    assert_includes response.body, "Há uma execução ativa"
+    assert_select ".task-proof-pill.is-ready"
+    assert_includes response.body, "Devolver para ajustes sem esperar"
+
+    qa.update_columns(status: "completed", result: "VEREDITO: APROVAR\nPARECER: Casos de borda cobertos.",
+                      verdict: "approve", verdict_notes: "Casos de borda cobertos.")
+    get task_path(task)
+    assert_response :success
+    assert_includes response.body, "Q.A. aprovou"
+    assert_includes response.body, "Casos de borda cobertos."
+    assert_select "#revisao .qa-actions button[disabled]", count: 0
+    assert_select "#revisao .qa-actions form[action='#{advance_task_path(task)}']"
+
+    post advance_task_path(task)
+    assert_redirected_to task_path(task, anchor: "revisao")
+    assert_equal "in_review", task.reload.status
+    event = task.events.order(:id).last
+    assert_equal "qa_passed", event.event_type
+    assert_equal true, event.payload["manual"]
+  end
+
+  test "a fase de testes devolve para ajustes com notas e, sem Fiscal, a prova libera a Revisão" do
+    task = create_task(@project, title: "Ajustar cupom", status: "testing")
+    post review_task_path(task), params: { decision: "request_changes", reviewer: "Ana", notes: "Falta caso de borda" }
+    assert_redirected_to task_path(task)
+    assert_equal "changes_requested", task.reload.status
+    assert_equal "Falta caso de borda", task.review_notes
+    assert_equal "Ana", task.reviewer
+
+    sem_fiscal = create_project(name: "Sem Fiscal")
+    outra = create_task(sem_fiscal, title: "Só prova", status: "testing")
+    create_run(outra, create_leader(sem_fiscal), status: "completed", result: "Feito")
+    outra.checks.create!(name: "Testes", command: "true", status: "passed", exit_code: 0)
+
+    get task_path(outra)
+    assert_response :success
+    assert_includes response.body, "Sem Fiscal de Obras ativo"
+    assert_select "#revisao .qa-actions button[disabled]", count: 0
+    assert_select "#revisao .qa-actions form[action='#{advance_task_path(outra)}']"
+  end
+
+  test "deploy manual pelo cartão do Trabalho move a tarefa para Concluído" do
+    task = create_task(@project, title: "Pronta para produção", status: "approved", reviewer: "Ana", reviewed_at: Time.current)
+
+    get root_path
+    assert_response :success
+    assert_select ".board-col[data-column='deploy'] form[action='#{deploy_task_path(task)}'] button", text: /Fazer deploy/
+
+    post deploy_task_path(task), params: { origem: "quadro", filtro: @project.slug }
+    assert_redirected_to board_path(project: @project.slug)
+    follow_redirect!
+    assert_response :success
+    assert_includes response.body, "marcada como implantada em produção"
+    assert_select ".board-col[data-column='deploy'] .board-card", 0
+    assert_select ".board-col[data-column='done'] .board-card", 1
+    assert_equal "deployed", task.reload.status
+    assert_equal "deployed", task.deploy_status
+  end
+
+  test "tarefa aprovada mostra o comando de deploy, dispara o DeployJob e acompanha até concluir" do
+    with_temp_dir do |dir|
+      @project.update!(workspace_path: dir, deploy_command: "printf 'publicado na produção\\n'")
+      task = create_task(@project, title: "Publicar recurso", status: "approved", reviewer: "Ana", reviewed_at: Time.current)
+
+      get task_path(task)
+      assert_response :success
+      assert_includes response.body, "Comando de deploy do projeto"
+      assert_select ".deploy-command", text: /publicado na produção/
+      assert_select ".deploy-btn", text: /Fazer deploy/
+      assert_select "form[action='#{deploy_task_path(task)}'][data-turbo-confirm*='publicado na produção']"
+
+      assert_enqueued_with(job: DeployJob, args: [ task.id ]) do
+        post deploy_task_path(task), params: { origem: "quadro", filtro: @project.slug }
+      end
+      assert_redirected_to board_path(project: @project.slug)
+      assert_equal "deploying", task.reload.deploy_status
+
+      follow_redirect!
+      assert_response :success
+      assert_includes response.body, "Deploy iniciado"
+      assert_select ".board-col[data-column='deploy'] .board-card", text: /Em deploy/
+
+      get task_path(task)
+      assert_response :success
+      assert_includes response.body, "Deploy em andamento"
+      assert_select "[data-live='true']"
+
+      Deploys.perform!(task.reload)
+      get task_path(task)
+      assert_response :success
+      assert_includes response.body, "Implantada em produção"
+      assert_includes response.body, "publicado na produção"
+      assert_select ".task-live-stack.is-reviewing", count: 0
+      assert_equal "deployed", task.reload.status
+    end
+  end
+
+  test "deploy que falhou aparece no cartão e na tarefa com a saída e botão de tentar de novo" do
+    task = create_task(@project, title: "Deploy quebrado", status: "approved", reviewer: "Ana", reviewed_at: Time.current,
+                       deploy_status: "failed", deploy_output: "erro: credencial expirada")
+
+    get root_path
+    assert_response :success
+    assert_select ".board-col[data-column='deploy'] .board-card", text: /Deploy falhou/
+
+    get task_path(task)
+    assert_response :success
+    assert_includes response.body, "O deploy falhou"
+    assert_includes response.body, "credencial expirada"
+    assert_select ".deploy-btn", text: /Tentar deploy de novo/
+  end
+
+  test "formulário de execução não oferece o Fiscal de Obras como construtor" do
+    create_fiscal_agent(@project)
+    task = create_task(@project, title: "Nova entrega")
+
+    get task_path(task)
+    assert_response :success
+    assert_select "#dispatch_agent option", text: /Vitrine/
+    assert_select "#dispatch_agent option", text: /Fiscal de Obras/, count: 0
   end
 end

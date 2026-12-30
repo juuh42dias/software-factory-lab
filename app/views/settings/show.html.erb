@@ -195,6 +195,84 @@
 
   <section class="panel">
     <header class="panel-head">
+      <h2 class="panel-title">Revisão automática e merge de PR</h2>
+      <span class="panel-meta">Mestre de Obras como revisor</span>
+    </header>
+    <%= form_with url: settings_path, method: :patch, class: "form-stack" do %>
+      <input type="hidden" name="settings[auto_approve_enabled]" value="0">
+      <label class="check-line">
+        <input type="checkbox" name="settings[auto_approve_enabled]" value="1" <%= "checked" if ActiveModel::Type::Boolean.new.cast(@settings["auto_approve_enabled"]) %>>
+        <span>
+          <strong>Auto-approve pela revisão do Mestre de Obras</strong> (padrão: desligado).
+          Quando ligado, assim que a prova fica pronta (execução com resultado + checks ok) o líder do projeto
+          (Mestre de Obras/Encarregado) revisa a entrega com os critérios abaixo. Se o veredito for
+          <code>APROVAR</code>, a tarefa é aprovada automaticamente; qualquer outro veredito deixa a decisão com você.
+        </span>
+      </label>
+      <div class="field">
+        <label class="label" for="s_review_criteria">Critérios de revisão <span class="label-hint">(configuráveis; entram no prompt do revisor)</span></label>
+        <textarea id="s_review_criteria" name="settings[review_criteria]" rows="7" class="input input-mono"><%= @settings["review_criteria"] %></textarea>
+        <p class="form-hint">Boas práticas de engenharia de software que o revisor deve cobrar: escopo, evidências, testes, legibilidade, segurança, riscos e honestidade. Cada linha vira um critério avaliado.</p>
+      </div>
+      <input type="hidden" name="settings[pr_merge_on_approve]" value="0">
+      <label class="check-line">
+        <input type="checkbox" name="settings[pr_merge_on_approve]" value="1" <%= "checked" if ActiveModel::Type::Boolean.new.cast(@settings["pr_merge_on_approve"]) %>>
+        <span>
+          <strong>Ao aprovar, aprovar e mergear o pull request aberto</strong> (via <code>gh</code>).
+          Vale para a aprovação humana e para o auto-approve. Se o GitHub recusar (checks obrigatórios, conflitos, branch protegida
+          ou aprovação do próprio PR), a decisão é mantida e o motivo aparece no retorno e na linha do tempo.
+        </span>
+      </label>
+      <div class="form-grid-2">
+        <div class="field">
+          <label class="label" for="s_pr_merge_method">Método de merge</label>
+          <select id="s_pr_merge_method" name="settings[pr_merge_method]" class="input select">
+            <% [ [ "merge", "Merge commit (--merge)" ], [ "squash", "Squash (--squash)" ], [ "rebase", "Rebase (--rebase)" ] ].each do |value, label| %>
+              <option value="<%= value %>" <%= "selected" if @settings["pr_merge_method"] == value %>><%= label %></option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><%= icon("check", size: 15) %> Salvar revisão e PR</button>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2 class="panel-title">Testes (Q.A.) e deploy</h2>
+      <span class="panel-meta">Fiscal de Obras · produção</span>
+    </header>
+    <%= form_with url: settings_path, method: :patch, class: "form-stack" do %>
+      <input type="hidden" name="settings[qa_enabled]" value="0">
+      <label class="check-line">
+        <input type="checkbox" name="settings[qa_enabled]" value="1" <%= "checked" if ActiveModel::Type::Boolean.new.cast(@settings["qa_enabled"]) %>>
+        <span>
+          <strong>Fiscal de Obras (Q.A.) na estação Testando</strong> (padrão: ligado).
+          Quando uma execução de trabalho termina, o agente <code>fiscal</code> do projeto lê o diff e os checks com ceticismo,
+          pode criar ou ajustar testes (sem alterar código de produção) e dá o veredito. Se aprovar, os checks rodam de novo
+          e a tarefa só vai para Revisão com a prova pronta; se pedir mudanças, volta para A fazer com o parecer.
+        </span>
+      </label>
+      <div class="field">
+        <label class="label" for="s_qa_criteria">Critérios de Q.A. <span class="label-hint">(configuráveis; entram no prompt do Fiscal)</span></label>
+        <textarea id="s_qa_criteria" name="settings[qa_criteria]" rows="7" class="input input-mono"><%= @settings["qa_criteria"] %></textarea>
+        <p class="form-hint">O que o Q.A. cético deve cobrar: casos de borda, critérios sem teste, defeitos objetivos, evidência real e limites de escopo. Cada linha vira um critério avaliado.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="s_deploy_timeout">Timeout do deploy (s)</label>
+        <input id="s_deploy_timeout" name="settings[deploy_timeout]" type="number" min="1" max="7200" class="input" value="<%= @settings['deploy_timeout'] %>">
+        <p class="form-hint">Limite para o comando de deploy configurado em cada projeto (executado no workspace quando você clica em <strong>Fazer deploy</strong>).</p>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><%= icon("check", size: 15) %> Salvar testes e deploy</button>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
       <h2 class="panel-title">Workspace e verificações</h2>
     </header>
     <%= form_with url: settings_path, method: :patch, class: "form-stack" do %>

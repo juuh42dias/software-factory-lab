@@ -1,6 +1,7 @@
 class SettingsController < ApplicationController
-  INTEGER_KEYS = %w[supervised_max_restarts supervised_max_steps supervised_timeout opencode_timeout check_timeout max_active_runs].freeze
-  STRING_KEYS = %w[supervised_provider supervised_base_url supervised_model opencode_agent opencode_model workspace_root default_reviewer].freeze
+  INTEGER_KEYS = %w[supervised_max_restarts supervised_max_steps supervised_timeout opencode_timeout check_timeout max_active_runs deploy_timeout].freeze
+  STRING_KEYS = %w[supervised_provider supervised_base_url supervised_model opencode_agent opencode_model workspace_root default_reviewer review_criteria qa_criteria].freeze
+  BOOLEAN_KEYS = %w[opencode_allow_shell auto_approve_enabled pr_merge_on_approve qa_enabled].freeze
 
   def show
     @settings = Setting.all_values
@@ -58,11 +59,30 @@ class SettingsController < ApplicationController
         errors << "O máximo de execuções ativas precisa ser pelo menos 1."
         next
       end
+      if key == "deploy_timeout" && !(1..7200).cover?(value.to_i)
+        errors << "O timeout do deploy precisa estar entre 1 e 7200 segundos."
+        next
+      end
       pending[key] = value.to_i
     end
 
-    if attrs.key?("opencode_allow_shell")
-      pending["opencode_allow_shell"] = ActiveModel::Type::Boolean.new.cast(attrs["opencode_allow_shell"])
+    BOOLEAN_KEYS.each do |key|
+      pending[key] = ActiveModel::Type::Boolean.new.cast(attrs[key]) if attrs.key?(key)
+    end
+
+    if attrs.key?("pr_merge_method")
+      value = attrs["pr_merge_method"].to_s.strip
+      if Setting::PR_MERGE_METHODS.include?(value)
+        pending["pr_merge_method"] = value
+      else
+        errors << "Método de merge inválido (use merge, squash ou rebase)."
+      end
+    end
+
+    %w[review_criteria qa_criteria].each do |key|
+      next unless pending.key?(key)
+
+      errors << "Os critérios aceitam até 8.000 caracteres." if pending[key].to_s.length > 8000
     end
 
     if attrs.key?("capabilities") || attrs.key?(:capabilities)

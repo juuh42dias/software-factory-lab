@@ -10,7 +10,7 @@ O **Manual do projeto** publicado em [`public/docs/arquitetura.html`](../../publ
 | `00-head.html` | `<head>`, CSS completo (tokens, layout, componentes, responsivo, impressão), sprite de ícones SVG, trilho lateral e abertura do `<main>` |
 | `01-capa.html` | Capa, capítulo 01 (tese) e capítulo 02 (esteira, prova, laboratório interativo, capturas) |
 | `02-arquitetura.html` | Capítulo 03 (diagrama de containers), 04 (motores, equipe, prompt) e 05 (ER e espelho) |
-| `03-decisoes.html` | Capítulo 06 (16 ADRs) e 07 (segurança, permissões, não-objetivos) |
+| `03-decisoes.html` | Capítulo 06 (20 ADRs) e 07 (segurança, permissões, não-objetivos) |
 | `04-prova.html` | Capítulos 08–11 (prova real, qualidade, operação, referências), rodapé, `<dialog>` de zoom e JavaScript |
 | `img/*.webp` | Capturas otimizadas (1440×900 e 390×844) usadas nas figuras |
 | `build.rb` | Monta as partes em ordem e embute fontes e imagens |
@@ -35,8 +35,8 @@ Qualquer token sem arquivo correspondente interrompe o build.
 
 As figuras usam capturas reais da aplicação em desenvolvimento (`http://127.0.0.1:3210`):
 
-- `trabalho.webp` — tela Trabalho em 1440×900
-- `tarefa.webp` — tarefa #7 em revisão (1440×900)
+- `trabalho.webp` — tela Trabalho em 1440×900 (seis estações; hoje capturada com dados de vitrine em banco temporário)
+- `tarefa.webp` — tarefa em Revisão com prova pronta e PR vinculado (1440×900)
 - `painel.webp`, `equipe.webp` — telas Painel e Equipe (1440×900)
 - `acordos.webp` — painel “Acordos da obra” na página do projeto
 - `trabalho-mobile.webp` — tela Trabalho em 390×844
@@ -47,7 +47,7 @@ Convenção: PNG em 1440×900 → `cwebp -q 82 -m 6 -metadata none entrada.png -
 
 - **Mundo visual do produto**: aço grafite, malha de blueprint, Barlow Condensed na display, Geist na leitura, Geist Mono em rótulos e dados; azul = acontecendo agora, âmbar = esperando uma pessoa, verde = verificado, vermelho = falhou.
 - **Sem CDN**: diagramas são SVG inline (não Mermaid); fontes e imagens são data URIs; o JavaScript é vanilla e progressivo (o documento funciona sem ele).
-- **Laboratório da prova**: reproduz em JS as mesmas decisões de `Factory::Proof` (execução + checks obrigatórios; PR opcional; resumo pelo primeiro bloqueio; Provando × Precisa de você).
+- **Laboratório da prova**: reproduz em JS as mesmas decisões de `Factory::Proof` (execução + checks obrigatórios; PR opcional; resumo pelo primeiro bloqueio; Testando × Revisão; Q.A. como segunda porteira na explicação).
 - **Impressão**: `@media print` esconde a navegação e força cor exata para preservar o mundo escuro no PDF.
 
 ## Aviso do detector (impeccable)

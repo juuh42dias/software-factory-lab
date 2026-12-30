@@ -27,6 +27,26 @@ class Event < ApplicationRecord
     "workspace_cloned" => "Repositório clonado",
     "workspace_pulled" => "Workspace atualizado (git pull)",
     "task_reopened" => "Tarefa devolvida para a fila",
+    # revisão automática, Q.A. e deploy
+    "auto_review_queued" => "Revisão automática enfileirada",
+    "auto_review_approved" => "Revisão automática aprovada",
+    "auto_review_not_approved" => "Revisão automática não aprovada",
+    "auto_review_inconclusive" => "Revisão automática inconclusiva",
+    "auto_review_failed" => "Revisão automática falhou",
+    "auto_review_skipped" => "Revisão automática não iniciada",
+    "pr_merge_failed" => "Merge do PR falhou",
+    "qa_queued" => "Q.A. enfileirado",
+    "qa_approved" => "Q.A. aprovou",
+    "qa_inconclusive" => "Q.A. sem veredito claro",
+    "qa_failed" => "Q.A. falhou",
+    "qa_skipped" => "Q.A. não iniciado",
+    "qa_passed" => "Tarefa aprovada nos testes",
+    "qa_checks_rerun" => "Checks reexecutados pelo Q.A.",
+    "qa_changes_requested" => "Q.A.: mudanças solicitadas",
+    "qa_rejected" => "Q.A.: rejeitada",
+    "deploy_started" => "Deploy iniciado",
+    "deploy_succeeded" => "Deploy concluído",
+    "deploy_failed" => "Deploy falhou",
     # runtime supervisionado (supervised-agents)
     "run_created" => "Execução criada no runtime",
     "agent_created" => "Agente criado no runtime",
@@ -79,9 +99,9 @@ class Event < ApplicationRecord
 
   def tone
     case event_type
-    when /completed|passed|approved|resolved|executed|cloned|pulled/ then "success"
-    when /failed|error|crashed|rejected|exhausted/ then "danger"
-    when /restart|interrupt|shutdown|signal|changes_requested/ then "warning"
+    when /failed|error|crashed|rejected|exhausted|not_approved/ then "danger"
+    when /restart|interrupt|shutdown|signal|changes_requested|inconclusive|skipped/ then "warning"
+    when /completed|passed|approved|resolved|executed|cloned|pulled|succeeded/ then "success"
     when /llm|tool|prompt|assistant|spawned|started|created|queued/ then "info"
     else "neutral"
     end

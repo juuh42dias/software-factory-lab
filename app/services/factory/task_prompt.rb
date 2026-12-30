@@ -3,14 +3,15 @@ module Factory
   # de instruções adicionais. O texto muda conforme o agente tenha ou não
   # ferramentas de workspace.
   class TaskPrompt
-    def self.build(task, extra: nil, engine: nil)
-      new(task, extra: extra, engine: engine).build
+    def self.build(task, extra: nil, engine: nil, agent: nil)
+      new(task, extra: extra, engine: engine, agent: agent).build
     end
 
-    def initialize(task, extra: nil, engine: nil)
+    def initialize(task, extra: nil, engine: nil, agent: nil)
       @task = task
       @extra = extra
       @engine = engine.presence || inferred_engine
+      @agent = agent || task.agent
     end
 
     def build
@@ -26,7 +27,7 @@ module Factory
       end
       if @task.review_notes.present? && %w[changes_requested rejected].include?(@task.status)
         lines << ""
-        lines << "Feedback da última revisão humana (incorpore ou explique por que não se aplica):"
+        lines << "Feedback da última revisão (humana ou Q.A.) (incorpore ou explique por que não se aplica):"
         lines << @task.review_notes.to_s.strip
       end
       rules = @task.project.crew_rules
@@ -37,6 +38,11 @@ module Factory
           lines << "#{rule[:title]}:"
           lines << rule[:text].to_s.strip.truncate(1500)
         end
+      end
+      agent_rules = Factory::AgentRules.prompt_block(agent: @agent)
+      if agent_rules.present?
+        lines << ""
+        lines << agent_rules
       end
       lines << ""
       lines << "Contexto: projeto #{@task.project.name} (workspace: #{@task.project.workspace_dir})."

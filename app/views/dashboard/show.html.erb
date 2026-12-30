@@ -1,8 +1,8 @@
 <% content_for :title, "Painel" %>
 <% m = @metrics %>
 <% answer = station_answer(@station_counts) %>
-<% needs_you = @station_counts["needs_you"].to_i %>
-<% proving = @station_counts["proving"].to_i %>
+<% review = @review_total.to_i %>
+<% testing = @station_counts["testing"].to_i %>
 
 <div class="page-head">
   <div class="page-head-text">
@@ -29,7 +29,7 @@
     <header class="panel-head">
       <div class="panel-head-left">
         <h2 class="panel-title">Funil da fábrica</h2>
-        <span class="panel-meta">as cinco estações da esteira · atualizado agora</span>
+        <span class="panel-meta">as seis estações do fluxo · atualizado agora</span>
       </div>
       <div class="panel-head-right">
         <% if @returned.positive? || @rejected.positive? %>
@@ -74,10 +74,10 @@
     </div>
   </section>
 
-  <aside class="panel attention-panel" aria-label="Precisa de você">
+  <aside class="panel attention-panel" aria-label="Revisão">
     <header class="panel-head">
-      <h2 class="panel-title">Precisa de você</h2>
-      <span class="panel-meta"><%= needs_you %> pronta<%= "s" if needs_you != 1 %> para decidir</span>
+      <h2 class="panel-title">Revisão</h2>
+      <span class="panel-meta"><%= review %> pronta<%= "s" if review != 1 %> para decidir</span>
     </header>
 
     <% if @review_tasks.any? %>
@@ -93,21 +93,23 @@
           </li>
         <% end %>
       </ul>
-      <% if needs_you > @review_tasks.size %>
+      <% if review > @review_tasks.size %>
         <p class="attention-more">
-          <%= link_to "+#{needs_you - @review_tasks.size} prontas para decidir", board_path, class: "link" %>
+          <%= link_to "+#{review - @review_tasks.size} prontas para revisão", board_path, class: "link" %>
         </p>
       <% end %>
     <% else %>
       <div class="attention-clear">
         <span class="attention-clear-mark"><%= icon("check", size: 15) %></span>
         <div>
-          <strong>Nada precisa de você agora.</strong>
+          <strong>Nada aguardando revisão agora.</strong>
           <p>
-            <% if proving.positive? %>
-              <%= proving %> <%= proving == 1 ? "entrega aguarda" : "entregas aguardam" %> prova (checks) antes de chegar aqui.
+            <% if testing.positive? %>
+              <%= testing %> <%= testing == 1 ? "tarefa está" : "tarefas estão" %> em testes (Q.A.) antes de chegar aqui.
+            <% elsif @review_missing_proof.to_i.positive? %>
+              <%= @review_missing_proof %> <%= @review_missing_proof == 1 ? "tarefa em Revisão ainda está" : "tarefas em Revisão ainda estão" %> sem prova completa (execução + checks verdes).
             <% else %>
-              Quando uma execução terminar com prova (resultado + checks), a entrega aparece aqui para você decidir.
+              Quando o Q.A. e a prova (resultado + checks) terminarem, a entrega aparece aqui para você decidir.
             <% end %>
           </p>
         </div>
@@ -116,7 +118,7 @@
 
     <% if @active_runs.any? %>
       <div class="attention-now">
-        <h3 class="section-label">Construindo agora</h3>
+        <h3 class="section-label">Agentes trabalhando agora</h3>
         <ul class="compact-list">
           <% @active_runs.each do |run| %>
             <li>

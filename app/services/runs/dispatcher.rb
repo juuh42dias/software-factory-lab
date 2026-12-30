@@ -9,11 +9,14 @@ module Runs
 
     Result = Struct.new(:task, :run, keyword_init: true)
 
-    def self.dispatch!(agent:, task: nil, objective: nil, mode: nil, model: nil, extra: nil, title: nil, enqueue: true)
-      new(agent: agent, task: task, objective: objective, mode: mode, model: model, extra: extra, title: title, enqueue: enqueue).call
+    def self.dispatch!(agent:, task: nil, objective: nil, mode: nil, model: nil, extra: nil, title: nil, enqueue: true,
+                       kind: "work", reviewed_run_id: nil)
+      new(agent: agent, task: task, objective: objective, mode: mode, model: model, extra: extra, title: title,
+          enqueue: enqueue, kind: kind, reviewed_run_id: reviewed_run_id).call
     end
 
-    def initialize(agent:, task: nil, objective: nil, mode: nil, model: nil, extra: nil, title: nil, enqueue: true)
+    def initialize(agent:, task: nil, objective: nil, mode: nil, model: nil, extra: nil, title: nil, enqueue: true,
+                   kind: "work", reviewed_run_id: nil)
       @agent = agent
       @task = task
       @objective = objective
@@ -22,6 +25,8 @@ module Runs
       @extra = extra
       @title = title
       @enqueue = enqueue
+      @kind = kind.to_s.presence || "work"
+      @reviewed_run_id = reviewed_run_id
     end
 
     def call
@@ -31,6 +36,14 @@ module Runs
       @runner = @agent.role == "worker" ? (@agent.project.leader || @agent) : @agent
       if @task.present? && @task.project_id != @agent.project_id
         raise Error, "O agente #{@agent.name} não pertence ao projeto da tarefa."
+      end
+      if review?
+        raise Error, "A revisão automática precisa de uma tarefa." if @task.nil?
+        raise Error, "A revisão automática é feita pelo líder do projeto." unless @runner.leader?
+      end
+      if qa?
+        raise Error, "A fase de testes precisa de uma tarefa." if @task.nil?
+        raise Error, "O Q.A. é feito por um agente OpenCode (Fiscal de Obras)." unless @runner.opencode?
       end
 
       run = nil
@@ -48,15 +61,22 @@ module Runs
           raise Error, "Já existe uma execução em andamento para esta tarefa. Aguarde ou interrompa a execução atual." if task.active_runs.exists?
         end
 
+        if review? || qa?
+          @reviewed_run = task.runs.work.find_by(id: @reviewed_run_id)
+          raise Error, "Execução revisada não encontrada para esta tarefa." if @reviewed_run.nil?
+        end
+
         run = Run.create!(build_run_attributes(task))
-        task.update!(agent_id: @runner.id)
+        task.update!(agent_id: @runner.id) unless review? || qa?
         if created_task
           task.events.create!(source: "factory", event_type: "task_created", summary: "Tarefa criada: #{task.title}", occurred_at: Time.current)
         end
         Event.record!(
           project_id: task.project_id, task_id: task.id, run_id: run.id, source: "factory",
-          event_type: "run_queued", summary: "Execução ##{run.id} enfileirada (#{run.engine_label} · #{run.provider_label})",
-          payload: { "engine" => run.engine, "provider" => run.provider, "model" => run.model }, occurred_at: Time.current
+          event_type: review? ? "auto_review_queued" : (qa? ? "qa_queued" : "run_queued"),
+          summary: queued_summary(run),
+          payload: { "engine" => run.engine, "provider" => run.provider, "model" => run.model, "kind" => run.kind },
+          occurred_at: Time.current
         )
       end
 
@@ -65,6 +85,20 @@ module Runs
     end
 
     private
+
+    def review? = @kind == "review"
+
+    def qa? = @kind == "qa"
+
+    def queued_summary(run)
+      if review?
+        "Revisão automática ##{run.id} enfileirada (#{@runner.name} · #{run.provider_label})"
+      elsif qa?
+        "Q.A. ##{run.id} enfileirado (#{@runner.name} · #{run.provider_label})"
+      else
+        "Execução ##{run.id} enfileirada (#{run.engine_label} · #{run.provider_label})"
+      end
+    end
 
     # Teto global de execuções simultâneas para conter consumo de IA e comandos (LLM10).
     def ensure_capacity!
@@ -88,8 +122,15 @@ module Runs
 
     def build_run_attributes(task)
       engine = @runner.opencode? ? "opencode" : "supervised"
-      objective = Factory::TaskPrompt.build(task, extra: @extra, engine: engine)
-      engine == "opencode" ? opencode_attributes(task, objective) : supervised_attributes(task, objective)
+      objective = if review?
+        Factory::ReviewPrompt.build(task, reviewed_run: @reviewed_run, reviewer: @runner)
+      elsif qa?
+        Factory::QaPrompt.build(task, reviewed_run: @reviewed_run, agent: @runner)
+      else
+        Factory::TaskPrompt.build(task, extra: @extra, engine: engine, agent: @runner)
+      end
+      attrs = engine == "opencode" ? opencode_attributes(task, objective) : supervised_attributes(task, objective)
+      attrs.merge(kind: @kind, reviewed_run_id: @reviewed_run&.id)
     end
 
     def supervised_attributes(task, objective)

@@ -94,7 +94,7 @@ class Runs::DispatcherTest < ActiveSupport::TestCase
   test "inclui feedback da última revisão no próximo objetivo" do
     task = create_task(@project, status: "changes_requested", review_notes: "Detalhar o estado vazio")
     result = Runs::Dispatcher.dispatch!(agent: @leader, task: task, mode: "mock")
-    assert_includes result.run.objective, "Feedback da última revisão humana"
+    assert_includes result.run.objective, "Feedback da última revisão (humana ou Q.A.)"
     assert_includes result.run.objective, "Detalhar o estado vazio"
   end
   test "respeita o teto global de execuções ativas" do

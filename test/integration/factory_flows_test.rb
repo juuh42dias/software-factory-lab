@@ -63,7 +63,7 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
 
     run.reload
     assert_equal "completed", run.status
-    assert_equal "in_review", task.reload.status
+    assert_equal "testing", task.reload.status, "execução concluída entra na fase de testes (Q.A.)"
     assert_equal "done", @leader.reload.status
     assert_includes run.objective, "Incluir chamada para ação"
     assert_equal 3, run.run_agents.count
@@ -73,6 +73,17 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Resultado entregue"
     assert_includes response.body, "Servente de Pedreiro"
+
+    get task_path(task)
+    assert_response :success
+    assert_select "#revisao .status-chip", text: /Em testes/
+    assert_includes response.body, "Fase de testes (Q.A.)"
+
+    # Sem Fiscal no projeto, a prova (execução + checks verdes) libera para Revisão.
+    check = task.checks.create!(name: "Testes", command: "true", status: "passed", exit_code: 0)
+    assert Runs::Qa.advance_if_ready!(task)
+    assert_equal "in_review", task.reload.status
+    check.destroy!
 
     get task_path(task)
     assert_response :success
@@ -89,6 +100,14 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     assert_equal "approved", task.reload.status
     assert_equal "Ana", task.reviewer
     assert_equal "review_approved", task.events.order(:id).last.event_type
+
+    # Deploy manual (projeto sem comando de deploy) leva a tarefa para Concluído.
+    post deploy_task_path(task)
+    assert_redirected_to task_path(task)
+    assert_equal "deployed", task.reload.status
+    assert_equal "deployed", task.deploy_status
+    assert_not_nil task.deployed_at
+    assert_equal "deploy_succeeded", task.events.order(:id).last.event_type
   end
 
   test "execução OpenCode pode ser despachada pela página do agente com tarefa rápida" do
@@ -348,5 +367,54 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Painel"
     assert_includes response.body, "Funil da fábrica"
     assert_includes response.body, "100%"
+  end
+
+  test "ajustes exibem e salvam Q.A. e timeout de deploy" do
+    stub_method(OpenCode::ServerManager, :status, ->(*) { { running: false, home: "/tmp/opencode-teste" } }) do
+      get settings_path
+    end
+    assert_response :success
+    assert_includes response.body, "Testes (Q.A.) e deploy"
+    assert_includes response.body, "Critérios de Q.A."
+
+    patch settings_path, params: { settings: { qa_enabled: "0", qa_criteria: "- Cético\n- Sem inventar testes", deploy_timeout: "900" } }
+    assert_redirected_to settings_path
+    assert_equal false, Setting.boolean("qa_enabled")
+    assert_equal "- Cético\n- Sem inventar testes", Setting.get("qa_criteria")
+    assert_equal 900, Setting.get("deploy_timeout")
+
+    patch settings_path, params: { settings: { deploy_timeout: "0" } }
+    follow_redirect!
+    assert_includes response.body, "timeout do deploy precisa estar entre 1 e 7200"
+    assert_equal 900, Setting.get("deploy_timeout")
+  ensure
+    %w[qa_enabled qa_criteria deploy_timeout].each { |key| Setting.reset!(key) }
+  end
+
+  test "ajustes exibem e salvam auto-approve, critérios de revisão e merge de PR" do
+    stub_method(OpenCode::ServerManager, :status, ->(*) { { running: false, home: "/tmp/opencode-teste" } }) do
+      get settings_path
+    end
+    assert_response :success
+    assert_includes response.body, "Revisão automática e merge de PR"
+    assert_includes response.body, "Auto-approve pela revisão do Mestre de Obras"
+    assert_includes response.body, "Critérios de revisão"
+
+    patch settings_path, params: { settings: {
+      auto_approve_enabled: "1", review_criteria: "- Critério A\n- Critério B",
+      pr_merge_on_approve: "0", pr_merge_method: "squash"
+    } }
+    assert_redirected_to settings_path
+    assert_equal true, Setting.boolean("auto_approve_enabled")
+    assert_equal "- Critério A\n- Critério B", Setting.get("review_criteria")
+    assert_equal false, Setting.boolean("pr_merge_on_approve")
+    assert_equal "squash", Setting.get("pr_merge_method")
+
+    patch settings_path, params: { settings: { pr_merge_method: "fast-forward" } }
+    follow_redirect!
+    assert_includes response.body, "Método de merge inválido"
+    assert_equal "squash", Setting.get("pr_merge_method")
+  ensure
+    %w[auto_approve_enabled review_criteria pr_merge_on_approve pr_merge_method].each { |key| Setting.reset!(key) }
   end
 end

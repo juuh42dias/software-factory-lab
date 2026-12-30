@@ -10,7 +10,7 @@ class DashboardController < ApplicationController
     ready = in_review.select { |task| Factory::Proof.for(task).ready? }
     @review_tasks = ready.first(4)
     @review_total = ready.size
-    @proving_total = in_review.size - ready.size
+    @review_missing_proof = in_review.size - ready.size
 
     @active_runs = Run.where(status: %w[queued running]).includes(:agent, :task).order(created_at: :desc).limit(3).to_a
     @returned = @metrics.tasks_by_status["changes_requested"].to_i

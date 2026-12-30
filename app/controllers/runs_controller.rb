@@ -69,6 +69,11 @@ class RunsController < ApplicationController
   end
 
   def retry
+    if @run.review? || @run.qa?
+      redirect_to run_path(@run), alert: "Execuções de revisão/Q.A. não são reexecutadas por aqui: decida na tarefa."
+      return
+    end
+
     mode = @run.mock? ? "mock" : "real"
     result = Runs::Dispatcher.dispatch!(
       agent: @run.agent, task: @run.task, mode: mode,

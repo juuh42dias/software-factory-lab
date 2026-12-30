@@ -1,0 +1,65 @@
+<%# locals: task %>
+<% latest_qa = task.latest_qa_run %>
+<% qa_agent = Runs::Qa.qa_agent(task) %>
+<div class="qa-block" aria-live="polite">
+  <% if latest_qa && %w[queued running].include?(latest_qa.status) %>
+    <div class="callout callout-info auto-review-box">
+      <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 13) %></span>
+      <div>
+        <strong><%= latest_qa.agent.name == "Fiscal de Obras" ? "Fiscal de Obras testando" : "#{latest_qa.agent.name} (Q.A.) testando" %> (#<%= latest_qa.id %>).</strong>
+        <p class="callout-hint">O Q.A. está lendo o diff e os checks com ceticismo, pode criar ou ajustar testes no workspace e vai dar o veredito. Se aprovar, os checks rodam de novo antes de a tarefa ir para Revisão.</p>
+        <p class="callout-hint"><%= link_to "Acompanhar Q.A. ##{latest_qa.id}", run_path(latest_qa), class: "link" %></p>
+      </div>
+    </div>
+  <% elsif latest_qa && latest_qa.status == "completed" %>
+    <% parsed = Runs::AutoReview.parse(latest_qa.result) %>
+    <% verdict = latest_qa.verdict.presence || parsed[:decision].presence || "inconclusive" %>
+    <% notes = latest_qa.verdict_notes.presence || parsed[:notes] %>
+    <% if verdict == "approve" %>
+      <div class="callout callout-success auto-review-box">
+        <%= icon("check-circle", size: 17) %>
+        <div>
+          <strong>Q.A. aprovou (<%= latest_qa.agent.name %>) — prova e testes liberados para a revisão.</strong>
+          <p class="callout-hint">Os checks serão reexecutados para validar também os testes que o Fiscal adicionou; quando todos passarem, a tarefa vai para Revisão.</p>
+          <% if notes.present? %><p class="callout-notes"><%= notes %></p><% end %>
+          <p class="callout-hint"><%= link_to "Ver Q.A. ##{latest_qa.id}", run_path(latest_qa), class: "link" %></p>
+        </div>
+      </div>
+    <% else %>
+      <div class="callout callout-warning auto-review-box">
+        <%= icon("alert-triangle", size: 17) %>
+        <div>
+          <strong>Q.A. não aprovou (<%= latest_qa.agent.name %>): <%= Runs::AutoReview.verdict_label(verdict) %>.</strong>
+          <p class="callout-hint">Sem veredito <strong>APROVAR</strong> a tarefa não avança sozinha. Envie para Revisão manualmente (se a prova estiver pronta) ou devolva para ajustes abaixo.</p>
+          <% if notes.present? %><p class="callout-notes"><%= notes %></p><% end %>
+          <p class="callout-hint"><%= link_to "Ver Q.A. ##{latest_qa.id}", run_path(latest_qa), class: "link" %></p>
+        </div>
+      </div>
+    <% end %>
+  <% elsif latest_qa && %w[failed interrupted cancelled].include?(latest_qa.status) %>
+    <div class="callout callout-warning auto-review-box">
+      <%= icon("alert-triangle", size: 17) %>
+      <div>
+        <strong>Q.A. não concluiu (<%= latest_qa.status_label.downcase %>).</strong>
+        <p class="callout-hint"><%= latest_qa.error.presence || "A execução do Fiscal de Obras não terminou." %> Você pode enviar para Revisão manualmente, se a prova estiver pronta, ou devolver para ajustes.</p>
+        <p class="callout-hint"><%= link_to "Ver Q.A. ##{latest_qa.id}", run_path(latest_qa), class: "link" %></p>
+      </div>
+    </div>
+  <% elsif Runs::Qa.enabled? && qa_agent %>
+    <div class="callout callout-info auto-review-box">
+      <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 13) %></span>
+      <div>
+        <strong>Fiscal de Obras a caminho (<%= qa_agent.name %>).</strong>
+        <p class="callout-hint">Quando a execução de trabalho terminar, o Q.A. testa e revisa a entrega com ceticismo antes da Revisão. Você também pode enviar para Revisão manualmente assim que a prova estiver pronta.</p>
+      </div>
+    </div>
+  <% else %>
+    <div class="callout callout-info auto-review-box">
+      <%= icon("flask", size: 17) %>
+      <div>
+        <strong>Sem Fiscal de Obras ativo neste projeto.</strong>
+        <p class="callout-hint">A prova sozinha (execução com resultado + checks verdes) libera a tarefa para Revisão. Adicione um agente <code>fiscal</code> na Equipe ou ligue o Q.A. em Ajustes para ter testes e revisão crítica automáticos.</p>
+      </div>
+    </div>
+  <% end %>
+</div>

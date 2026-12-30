@@ -1,64 +1,70 @@
         <!-- ===================== CAPA ===================== -->
         <header class="hero" id="inicio">
           <div class="sheet-strip" aria-label="Ficha do documento">
-            <span class="sheet-cell"><b>DOC</b> FL-002 · v2</span>
+            <span class="sheet-cell"><b>DOC</b> FL-002 · v3</span>
             <span class="sheet-cell"><b>REV</b> 30 dez 2026</span>
             <span class="sheet-cell"><b>FONTE</b> juuh42dias/software-factory-lab</span>
             <span class="sheet-cell"><span class="dot" aria-hidden="true"></span><b>LEITURA</b> ~45 min</span>
           </div>
 
           <h1 class="hero-title">Como uma ideia <span class="t-accent">atravessa</span> a fábrica.</h1>
-          <p class="hero-deck">O projeto, as decisões e os porquês da <strong>Fábrica Lab</strong> — uma software factory experimental em Ruby on Rails onde agentes constroem, a prova decide o que chega até você e a pessoa dá a palavra final.</p>
+          <p class="hero-deck">O projeto, as decisões e os porquês da <strong>Fábrica Lab</strong> — uma software factory experimental em Ruby on Rails onde agentes constroem, um Q.A. cético testa e revisa, a prova e a revisão decidem o que chega a produção e uma pessoa dá a palavra final.</p>
           <p class="hero-meta">
-            <span>Manual do projeto · v2</span>
+            <span>Manual do projeto · v3</span>
             <span>30 de dezembro de 2026</span>
             <span>pt-BR</span>
             <span>Documento único, offline</span>
           </p>
 
-          <ol class="ribbon" aria-label="As cinco estações da esteira">
+          <ol class="ribbon" aria-label="As seis estações do fluxo">
             <li class="ribbon-item">
               <span class="ribbon-step">01</span>
-              <span class="ribbon-name">Planejado</span>
-              <span class="ribbon-cap">backlog e devolvidas com notas</span>
+              <span class="ribbon-name">A fazer</span>
+              <span class="ribbon-cap">backlog, issues e devolvidas com notas</span>
             </li>
             <li class="ribbon-item">
               <span class="ribbon-step">02</span>
-              <span class="ribbon-name">Construindo</span>
+              <span class="ribbon-name">Fazendo</span>
               <span class="ribbon-cap">um agente trabalhando no workspace</span>
             </li>
             <li class="ribbon-item">
               <span class="ribbon-step">03</span>
-              <span class="ribbon-name">Provando</span>
-              <span class="ribbon-cap">execução terminou, falta prova</span>
+              <span class="ribbon-name">Testando</span>
+              <span class="ribbon-cap">Fiscal de Obras (Q.A.) testa e revisa o código</span>
             </li>
             <li class="ribbon-item is-focus">
               <span class="ribbon-step">04 · você</span>
-              <span class="ribbon-name">Precisa de você</span>
-              <span class="ribbon-cap">prova pronta; falta a sua decisão</span>
+              <span class="ribbon-name">Revisão</span>
+              <span class="ribbon-cap">pessoa ou Mestre de Obras (revisor)</span>
+            </li>
+            <li class="ribbon-item">
+              <span class="ribbon-step">05</span>
+              <span class="ribbon-name">Deploy</span>
+              <span class="ribbon-cap">aprovada; pronta para produção</span>
             </li>
             <li class="ribbon-item is-done">
-              <span class="ribbon-step">05</span>
-              <span class="ribbon-name">Entregue</span>
-              <span class="ribbon-cap">aprovada por uma pessoa</span>
+              <span class="ribbon-step">06</span>
+              <span class="ribbon-name">Concluído</span>
+              <span class="ribbon-cap">implantada em produção</span>
             </li>
           </ol>
 
           <ul class="color-legend" aria-label="Semântica de cor do produto">
             <li><span class="swatch sw-blue"></span>azul · acontecendo agora</li>
+            <li><span class="swatch sw-green"></span>verde · aprovado ou implantado</li>
             <li><span class="swatch sw-amber"></span>âmbar · esperando uma pessoa</li>
-            <li><span class="swatch sw-green"></span>verde · verificado ou entregue</li>
             <li><span class="swatch sw-red"></span>vermelho · falhou</li>
           </ul>
 
           <dl class="title-block">
-            <div class="tb-cell"><dt>Documento</dt><dd>Manual do projeto · v2</dd></div>
+            <div class="tb-cell"><dt>Documento</dt><dd>Manual do projeto · v3</dd></div>
             <div class="tb-cell"><dt>Data</dt><dd>30 de dezembro de 2026</dd></div>
             <div class="tb-cell"><dt>Objeto</dt><dd>Fábrica Lab — software factory experimental</dd></div>
             <div class="tb-cell"><dt>Base</dt><dd>Ruby 4.0 · Rails 8.1 · PostgreSQL 17 · Hotwire</dd></div>
-            <div class="tb-cell"><dt>Esteira</dt><dd>5 estações · 2 motores · 6 papéis</dd></div>
-            <div class="tb-cell"><dt>Verificação</dt><dd>133 testes · 1.290 asserções · 0 falhas</dd></div>
-            <div class="tb-cell"><dt>Merge automático</dt><dd>0 — a palavra final é humana</dd></div>
+            <div class="tb-cell"><dt>Fluxo</dt><dd>6 estações · 2 motores · 7 papéis</dd></div>
+            <div class="tb-cell"><dt>Verificação</dt><dd>177 testes · 1.803 asserções · 0 falhas</dd></div>
+            <div class="tb-cell"><dt>Revisão</dt><dd>humana por padrão · auto-approve opcional</dd></div>
+            <div class="tb-cell"><dt>Deploy</dt><dd>comando por projeto · clique humano</dd></div>
             <div class="tb-cell"><dt>Natureza</dt><dd>Estudo público · licença MIT</dd></div>
           </dl>
         </header>
@@ -83,7 +89,7 @@
 
             <p>O desenho parte de duas leituras públicas sobre software factories: <a href="https://encore.dev/articles/what-is-an-ai-software-factory" rel="noopener">What Is an AI Software Factory?</a>, da Encore, e <a href="https://vercel.com/i/what-is-an-ai-software-factory" rel="noopener">What is an AI software factory?</a>, da Vercel. As duas chegam ao mesmo lugar: o valor não está em pedir código a um modelo, e sim na <strong>esteira ao redor do agente</strong> — intake, escopo, permissões, verificação, aceite e recuperação.</p>
 
-            <p>A camada de usabilidade vem dos conceitos públicos de <strong>Lauren Tan</strong> sobre operar uma software factory (<a href="https://www.superbash.ai/articles/lauren-tan-software-factory-3-skills/" rel="noopener">Superbash</a> e a palestra <em>All Code Is Slop (Except Mine)</em>, na AI Engineer): uma esteira em que o humano só vigia um lugar; uma regra de prova que separa “o agente disse que terminou” de “há evidência de que funciona”; e três acordos escritos por projeto que os agentes leem antes de decidir qualquer coisa.</p>
+            <p>A camada de usabilidade vem dos conceitos públicos de <strong>Lauren Tan</strong> sobre operar uma software factory (<a href="https://www.superbash.ai/articles/lauren-tan-software-factory-3-skills/" rel="noopener">Superbash</a> e a palestra <em>All Code Is Slop (Except Mine)</em>, na AI Engineer): uma esteira em que o humano só vigia um lugar; uma regra de prova que separa “o agente disse que terminou” de “há evidência de que funciona”; e três acordos escritos por projeto que os agentes leem antes de decidir qualquer coisa. A essa base, a Fábrica Lab acrescenta um <strong>fluxo kanban de seis estações</strong> — com um Q.A. cético na fase de testes, revisão humana ou por engenheiro revisor e um deploy explícito.</p>
           </div>
 
           <blockquote class="pull">
@@ -96,19 +102,22 @@
               <p class="duo-title"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> O que a Fábrica Lab faz</p>
               <ul class="checklist">
                 <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Transforma pedido em contrato.</strong> Tarefa manual ou issue do GitHub vira tarefa com critérios de aceite verificáveis, prioridade e responsável.</span></li>
-                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Dois motores, papéis explícitos.</strong> A equipe supervisionada planeja, delega e guarda checkpoints; a sessão OpenCode edita o workspace de verdade.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Dois motores, papéis explícitos.</strong> A equipe supervisionada planeja, delega e guarda checkpoints; a sessão OpenCode edita o workspace e roda o Q.A. de verdade.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Testa com ceticismo antes da revisão.</strong> O Fiscal de Obras (Q.A.) lê pedido, diff, checks e resultado, pode criar/ajustar testes e dá um veredito com parecer.</span></li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Mede com evidência.</strong> Checks reais guardam comando, saída, código de saída, duração e revisão git — não a promessa do agente.</span></li>
-                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Aponta para uma única coluna.</strong> “Precisa de você” destaca em âmbar só o que tem prova pronta; no celular, ela aparece primeiro.</span></li>
-                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Devolve o feedback ao próximo prompt.</strong> Notas de revisão entram automaticamente na próxima execução da tarefa.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Aponta para dois pontos de atenção.</strong> Revisão (âmbar) pede decisão; Deploy pede um clique para produção. No celular, Revisão vem primeiro.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Registra a decisão e o deploy.</strong> Revisor, notas, merge do PR pelo <code>gh</code> e saída do comando de deploy ficam na linha do tempo.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Devolve o feedback ao próximo prompt.</strong> Notas de revisão ou do Q.A. entram automaticamente na próxima execução da tarefa.</span></li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Trata falha como estado.</strong> Interrompido, falhou e aguardando são cidadãos de primeira classe; há checkpoint para retomar.</span></li>
               </ul>
             </div>
             <div class="duo-col is-dont">
               <p class="duo-title"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg> O que ela se recusa a fazer</p>
               <ul class="checklist">
-                <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Aprovar a própria entrega.</strong> Nenhum agente move a tarefa para Entregue; merge e aceite são sempre de uma pessoa.</span></li>
-                <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Chamar de pronto sem prova.</strong> Sem execução com resultado e checks verdes, a tarefa fica em Provando — não em Precisa de você.</span></li>
-                <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Esconder trabalho inacabado.</strong> “Em andamento” não é resposta: a UI mostra interrompido, falhou, pendente e o motivo.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Aprovar sem controle.</strong> Auto-approve é opcional e desligado por padrão; o agente não move a tarefa para Deploy nem para Concluído.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Chamar de pronto sem prova.</strong> Sem execução com resultado e checks verdes, a tarefa não sai de Testando para Revisão; no board, só Revisão com prova arrasta.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Deixar o Q.A. reescrever produção.</strong> O Fiscal de Obras só pode criar/ajustar arquivos de teste; defeito de produção vira parecer e volta para A fazer.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Fazer deploy sozinha.</strong> O comando de deploy só roda quando uma pessoa clica em Fazer deploy, com ambiente mínimo e timeout.</span></li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Entregar segredos a processos filhos.</strong> A chave vive só no ENV e os filhos recebem um ambiente mínimo, sem herdar tokens do Rails.</span></li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Fingir que um planejador edita arquivos.</strong> Os subagentes do runtime não têm shell; quem edita o workspace é o agente OpenCode.</span></li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg><span><strong>Prometer isolamento que não existe.</strong> É um estudo local, sem sandbox de container nem multiusuário; os limites estão escritos.</span></li>
@@ -118,180 +127,178 @@
 
           <h3 id="tres-ideias">As três ideias que moldaram a experiência</h3>
           <div class="prose">
-            <p>Três conceitos de Lauren Tan viraram regra de produto e código neste repositório. Cada um responde a uma pergunta diferente de quem opera a fábrica: <em>onde eu olho?</em>, <em>em que eu confio?</em> e <em>o que os agentes precisam saber sem perguntar?</em></p>
+            <p>Três conceitos de Lauren Tan viraram regra de produto e código neste repositório, e o fluxo em seis estações os operacionaliza. Cada um responde a uma pergunta diferente de quem opera a fábrica: <em>onde eu olho?</em>, <em>em que eu confio?</em> e <em>o que os agentes precisam saber sem perguntar?</em></p>
           </div>
           <ol class="principles">
             <li class="principle">
               <span class="principle-num" aria-hidden="true">01</span>
-              <h3>Uma esteira, um olhar</h3>
+              <h3>Seis estações, dois olhares</h3>
               <div class="principle-body">
-                <p>O board tem cinco estações — Planejado, Construindo, Provando, Precisa de você e Entregue — mas só uma pede uma pessoa. “Precisa de você” é a única coluna destacada em âmbar e a única cuja legenda fala com você: <em>só o que precisa de decisão</em>. No celular, ela é a primeira da fila.</p>
+                <p>O board tem seis estações — <strong>A fazer, Fazendo, Testando, Revisão, Deploy e Concluído</strong>. Duas pedem uma pessoa: <strong>Revisão</strong>, destacada em âmbar, decide o aceite; <strong>Deploy</strong>, em verde, pede o clique que leva a produção. Testando é do Q.A. e Fazendo é dos construtores; o resto anda sozinho. Quando o quadro rola na horizontal, Revisão aparece primeiro.</p>
                 <span class="principle-ref">no código: <code>Factory::Stations</code> · <code>BoardController</code> · <code>board_controller.js</code></span>
               </div>
             </li>
             <li class="principle">
               <span class="principle-num" aria-hidden="true">02</span>
-              <h3>Sem prova, sem entrega</h3>
+              <h3>Sem prova, sem revisão</h3>
               <div class="principle-body">
-                <p>Prova é execução concluída com resultado <strong>e</strong> pelo menos um check, todos passando. Sem isso, a tarefa em revisão fica em “Provando”. Só quando a prova fecha ela chega a “Precisa de você”, e só de lá um cartão pode ser arrastado para Entregue.</p>
-                <span class="principle-ref">no código: <code>Factory::Proof</code> · <code>Factory::TaskReview</code> · <code>Factory::TaskMove</code></span>
+                <p>Prova é execução de trabalho concluída com resultado <strong>e</strong> pelo menos um check, todos passando. O Q.A. testa e revisa em Testando; só quando a prova fecha e o veredito é <code>APROVAR</code> a tarefa chega à Revisão. No board, só um cartão de Revisão com prova pronta pode ser arrastado para Deploy.</p>
+                <span class="principle-ref">no código: <code>Factory::Proof</code> · <code>Runs::Qa</code> · <code>Factory::TaskReview</code> · <code>Factory::TaskMove</code></span>
               </div>
             </li>
             <li class="principle">
               <span class="principle-num" aria-hidden="true">03</span>
-              <h3>Três acordos em texto por projeto</h3>
+              <h3>Três acordos + AGENTS.md por agente</h3>
               <div class="principle-body">
-                <p>Cada projeto carrega três textos editáveis — <strong>princípios de design</strong>, <strong>metas do projeto</strong> e <strong>pesquisa empírica</strong> — que entram em <em>todo</em> prompt enviado a qualquer agente. É como dar o mesmo critério a toda a equipe sem repetir a explicação a cada tarefa.</p>
-                <span class="principle-ref">no código: <code>Project#crew_rules</code> → <code>Factory::TaskPrompt</code></span>
+                <p>Cada projeto carrega três textos editáveis — <strong>princípios de design</strong>, <strong>metas do projeto</strong> e <strong>pesquisa empírica</strong> — que entram em <em>todo</em> prompt. Além deles, um <code>AGENTS.md</code> global e um <code>AGENTS.md</code> específico por agente definem conduta e papel, injetados nos prompts e instalados no servidor OpenCode.</p>
+                <span class="principle-ref">no código: <code>Project#crew_rules</code> → <code>Factory::TaskPrompt</code> · <code>Factory::AgentRules</code> · <code>config/agents/</code></span>
               </div>
             </li>
           </ol>
 
           <div class="callout is-blue">
             <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
-            <p><strong>A resposta que o board dá em uma frase.</strong> No topo da tela Trabalho, a legenda traduz o estado inteiro: <em>“1 entrega pronta para o seu aceite · 2 em prova · 17 planejadas”</em>. Se você só tiver dez segundos, leia essa linha.</p>
+            <p><strong>A resposta que o board dá em uma frase.</strong> No topo da tela Trabalho, a legenda traduz o estado inteiro: <em>“1 entrega em revisão · 3 para deploy · 7 planejadas”</em>. Se você só tiver dez segundos, leia essa linha e olhe as colunas Revisão e Deploy.</p>
           </div>
         </section>
 
-        <!-- ===================== 02 · ESTEIRA ===================== -->
+        <!-- ===================== 02 · FLUXO ===================== -->
         <section class="chapter" id="esteira" aria-labelledby="esteira-titulo">
           <header class="chapter-head">
             <span class="chapter-num" aria-hidden="true">02</span>
-            <h2 class="chapter-title" id="esteira-titulo">A esteira, estação por estação</h2>
-            <p class="chapter-dek">Cinco estações, uma porteira de prova e um único lugar onde a sua atenção é necessária.</p>
+            <h2 class="chapter-title" id="esteira-titulo">O fluxo, estação por estação</h2>
+            <p class="chapter-dek">Seis estações, um Q.A. cético, uma porteira de prova, dois pontos de atenção humana e um deploy explícito.</p>
           </header>
 
           <div class="prose">
-            <p class="lead">No banco, uma tarefa tem seis status: <code>open</code>, <code>running</code>, <code>in_review</code>, <code>changes_requested</code>, <code>approved</code> e <code>rejected</code>. Na tela, o trabalho aparece em <strong>cinco estações</strong>, porque <code>in_review</code> se divide pela prova: sem prova completa, a tarefa está <em>Provando</em>; com prova pronta, está <em>Precisa de você</em>.</p>
-            <p>Essa é a regra de passagem mais importante do produto. O agente não move a tarefa para a decisão humana só porque terminou; a <strong>evidência</strong> é que a move. E como a prova pode ser desfeita — um check que falha depois volta a tarefa para Provando —, a esteira é uma leitura derivada e sempre atual do estado, não um rótulo manual.</p>
+            <p class="lead">No banco, uma tarefa tem oito status: <code>open</code>, <code>running</code>, <code>testing</code>, <code>in_review</code>, <code>changes_requested</code>, <code>approved</code>, <code>deployed</code> e <code>rejected</code>. Na tela, o trabalho aparece em <strong>seis estações</strong>: <strong>A fazer</strong> agrupa <code>open</code>, <code>changes_requested</code> e <code>rejected</code>; <strong>Fazendo</strong> é <code>running</code>; <strong>Testando</strong> é <code>testing</code>; <strong>Revisão</strong> é <code>in_review</code>; <strong>Deploy</strong> é <code>approved</code>; e <strong>Concluído</strong> é <code>deployed</code>.</p>
+            <p>A regra de passagem mais importante é a <strong>porteira de prova</strong>. O agente não leva a tarefa para Revisão só porque terminou: ao concluir, ela entra em Testando, onde o Fiscal de Obras (Q.A.) testa e revisa com ceticismo. Se o Q.A. aprovar, os checks rodam de novo para validar os testes adicionados; quando a prova fecha, a tarefa vai para Revisão. Se a prova for desfeita — um check que falha depois —, ela não sai de Testando. A aprovação na Revisão leva a Deploy, e só um deploy bem-sucedido leva a Concluído.</p>
           </div>
 
           <figure class="diagram" aria-labelledby="fig-mapa-cap">
             <div class="diagram-frame">
               <div class="diagram-scroll">
                 <svg viewBox="0 0 1040 430" role="img" aria-labelledby="mapa-titulo mapa-desc" xmlns="http://www.w3.org/2000/svg">
-                  <title id="mapa-titulo">Mapa da esteira de cinco estações com a porteira de prova</title>
-                  <desc id="mapa-desc">Planejado leva a Construindo ao despachar. Quando a execução conclui, a porteira pergunta se a prova está pronta. Se não, a tarefa fica em Provando até execução e checks ficarem ok; se sim, vai para Precisa de você. De Precisa de você, aprovar leva a Entregue e devolver com notas volta para Planejado. Falha ou interrupção também volta para Planejado.</desc>
+                  <title id="mapa-titulo">Mapa do fluxo kanban de seis estações com Q.A., porteira de prova, revisão e deploy</title>
+                  <desc id="mapa-desc">A fazer leva a Fazendo ao despachar. Quando a execução conclui, a tarefa entra em Testando, onde o Fiscal de Obras testa e revisa; se pedir mudanças, volta para A fazer. Com Q.A. aprovado e prova pronta (execução mais checks verdes), vai para Revisão. Em Revisão, aprovar leva a Deploy e devolver com notas volta para A fazer. Em Deploy, Fazer deploy com sucesso leva a Concluído; falha mantém em Deploy para tentar de novo.</desc>
                   <defs>
                     <marker id="m-gray" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.8 8 5l-6.5 3.2" fill="none" stroke="#8b9db0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
                     <marker id="m-green" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.8 8 5l-6.5 3.2" fill="none" stroke="#46d99a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
                     <marker id="m-amber" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.8 8 5l-6.5 3.2" fill="none" stroke="#ffb14a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
-                    <marker id="m-blue" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.8 8 5l-6.5 3.2" fill="none" stroke="#7fb2ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+                    <marker id="m-cyan" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.8 8 5l-6.5 3.2" fill="none" stroke="#6fd6e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
                   </defs>
 
-                  <!-- faixa de contexto acima da esteira -->
-                  <text class="svg-mono" x="16" y="26">ESTAÇÃO</text>
-                  <text class="svg-mono" x="446" y="26" text-anchor="middle">PORTEIRA</text>
-                  <text class="svg-mono" x="1024" y="26" text-anchor="end">QUEM DECIDE</text>
+                  <text class="svg-mono" x="16" y="26">ESTAÇÕES DO FLUXO</text>
+                  <text class="svg-mono" x="1024" y="26" text-anchor="end">DOIS PONTOS DE ATENÇÃO: REVISÃO · DEPLOY</text>
                   <line x1="16" y1="34" x2="1024" y2="34" stroke="rgba(198,216,232,.14)" stroke-width="1"/>
 
-                  <!-- Planejado -->
+                  <!-- 01 A fazer -->
                   <g>
-                    <rect class="dg-box" x="14" y="48" width="136" height="96" rx="12"/>
-                    <text class="svg-mono" x="28" y="68">01</text>
-                    <text class="svg-title" x="28" y="92">Planejado</text>
-                    <text class="svg-small" x="28" y="112">backlog e</text>
-                    <text class="svg-small" x="28" y="126">devolvidas</text>
+                    <rect class="dg-box" x="14" y="56" width="148" height="112" rx="12"/>
+                    <text class="svg-mono" x="28" y="78">01</text>
+                    <text class="svg-title" x="28" y="103">A fazer</text>
+                    <text class="svg-small" x="28" y="124">backlog, issues</text>
+                    <text class="svg-small" x="28" y="138">e devolvidas</text>
                   </g>
-                  <!-- Construindo -->
+                  <!-- 02 Fazendo -->
                   <g>
-                    <rect class="dg-box-blue" x="204" y="48" width="136" height="96" rx="12"/>
-                    <text class="svg-mono" x="218" y="68">02</text>
-                    <text class="svg-title" x="218" y="92">Construindo</text>
-                    <text class="svg-small" x="218" y="112">agente rodando</text>
-                    <text class="svg-small" x="218" y="126">no workspace</text>
+                    <rect class="dg-box-blue" x="182" y="56" width="148" height="112" rx="12"/>
+                    <text class="svg-mono" x="196" y="78">02</text>
+                    <text class="svg-title" x="196" y="103">Fazendo</text>
+                    <text class="svg-small" x="196" y="124">agente constrói</text>
+                    <text class="svg-small" x="196" y="138">no workspace</text>
                   </g>
-                  <!-- Porteira -->
+                  <!-- 03 Testando -->
                   <g>
-                    <path class="dg-box-amber" d="M446 44 498 96 446 148 394 96Z"/>
-                    <text x="446" y="93" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="18" fill="#ffd9a6">Prova</text>
-                    <text x="446" y="110" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="18" fill="#ffd9a6">pronta?</text>
+                    <rect x="350" y="56" width="148" height="112" rx="12" fill="rgba(111,214,232,.07)" stroke="rgba(111,214,232,.42)" stroke-width="1"/>
+                    <text class="svg-mono" x="364" y="78" fill="#9be7f3">03 · Q.A.</text>
+                    <text class="svg-title" x="364" y="103" fill="#c5f3fa">Testando</text>
+                    <text class="svg-small" x="364" y="124">Fiscal de Obras testa</text>
+                    <text class="svg-small" x="364" y="138">e revisa o código</text>
                   </g>
-                  <!-- Precisa de você -->
+                  <!-- 04 Revisão -->
                   <g>
-                    <rect class="dg-box-amber" x="596" y="48" width="176" height="96" rx="12"/>
-                    <text class="svg-mono" x="612" y="68" fill="#ffc678">04 · você</text>
-                    <text class="svg-title" x="612" y="92" fill="#ffd9a6">Precisa de você</text>
-                    <text class="svg-small" x="612" y="112">em revisão com</text>
-                    <text class="svg-small" x="612" y="126">prova pronta</text>
+                    <rect class="dg-box-amber" x="518" y="56" width="148" height="112" rx="12"/>
+                    <text class="svg-mono" x="532" y="78" fill="#ffc678">04 · VOCÊ</text>
+                    <text class="svg-title" x="532" y="103" fill="#ffd9a6">Revisão</text>
+                    <text class="svg-small" x="532" y="124">pessoa ou Mestre</text>
+                    <text class="svg-small" x="532" y="138">de Obras (revisor)</text>
                   </g>
-                  <!-- Entregue -->
+                  <!-- 05 Deploy -->
                   <g>
-                    <rect class="dg-box-green" x="856" y="48" width="160" height="96" rx="12"/>
-                    <text class="svg-mono" x="870" y="68">05</text>
-                    <text class="svg-title" x="870" y="92">Entregue</text>
-                    <text class="svg-small" x="870" y="112">aprovada por</text>
-                    <text class="svg-small" x="870" y="126">uma pessoa</text>
+                    <rect x="686" y="56" width="148" height="112" rx="12" fill="rgba(70,217,154,.08)" stroke="rgba(70,217,154,.42)" stroke-width="1"/>
+                    <text class="svg-mono" x="700" y="78" fill="#8cebc2">05</text>
+                    <text class="svg-title" x="700" y="103" fill="#d8f5e8">Deploy</text>
+                    <text class="svg-small" x="700" y="124">aprovada; pronta</text>
+                    <text class="svg-small" x="700" y="138">para produção</text>
                   </g>
-                  <!-- Provando -->
+                  <!-- 06 Concluído -->
                   <g>
-                    <rect class="dg-box-blue" x="364" y="252" width="172" height="86" rx="12"/>
-                    <text class="svg-mono" x="378" y="272">03</text>
-                    <text class="svg-title" x="378" y="296">Provando</text>
-                    <text class="svg-small" x="378" y="316">em revisão, mas</text>
-                    <text class="svg-small" x="378" y="330">ainda sem prova</text>
+                    <rect class="dg-box-green" x="854" y="56" width="148" height="112" rx="12"/>
+                    <text class="svg-mono" x="868" y="78">06</text>
+                    <text class="svg-title" x="868" y="103">Concluído</text>
+                    <text class="svg-small" x="868" y="124">implantada em</text>
+                    <text class="svg-small" x="868" y="138">produção</text>
                   </g>
 
-                  <!-- setas e rótulos -->
-                  <line class="dg-line" x1="152" y1="96" x2="198" y2="96" marker-end="url(#m-gray)"/>
-                  <text class="svg-conn" x="176" y="87" text-anchor="middle">despachar</text>
+                  <!-- setas do caminho feliz -->
+                  <line class="dg-line" x1="164" y1="112" x2="178" y2="112" marker-end="url(#m-gray)"/>
+                  <text class="svg-conn" x="171" y="46" text-anchor="middle">despachar</text>
+                  <line class="dg-line" x1="332" y1="112" x2="346" y2="112" marker-end="url(#m-gray)"/>
+                  <text class="svg-conn" x="339" y="46" text-anchor="middle">conclui</text>
+                  <line class="dg-line" x1="500" y1="112" x2="514" y2="112" stroke="#6fd6e8" marker-end="url(#m-cyan)"/>
+                  <text class="svg-conn" x="506" y="46" text-anchor="middle">Q.A. + prova</text>
+                  <line class="dg-line" x1="668" y1="112" x2="682" y2="112" stroke="#ffb14a" marker-end="url(#m-amber)"/>
+                  <text class="svg-conn" x="675" y="46" text-anchor="middle">aprovar</text>
+                  <line class="dg-line" x1="836" y1="112" x2="850" y2="112" stroke="#46d99a" marker-end="url(#m-green)"/>
+                  <text class="svg-conn" x="842" y="46" text-anchor="middle">deploy ok</text>
 
-                  <line class="dg-line" x1="342" y1="96" x2="388" y2="96" marker-end="url(#m-gray)"/>
-                  <text class="svg-conn" x="365" y="87" text-anchor="middle">execução</text>
+                  <!-- Q.A. pede mudanças: Testando -> A fazer -->
+                  <path d="M424 172V236H90V174" fill="none" stroke="#ffb14a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#m-amber)"/>
+                  <rect x="98" y="247" width="330" height="22" rx="11" fill="#0a1016" stroke="rgba(255,177,74,.42)" stroke-width="1"/>
+                  <text x="263" y="262" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#ffc678">Q.A. pede mudanças ou rejeita: volta para A fazer com parecer</text>
 
-                  <line class="dg-line" x1="498" y1="96" x2="592" y2="96" stroke="#46d99a" marker-end="url(#m-green)"/>
-                  <text class="svg-conn dg-green-text" x="536" y="86" text-anchor="middle">sim</text>
+                  <!-- Revisão devolve: Revisão -> A fazer -->
+                  <path d="M592 172V330H64V174" fill="none" stroke="#ffb14a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-amber)"/>
+                  <rect x="98" y="341" width="430" height="22" rx="11" fill="#0a1016" stroke="rgba(255,177,74,.42)" stroke-width="1"/>
+                  <text x="313" y="356" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#ffc678">Revisão: arrastar para A fazer (ou devolver em Testando) com notas</text>
 
-                  <line class="dg-line" x1="446" y1="148" x2="446" y2="246" stroke="#7fb2ff" marker-end="url(#m-blue)"/>
-                  <text class="svg-small" x="458" y="190">não — falta prova</text>
-                  <text class="svg-small" x="458" y="204">ou check falhou</text>
+                  <!-- Deploy falha: loop -->
+                  <path d="M760 172V210H828V176" fill="none" stroke="#ff6470" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-amber)"/>
+                  <text class="svg-small" x="700" y="230">deploy falha: saída guardada,</text>
+                  <text class="svg-small" x="700" y="244">tenta de novo em Deploy</text>
 
-                  <path class="dg-line" d="M536 294H614V154" stroke="#46d99a" marker-end="url(#m-green)"/>
-                  <text class="svg-small dg-green-text" x="624" y="232">execução +</text>
-                  <text class="svg-small dg-green-text" x="624" y="246">checks ok</text>
-
-                  <line class="dg-line" x1="772" y1="96" x2="852" y2="96" stroke="#46d99a" marker-end="url(#m-green)"/>
-                  <text class="svg-conn dg-green-text" x="812" y="86" text-anchor="middle">aprovar</text>
-
-                  <!-- devolver com notas -->
-                  <path d="M740 144V392H120V154" fill="none" stroke="#ffb14a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-amber)"/>
-                  <rect x="200" y="381" width="436" height="22" rx="11" fill="#0a1016" stroke="rgba(255,177,74,.42)" stroke-width="1"/>
-                  <text x="418" y="396" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" letter-spacing="0.01em" fill="#ffc678">arrastar para devolver: mudanças ou rejeitar, com notas obrigatórias</text>
-
-                  <!-- falha ou interrupção -->
-                  <path class="dg-line" d="M272 144V182H56V154" marker-end="url(#m-gray)"/>
-                  <text class="svg-small" x="286" y="176">falha ou interrupção devolve</text>
-                  <text class="svg-small" x="286" y="190">para a fila sem prova</text>
-
-                  <text class="svg-note" x="16" y="418">Leitura derivada do status + prova · no banco, o status continua sendo um só: in_review</text>
+                  <!-- auto-approve -->
+                  <text class="svg-note" x="16" y="402">Revisão = decisão humana por padrão · Mestre de Obras pode revisar e aprovar com auto-approve ligado (desligado por padrão)</text>
+                  <text class="svg-note" x="16" y="420">No banco: 8 status · Runs de Q.A. (kind qa) e de revisão automática (kind review) não contam como execução de trabalho na prova</text>
                 </svg>
               </div>
               <p class="scroll-hint">Deslize o diagrama na horizontal para ver tudo →</p>
             </div>
-            <figcaption class="fig-cap" id="fig-mapa-cap"><span class="fig-tag">Fig. 1</span><span><strong>O mapa da esteira.</strong> A porteira de prova fica entre “execução terminou” e “precisa de decisão”. O caminho âmbar é o único gesto humano no board: arrastar para devolver com notas. Os checks também são a saída de emergência de “Precisa de você” — se um deles falhar, a tarefa volta para Provando.</span></figcaption>
+            <figcaption class="fig-cap" id="fig-mapa-cap"><span class="fig-tag">Fig. 1</span><span><strong>O mapa do fluxo.</strong> A porta de Testando para Revisão combina Q.A. (Fiscal de Obras) e prova (execução + checks verdes). A aprovação em Revisão leva a Deploy; só um deploy bem-sucedido leva a Concluído. Os caminhos âmbar são devoluções com notas; o caminho vermelho é a falha de deploy, que permanece em Deploy para nova tentativa.</span></figcaption>
           </figure>
 
           <!-- Figura 2: Trabalho -->
           <figure class="fig fig-pins-off" aria-labelledby="fig-trabalho-cap">
             <div class="fig-frame">
               <button class="shot-btn" type="button" aria-label="Ampliar a captura da tela Trabalho">
-                <img class="shot-img" src="{{IMG:trabalho}}" width="1440" height="900" alt="Tela Trabalho da Fábrica Lab em 1440 pixels: cinco colunas com Precisa de você destacada em âmbar e um cartão pronto para revisão." loading="lazy">
+                <img class="shot-img" src="{{IMG:trabalho}}" width="1440" height="900" alt="Tela Trabalho da Fábrica Lab em 1440 pixels: seis colunas A fazer, Fazendo, Testando, Revisão, Deploy e Concluído, com Revisão destacada em âmbar." loading="lazy">
                 <span class="pins" aria-hidden="true">
-                  <span class="pin" style="left:50.8%; top:10.8%;">1</span>
-                  <span class="pin is-amber" style="left:66.9%; top:26.5%;">2</span>
-                  <span class="pin is-amber" style="left:67%; top:39.8%;">3</span>
-                  <span class="pin" style="left:51.8%; top:49.6%;">4</span>
-                  <span class="pin" style="left:81.3%; top:26.4%;">5</span>
+                  <span class="pin" style="left:86%; top:26%;">1</span>
+                  <span class="pin is-amber" style="left:60%; top:30%;">2</span>
+                  <span class="pin is-amber" style="left:61%; top:48%;">3</span>
+                  <span class="pin" style="left:46%; top:30%;">4</span>
+                  <span class="pin" style="left:75%; top:47%;">5</span>
                 </span>
               </button>
             </div>
             <figcaption class="figcaption" id="fig-trabalho-cap"><span class="fig-tag">Fig. 2</span>A tela <strong>Trabalho</strong> (captura real em 1440×900, 30 dez 2026). Toque ou clique para ampliar.</figcaption>
             <ol class="fig-notes">
-              <li><strong>Resumo antes da grade.</strong> A frase no topo responde “o que precisa de mim agora?” antes de qualquer cartão: <em>1 entrega pronta para o seu aceite · 2 em prova · 17 planejadas</em>.</li>
-              <li class="is-amber"><strong>A única coluna em âmbar.</strong> “Precisa de você” tem borda, fundo e legenda próprios: <em>só o que precisa de decisão</em>. As outras quatro descrevem o que a fábrica está fazendo sozinha.</li>
-              <li class="is-amber"><strong>Prova no cartão, não só na tarefa.</strong> A linha de estado diz o que já foi verificado — <code>PROVA PRONTA · 1/1 checks ok · execução ok</code> — e a ação é <em>Revisar</em>.</li>
-              <li><strong>“Provando” é o que ainda não chegou lá.</strong> Cartões sem prova mostram o que falta (<code>1 de 2 check(s) não rodados</code>) e a ação <em>Ver prova</em> leva direto aos checks. Eles não são arrastáveis.</li>
-              <li><strong>“Entregue” é registro, não pendência.</strong> A legenda diz <em>nada sem prova</em>; cada cartão mostra quem aprovou e quando. A coluna fica cheia, mas não pede nada.</li>
+              <li><strong>Resumo antes da grade.</strong> A frase no topo responde “o que precisa de mim agora?” antes de qualquer cartão: <em>1 entrega em revisão · 3 para deploy · 7 planejadas</em>.</li>
+              <li class="is-amber"><strong>Revisão é o primeiro olhar.</strong> A coluna tem borda, fundo e legenda próprios — <em>pessoa ou engenheiro revisor</em> — e concentra o aceite. Quando o quadro rola, ela é a primeira posição visual.</li>
+              <li class="is-amber"><strong>Prova no cartão, não só na tarefa.</strong> A linha de estado diz o que falta ou o que já foi verificado — <code>FALTA PROVA</code>, <code>PRONTA PARA REVISAR</code> — e a ação é <em>Revisar</em>. Só com prova pronta o cartão ganha a alça de arrastar.</li>
+              <li><strong>Testando é do Q.A.</strong> A coluna em ciano mostra o Fiscal de Obras em ação, o veredito ou a falta de prova; a ação leva ao Q.A. ou aos checks.</li>
+              <li><strong>Deploy é ação, Concluído é registro.</strong> Em Deploy, cada cartão traz <em>Fazer deploy</em> (ou o estado do deploy em andamento/falhou); em Concluído ficam só as entregas implantadas em produção.</li>
             </ol>
           </figure>
 
@@ -301,21 +308,22 @@
             <div class="lab-copy prose">
               <p><code>Factory::Proof</code> não pergunta se o agente disse que terminou. Pergunta se há <strong>evidência suficiente para uma pessoa decidir</strong> — e devolve a mesma resposta para o cartão, para o cabeçalho da tarefa e para o link de arrastar.</p>
               <ul class="rules-list">
-                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Execução.</strong> A Run mais recente precisa estar <code>completed</code> e ter resultado não vazio. Se ainda roda, ou terminou sem resultado, a prova não fecha.</span></li>
-                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Checks.</strong> Pelo menos um check definido, nenhum pendente ou rodando, e todos com status <code>passed</code>. Um check que falha depois tira a tarefa de “Precisa de você”.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Execução.</strong> A Run de trabalho mais recente precisa estar <code>completed</code> e ter resultado não vazio. Runs de Q.A. e de revisão automática não contam. Se ainda roda, ou terminou sem resultado, a prova não fecha.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Checks.</strong> Pelo menos um check definido, nenhum pendente ou rodando, e todos com status <code>passed</code>. Um check que falha depois segura a tarefa em Testando.</span></li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><strong>Pull request é opcional.</strong> Quando existe, entra como evidência informativa: aberto é <em>info</em>; mergeado é <em>ok</em>. Nunca bloqueia a prova nem o aceite.</span></li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span><strong>O resumo é o primeiro bloqueio.</strong> Sem prova, o cartão mostra exatamente o que falta: “Nenhuma execução registrada”, “Nenhum check definido”, “1 de 2 check(s) não rodados”.</span></li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span><strong>O Q.A. é uma segunda porteira.</strong> Em Testando, além da prova, a tarefa precisa do veredito <code>APROVAR</code> do Fiscal de Obras (quando há um no projeto e o Q.A. está ligado). Sem Fiscal ou com o Q.A. desligado, a prova sozinha libera a Revisão.</span></li>
               </ul>
             </div>
 
             <div class="lab-console" data-proof-lab>
               <div class="lab-head">
-                <span class="lab-code"><b>Factory::Proof</b> · tarefa em revisão</span>
-                <span class="lab-station is-proving" data-lab-station>Provando</span>
+                <span class="lab-code"><b>Factory::Proof</b> · tarefa em Testando</span>
+                <span class="lab-station is-proving" data-lab-station>Testando</span>
               </div>
               <div class="lab-controls">
                 <fieldset class="seg-group">
-                  <legend>Execução<small>última Run</small></legend>
+                  <legend>Execução<small>última Run de trabalho</small></legend>
                   <div class="seg-options">
                     <label class="seg"><input type="radio" name="lab-exec" value="none"><span>Nenhuma</span></label>
                     <label class="seg"><input type="radio" name="lab-exec" value="running"><span>Em andamento</span></label>
@@ -344,51 +352,47 @@
                 </fieldset>
               </div>
               <div class="lab-out" data-lab-out>
-                <div class="lab-out-head"><span>Prova antes da decisão</span><span data-lab-count>2 itens</span></div>
+                <div class="lab-out-head"><span>Prova antes da revisão</span><span data-lab-count>2 itens</span></div>
                 <ul class="lab-items" data-lab-items>
-                  <li class="is-st-ok"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span class="lab-item-label">Execução</span><span class="lab-item-detail">Execução #8 concluída com resultado</span></li>
+                  <li class="is-st-ok"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span class="lab-item-label">Execução</span><span class="lab-item-detail">Execução #34 concluída com resultado</span></li>
                   <li class="is-st-pending"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg><span class="lab-item-label">Checks</span><span class="lab-item-detail">1 de 2 check(s) não rodados</span></li>
                 </ul>
                 <p class="lab-verdict">Resumo no cartão: <b data-lab-summary>1 de 2 check(s) não rodados</b></p>
-                <p class="lab-drag" data-lab-drag><b>Não arrasta.</b> Sem prova completa, o cartão fica em Provando e só oferece “Ver prova”.</p>
+                <p class="lab-drag" data-lab-drag><b>Não arrasta.</b> Sem prova completa, o cartão fica em Testando e só oferece “Ver prova”.</p>
               </div>
             </div>
           </div>
 
           <div class="callout is-amber">
             <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
-            <p><strong>A porteira é do board; a decisão humana continua possível.</strong> Arrastar exige prova pronta, mas a página da tarefa permite aprovar, pedir mudanças ou rejeitar mesmo com prova incompleta — com um aviso âmbar explícito e o checklist na frente. A diferença é intencional: no board, o gesto é rápido e não pode ser acidental; na página, a decisão é deliberada e registrada com nome e notas.</p>
+            <p><strong>A porteira é do board; a decisão humana continua possível.</strong> Arrastar exige prova pronta, mas a página da tarefa em Revisão permite aprovar, pedir mudanças ou rejeitar mesmo com prova incompleta — com um aviso âmbar explícito e o checklist na frente. A diferença é intencional: no board, o gesto é rápido e não pode ser acidental; na página, a decisão é deliberada e registrada com nome e notas.</p>
           </div>
 
-          <!-- Decisão e devolução -->
-          <h3 id="revisao">Só o que precisa de você arrasta</h3>
+          <!-- Testando, Revisão, Deploy -->
+          <h3 id="revisao">Q.A., revisão e deploy: quem faz o quê</h3>
           <div class="prose">
-            <p>Em “Precisa de você”, o cartão ganha uma alça (<code>grip</code>) e dois destinos. Soltar em <strong>Entregue</strong> aprova, usando o revisor padrão configurado em Ajustes. Soltar em <strong>Planejado</strong> abre um <code>&lt;dialog&gt;</code> nativo: a decisão é <em>Solicitar mudanças</em> ou <em>Rejeitar</em>, e as notas são obrigatórias — elas viram o feedback que entra automaticamente no próximo prompt. Durante o arraste, as colunas-alvo ganham contorno tracejado azul e a legenda muda para “Solte para aprovar/devolver”.</p>
-            <p>Nenhum outro cartão arrasta. “Provando” não vai para “Entregue” porque ainda não tem prova; “Planejado” não vai para “Construindo” porque iniciar execução é papel do formulário <strong>Executar</strong> — o board não finge uma execução que não existe. Toda a regra fica em <code>Factory::TaskMove</code> e <code>Factory::TaskReview</code>, no servidor; o Stimulus só cuida do gesto e do diálogo.</p>
-            <p>Antes de decidir, o revisor pode conferir o que mudou de verdade: o painel <strong>Mudanças no workspace</strong> roda <code>git diff</code> (somente leitura) no workspace do projeto e lista os arquivos alterados com contagem +/−, o diff colorido por arquivo (adicionadas, removidas, contexto e hunks) e os arquivos novos ainda não rastreados. Diffs muito grandes são truncados com aviso e nada é commitado pela fábrica.</p>
+            <p><strong>Testando — Fiscal de Obras (Q.A.).</strong> Ao concluir uma execução de trabalho, a tarefa entra em Testando e o agente OpenCode <code>fiscal</code> é acionado automaticamente. Ele lê o pedido, os critérios de aceite, o resultado, o diff e os checks com ceticismo; pode criar ou ajustar apenas arquivos de teste (nunca código de produção) e responde com <code>VEREDITO: APROVAR | SOLICITAR_MUDANCAS | REJEITAR</code> e um <code>PARECER</code>. Com <code>APROVAR</code>, os checks rodam de novo e a tarefa só vai para Revisão quando todos passam. Com pedir mudanças ou rejeitar, ela volta para A fazer com o parecer no feedback da próxima execução. Sem veredito claro ou com falha do Q.A., a decisão fica com você: enviar para Revisão manualmente (se a prova estiver pronta) ou devolver para ajustes.</p>
+            <p><strong>Revisão — pessoa ou engenheiro revisor.</strong> Em Revisão, o cartão ganha uma alça (<code>grip</code>) quando a prova está pronta e dois destinos: soltar em <strong>Deploy</strong> aprova, usando o revisor padrão; soltar em <strong>A fazer</strong> abre um <code>&lt;dialog&gt;</code> nativo para <em>Solicitar mudanças</em> ou <em>Rejeitar</em>, com notas obrigatórias que viram feedback no próximo prompt. Opcionalmente (desligado por padrão), o líder do projeto (<strong>Mestre de Obras/Encarregado</strong>) age como revisor automático: quando a prova fica pronta, ele recebe uma Run <code>kind: review</code> com critérios de engenharia configuráveis e só o veredito <code>APROVAR</code> aprova sozinho; qualquer outro parecer ou falha deixa a decisão com você, registrado na linha do tempo.</p>
+            <p><strong>Deploy — clique humano, com evidência.</strong> Aprovar leva a tarefa a Deploy. O botão <strong>Fazer deploy</strong> (no cartão ou na tarefa) executa o <code>deploy_command</code> configurado no projeto via <code>bash -lc</code> no workspace, com ambiente mínimo e timeout de Ajustes; a saída fica guardada como evidência. Sem comando configurado, o botão registra o deploy manualmente. Sucesso move para Concluído; falha mantém em Deploy com a saída e a opção de tentar de novo. Nenhum agente dispara deploy.</p>
+            <p><strong>PR e merge pelo <code>gh</code>.</strong> Com “Ao aprovar, aprovar e mergear o pull request aberto” ligado em Ajustes (padrão ligado), aprovar uma tarefa com PR aberto roda <code>gh pr review --approve</code> (falha por ser o próprio PR vira aviso, não erro) e <code>gh pr merge --merge|--squash|--rebase</code>. Se o merge falhar, a aprovação é mantida e o motivo aparece no retorno e na linha do tempo.</p>
+            <p><strong>Mudanças no workspace.</strong> Em Testando, em Revisão ou sempre que houver alterações não commitadas, o painel <strong>Mudanças no workspace</strong> roda <code>git diff</code> (somente leitura) no workspace do projeto e lista os arquivos alterados com contagem +/−, o diff colorido por arquivo (adicionadas, removidas, contexto e hunks) e os arquivos novos ainda não rastreados. Diffs muito grandes são truncados com aviso e nada é commitado pela fábrica.</p>
+            <p><strong>Nenhum outro cartão arrasta.</strong> Testando não vai direto para Deploy porque ainda depende de Q.A. e prova; A fazer não vai para Fazendo porque iniciar execução é papel do formulário <strong>Executar</strong> — o board não finge uma execução que não existe. Toda a regra fica em <code>Runs::Qa</code>, <code>Factory::TaskReview</code>, <code>Factory::TaskMove</code>, <code>Deploys</code> e <code>Runs::AutoReview</code>, no servidor; o Stimulus só cuida do gesto e do diálogo.</p>
           </div>
 
           <!-- Figura 3: Tarefa em revisão -->
           <figure class="fig fig-pins-off" aria-labelledby="fig-tarefa-cap">
             <div class="fig-frame">
               <button class="shot-btn" type="button" aria-label="Ampliar a captura da tarefa em revisão">
-                <img class="shot-img" src="{{IMG:tarefa}}" width="1440" height="900" alt="Página da tarefa 7 em revisão: chips de status e prova no topo, painel Decisão humana com Prova antes da decisão e formulário de revisão, e a execução logo abaixo." loading="lazy">
-                <span class="pins" aria-hidden="true">
-                  <span class="pin" style="left:48.2%; top:16.8%;">1</span>
-                  <span class="pin is-amber" style="left:19.5%; top:24.2%;">2</span>
-                  <span class="pin is-amber" style="left:19.5%; top:35.2%;">3</span>
-                  <span class="pin" style="left:19.5%; top:48.1%;">4</span>
-                  <span class="pin" style="left:73.3%; top:24.1%;">5</span>
-                </span>
+                <img class="shot-img" src="{{IMG:tarefa}}" width="1440" height="900" alt="Página da tarefa em revisão: chips de status e prova no topo, painel Decisão humana com Prova antes da decisão e formulário de revisão, e a execução logo abaixo." loading="lazy">
               </button>
             </div>
-            <figcaption class="figcaption" id="fig-tarefa-cap"><span class="fig-tag">Fig. 3</span>A página da tarefa em revisão (captura real da tarefa #7, 1440×900). Toque ou clique para ampliar.</figcaption>
+            <figcaption class="figcaption" id="fig-tarefa-cap"><span class="fig-tag">Fig. 3</span>A página da tarefa em Revisão (captura real em 1440×900). Toque ou clique para ampliar.</figcaption>
             <ol class="fig-notes">
               <li><strong>Dois chips respondem antes do corpo.</strong> Status (<em>Em revisão</em>) e prova (<em>Prova pronta · 1/1 checks ok · execução ok</em>) no topo. Se faltasse prova, o segundo chip ficaria âmbar e diria o que falta.</li>
-              <li class="is-amber"><strong>Decisão humana vem primeiro.</strong> Em revisão, a coluna principal abre pelo painel de decisão; o pedido original só aparece depois. À direita do título, o lembrete: <em>o merge continua sendo de uma pessoa</em>.</li>
+              <li class="is-amber"><strong>Decisão humana vem primeiro.</strong> Em Revisão, a coluna principal abre pelo painel de decisão; o pedido original só aparece depois. O lembrete à direita do título mostra a política de merge de PR vigente.</li>
               <li class="is-amber"><strong>Prova antes da decisão.</strong> Execução, Checks e, se houver, Pull request, cada um com ícone de estado. Sem prova completa, um callout âmbar avisa e aponta para os checks.</li>
-              <li><strong>O formulário só tem o que a decisão precisa.</strong> Aprovar, Solicitar mudanças ou Rejeitar; revisor e notas (notas obrigatórias para devolver ou rejeitar). O botão registra a decisão em uma transação com lock.</li>
-              <li><strong>Despachar continua ao lado.</strong> O formulário Executar agrupa coordenação e equipe de obra, mostra o papel de cada agente e só exibe o campo Modo quando a coordenação supervisionada está selecionada.</li>
+              <li><strong>O formulário só tem o que a decisão precisa.</strong> Aprovar, Solicitar mudanças ou Rejeitar; revisor e notas (notas obrigatórias para devolver ou rejeitar). O botão registra a decisão em uma transação com lock; ao aprovar, a tarefa vai para Deploy.</li>
+              <li><strong>Despachar continua ao lado.</strong> O formulário Executar agrupa coordenação e equipe de obra, mostra o papel de cada agente, não oferece o Fiscal de Obras como construtor e só exibe o campo Modo para a coordenação supervisionada.</li>
             </ol>
           </figure>
 
@@ -401,30 +405,31 @@
                     <img class="shot-img" src="{{IMG:acordos}}" width="1117" height="269" alt="Painel Acordos da obra no projeto Café Gelado com três cartões: Princípios de design, Metas do projeto e Pesquisa empírica." loading="lazy">
                   </button>
                 </div>
-                <figcaption class="figcaption"><span class="fig-tag">Fig. 4</span><strong>As três skills viram texto.</strong> “Acordos da obra” na página do projeto: princípios de design, metas do projeto e pesquisa empírica, editáveis em <em>Editar projeto</em> e injetados em todo prompt.</figcaption>
+                <figcaption class="figcaption"><span class="fig-tag">Fig. 4</span><strong>As três skills viram texto.</strong> “Acordos da obra” na página do projeto: princípios de design, metas do projeto e pesquisa empírica, editáveis em <em>Editar projeto</em> e injetados em todo prompt, junto com os <code>AGENTS.md</code>.</figcaption>
               </figure>
               <div class="callout is-amber">
                 <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
-                <p><strong>Onde isso entra.</strong> O bloco <em>Acordos da obra</em> é montado por <code>Project#crew_rules</code> e injetado por <code>Factory::TaskPrompt</code> antes das orientações do motor: cada acordo entra com até 1.500 caracteres, em toda execução do projeto.</p>
+                <p><strong>Onde isso entra.</strong> O bloco <em>Acordos da obra</em> é montado por <code>Project#crew_rules</code> e injetado por <code>Factory::TaskPrompt</code>, <code>QaPrompt</code> e <code>ReviewPrompt</code>, junto com o <code>AGENTS.md</code> global e o do agente: cada acordo entra com até 1.500 caracteres.</p>
               </div>
             </div>
             <figure class="fig shot-mobile-frame">
               <div class="fig-frame">
                 <button class="shot-btn" type="button" aria-label="Ampliar a captura mobile da tela Trabalho">
-                  <img class="shot-img" src="{{IMG:trabalho-mobile}}" width="390" height="844" alt="Tela Trabalho em viewport de 390 pixels: a coluna Precisa de você aparece primeiro, seguida por Construindo, e a barra inferior tem cinco abas." loading="lazy">
+                  <img class="shot-img" src="{{IMG:trabalho-mobile}}" width="390" height="844" alt="Tela Trabalho em viewport de 390 pixels: a coluna Revisão aparece primeiro, seguida por Deploy, e a barra inferior tem cinco abas." loading="lazy">
                 </button>
               </div>
-              <figcaption class="figcaption"><span class="fig-tag">Fig. 5</span><strong>No celular, a decisão vem primeiro.</strong> A ordem visual é Precisa de você → Construindo → Provando → Planejado → Entregue, com rolagem horizontal com scroll-snap dentro da própria esteira (390×844).</figcaption>
+              <figcaption class="figcaption"><span class="fig-tag">Fig. 5</span><strong>No celular, a decisão vem primeiro.</strong> A ordem visual é Revisão → Deploy → Testando → Fazendo → A fazer → Concluído, com rolagem horizontal e scroll-snap dentro da própria esteira (390×844).</figcaption>
             </figure>
           </div>
 
           <div class="prose">
-            <p>O desktop e o mobile contam a mesma história, mas não com a mesma geometria. Em telas largas, as cinco estações cabem lado a lado. Abaixo de 1024 px, a navegação vira barra inferior flutuante e a esteira rola dentro da própria caixa; <strong>Precisa de você</strong> é promovida para a primeira posição visual, porque é a única coluna que exige uma ação humana. As demais continuam a um deslize de distância, com <code>scroll-snap</code> para não parar no meio de um cartão.</p>
+            <p>O desktop e o mobile contam a mesma história, mas não com a mesma geometria. Em telas largas (a partir de 1240 px), as seis estações cabem lado a lado. Abaixo disso, a esteira rola dentro da própria caixa com <code>scroll-snap</code> e a ordem visual prioriza o que pede atenção: <strong>Revisão, Deploy, Testando, Fazendo, A fazer e Concluído</strong>. Abaixo de 1024 px a navegação vira barra inferior flutuante e o texto sobre arrastar some, porque o gesto é de ponteiro. Em 720 px as colunas crescem para 272 px (82vw) e o dedo decide.</p>
           </div>
 
           <h3 id="executar-todos">Executar todos os agentes</h3>
           <div class="prose">
-            <p>Quando o backlog está cheio, o botão <strong>Executar todos (N)</strong> no topo do Trabalho distribui as tarefas em Planejado do escopo atual — o projeto filtrado ou todos os projetos — em rodízio entre os agentes da equipe (líder e agentes OpenCode; subagentes ficam de fora) e cria um <strong>lote</strong>. O lote inicia até o teto de execuções ativas e libera as próximas conforme as atuais terminam, sem precisar clicar de novo.</p>
-            <p>Uma faixa azul <em>Lote #N</em> no quadro mostra quantas tarefas estão em execução, aguardando vaga e finalizadas; cada execução concluída (ou interrompida) libera a próxima vaga. Itens que saem do Planejado ou erram no despacho são pulados com motivo, cliques repetidos não duplicam tarefas e tarefas de projetos sem equipe ficam de fora com aviso. O estado vive no PostgreSQL (<code>run_batches</code>, <code>run_batch_items</code>): se o servidor reiniciar, a varredura de recuperação volta a liberar as vagas.</p>
+            <p>Quando o backlog está cheio, o botão <strong>Executar todos (N)</strong> no topo do Trabalho distribui as tarefas em A fazer do escopo atual — o projeto filtrado ou todos os projetos — em rodízio entre os agentes da equipe (líder e agentes OpenCode; subagentes e o Fiscal de Obras ficam de fora) e cria um <strong>lote</strong>. O lote inicia até o teto de execuções ativas e libera as próximas conforme as atuais terminam, sem precisar clicar de novo.</p>
+            <p>Uma faixa azul <em>Lote #N</em> no quadro mostra quantas tarefas estão em execução, aguardando vaga e finalizadas; cada execução concluída (ou interrompida) libera a próxima vaga. Itens que saem de A fazer ou erram no despacho são pulados com motivo, cliques repetidos não duplicam tarefas e tarefas de projetos sem equipe ficam de fora com aviso. O estado vive no PostgreSQL (<code>run_batches</code>, <code>run_batch_items</code>): se o servidor reiniciar, a varredura de recuperação volta a liberar as vagas.</p>
+            <p>O Q.A. e a revisão automática também consomem o teto global de execuções ativas: quando não há vaga, o job de Q.A. ou de revisão tenta de novo a cada 20 segundos, sem perder a tarefa.</p>
           </div>
         </section>

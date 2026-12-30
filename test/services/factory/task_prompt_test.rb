@@ -35,4 +35,16 @@ class Factory::TaskPromptTest < ActiveSupport::TestCase
     assert_includes prompt, "Pintor"
     assert_includes prompt, "Engenheiro"
   end
+
+  test "inclui o AGENTS.md global e o específico do agente no prompt" do
+    leader = create_leader(@project, name: "Mestre de Obras")
+    task = create_task(@project, title: "Revisar entrega", agent: leader)
+
+    prompt = Factory::TaskPrompt.build(task, engine: "supervised", agent: leader)
+
+    assert_includes prompt, "AGENTS.md global (regras para todos os agentes):"
+    assert_includes prompt, "AGENTS.md do agente — Mestre de Obras (mestre-de-obras):"
+    assert_includes prompt, "Revisão de entregas"
+    assert_includes prompt, "VEREDITO"
+  end
 end

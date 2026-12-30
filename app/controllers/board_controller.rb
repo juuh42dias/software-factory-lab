@@ -1,6 +1,6 @@
 class BoardController < ApplicationController
-  # Trabalho: a esteira da fábrica em cinco estações (inspirada no board de
-  # Lauren Tan) — Planejado → Construindo → Provando → Precisa de você → Entregue.
+  # Trabalho: o fluxo kanban da fábrica em seis estações — A fazer → Fazendo →
+  # Testando (Q.A.) → Revisão → Deploy → Concluído.
   def index
     @projects = Project.ordered.to_a
     @selected_project = @projects.find { |project| project.slug == params[:project].presence }
@@ -14,7 +14,7 @@ class BoardController < ApplicationController
     @counts = @stations.index_by { |station| station[:key] }.transform_values { |station| station[:total] }
     @total = tasks.size
     @proofs = tasks.index_with { |task| Factory::Proof.for(task) }
-    @latest_runs = tasks.index_with { |task| task.runs.max_by { |run| [ run.created_at.to_f, run.id ] } }
+    @latest_runs = tasks.index_with { |task| task.runs.select(&:work?).max_by { |run| [ run.created_at.to_f, run.id ] } }
     @github_projects = @projects.select { |project| project.github_repo.present? }
     @task = Task.new(project_id: @selected_project&.id, priority: "normal")
 
@@ -27,7 +27,7 @@ class BoardController < ApplicationController
     @batch_progress = batch_progress(@active_batch) if @active_batch
   end
 
-  # "Executar todos": distribui as tarefas em Planejado do escopo atual (projeto
+  # "Executar todos": distribui as tarefas em A fazer do escopo atual (projeto
   # filtrado ou todos os projetos) em rodízio entre os agentes da equipe e cria um
   # lote. O BatchPump inicia até o teto de execuções ativas e libera as próximas
   # conforme as atuais terminam — o lote anda sozinho até o fim.
@@ -52,8 +52,11 @@ class BoardController < ApplicationController
     Factory::Stations::PLANNED_STATUSES.include?(task.status)
   end
 
+  # O Fiscal de Obras (Q.A.) não constrói: ele testa e revisa na estação Testando.
   def batch_executors(project)
-    project.agents.ordered.select { |agent| agent.leader? || agent.role == "opencode" }
+    project.agents.ordered.select do |agent|
+      (agent.leader? || agent.role == "opencode") && agent.opencode_agent.to_s != Runs::Qa::QA_AGENT_ID
+    end
   end
 
   def batch_eligible?(task)
@@ -79,7 +82,7 @@ class BoardController < ApplicationController
     else
       ""
     end
-    "Executar todos os agentes? Serão despachadas #{count} #{count == 1 ? 'tarefa em Planejado' : 'tarefas em Planejado'} de #{scope_label}, distribuídas em rodízio entre os agentes da equipe. São execuções reais com IA e consomem tokens. #{pace}#{skipped}"
+    "Executar todos os agentes? Serão despachadas #{count} #{count == 1 ? 'tarefa em A fazer' : 'tarefas em A fazer'} de #{scope_label}, distribuídas em rodízio entre os agentes da equipe. São execuções reais com IA e consomem tokens. #{pace}#{skipped}"
   end
 
   def active_batch_for(project)
@@ -104,9 +107,9 @@ class BoardController < ApplicationController
     scope_label = project ? project.name : "todos os projetos"
 
     if batch.nil?
-      return [ :alert, "Nenhuma execução iniciada: os projetos das tarefas em Planejado estão sem equipe de agentes." ] if result.skipped_without_crew.positive?
+      return [ :alert, "Nenhuma execução iniciada: os projetos das tarefas em A fazer estão sem equipe de agentes." ] if result.skipped_without_crew.positive?
 
-      return [ :alert, "Nenhuma tarefa em Planejado para executar." ]
+      return [ :alert, "Nenhuma tarefa em A fazer para executar." ]
     end
 
     items = batch.items

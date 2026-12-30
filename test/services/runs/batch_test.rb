@@ -7,6 +7,7 @@ class Runs::BatchTest < ActiveSupport::TestCase
     @arquiteto = create_opencode_agent(@project, name: "Arquiteto", opencode_agent: "arquiteto", slug: "arquiteto", position: 10)
     @pintor = create_opencode_agent(@project, name: "Pintor", opencode_agent: "pintor", slug: "pintor", position: 11)
     @servente = create_opencode_agent(@project, name: "Servente de Pedreiro", opencode_agent: "servente-de-pedreiro", slug: "servente_de_pedreiro", role: "worker", position: 5)
+    @fiscal = create_opencode_agent(@project, name: "Fiscal de Obras", opencode_agent: "fiscal", slug: "fiscal_de_obras", position: 14)
     Setting.set("max_active_runs", 3)
   end
 
@@ -14,7 +15,7 @@ class Runs::BatchTest < ActiveSupport::TestCase
     Setting.reset!("max_active_runs")
   end
 
-  test "distribui as tarefas em Planejado em rodízio entre líder e agentes OpenCode, sem o subagente" do
+  test "distribui as tarefas em A fazer em rodízio entre líder e agentes OpenCode, sem subagente nem Fiscal (Q.A.)" do
     tasks = 5.times.map { |i| create_task(@project, title: "Fila #{i}") }
 
     with_env("OPENCODE_API_KEY_SELF_AGENT" => "oc_sk_teste") do
@@ -25,11 +26,12 @@ class Runs::BatchTest < ActiveSupport::TestCase
       assert_equal 5, batch.total_count
       assert_equal [ @leader.id, @arquiteto.id, @pintor.id, @leader.id, @arquiteto.id ], batch.items.map(&:agent_id)
       assert_not_includes batch.items.map(&:agent_id), @servente.id
+      assert_not_includes batch.items.map(&:agent_id), @fiscal.id
       assert_equal 0, result.skipped_without_crew
     end
   end
 
-  test "ignora tarefas fora do Planejado ou com execução ativa e conta projetos sem equipe" do
+  test "ignora tarefas fora de A fazer ou com execução ativa e conta projetos sem equipe" do
     prontas = 2.times.map { |i| create_task(@project, title: "Pronta #{i}") }
     rodando = create_task(@project, title: "Rodando")
     create_run(rodando, @leader, status: "running")
@@ -72,7 +74,7 @@ class Runs::BatchTest < ActiveSupport::TestCase
     end
   end
 
-  test "não duplica tarefas que já estão aguardando em outro lote e pula item que saiu do Planejado" do
+  test "não duplica tarefas que já estão aguardando em outro lote e pula item que saiu de A fazer" do
     Setting.set("max_active_runs", 1)
     tasks = 3.times.map { |i| create_task(@project, title: "Fila #{i}") }
 
@@ -92,7 +94,7 @@ class Runs::BatchTest < ActiveSupport::TestCase
 
       items = first.batch.items.reload.index_by(&:task_id)
       assert_equal "skipped", items[waiting_item.task_id].status
-      assert_includes items[waiting_item.task_id].note, "saiu do Planejado"
+      assert_includes items[waiting_item.task_id].note, "saiu de A fazer"
       assert_equal "dispatched", items[tasks.last.id].status
     end
   end

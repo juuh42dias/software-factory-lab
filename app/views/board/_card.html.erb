@@ -1,8 +1,9 @@
-<%# locals: task, station, proof, latest_run %>
+<%# locals: task, station, proof, latest_run, filter %>
 <% key = station[:key] %>
-<% draggable = key == "needs_you" %>
+<% draggable = key == "review" && proof.ready? %>
 <% project = task.project %>
-<article class="board-card tone-<%= key == 'needs_you' ? 'review' : tone_for_task_status(task.status) %>"
+<% qa_run = task.latest_qa_run if key == "testing" %>
+<article class="board-card tone-<%= tone_for_task_status(task.status) %>"
          data-board-target="card" data-task-id="<%= task.id %>" data-task-title="<%= task.title %>" data-station="<%= key %>"
          draggable="<%= draggable %>" data-action="dragstart->board#dragStart dragend->board#dragEnd">
   <div class="board-card-head">
@@ -11,7 +12,7 @@
       <%= project.name %>
     </span>
     <% if draggable %>
-      <span class="board-grip" title="Arraste para Entregue ou Planejado" aria-hidden="true"><%= icon("grip", size: 14) %></span>
+      <span class="board-grip" title="Arraste para Deploy ou A fazer" aria-hidden="true"><%= icon("grip", size: 14) %></span>
     <% end %>
   </div>
 
@@ -27,7 +28,7 @@
         <span class="mini-flag tone-failed">Rejeitada</span>
         <span class="board-line-text"><%= task.review_notes.presence&.truncate(64) || "devolvida para a fila" %></span>
       <% else %>
-        <span class="board-line-text">pronta para despachar · <%= time_ago_pt(task.updated_at) %></span>
+        <span class="board-line-text">backlog · pronta para despachar · <%= time_ago_pt(task.updated_at) %></span>
       <% end %>
     <% when "building" %>
       <% if latest_run %>
@@ -35,32 +36,71 @@
       <% else %>
         <span class="board-line-text">sem execução ativa</span>
       <% end %>
-    <% when "proving" %>
-      <span class="mini-flag tone-<%= proof.blocking_item&.status == :failed ? 'failed' : (proof.blocking_item&.status == :missing ? 'idle' : 'warning') %>">
-        <%= proof.blocking_item&.status == :failed ? "Prova falhou" : (proof.blocking_item&.status == :missing ? "Sem prova" : "Em prova") %>
-      </span>
+    <% when "testing" %>
+      <% if qa_run && %w[queued running].include?(qa_run.status) %>
+        <span class="mini-flag tone-info"><%= icon("asterisk", size: 11) %> Q.A. testando</span>
+        <span class="board-line-text"><%= qa_run.agent&.name || "Fiscal de Obras" %> revisando com ceticismo · <%= time_ago_pt(qa_run.started_at || qa_run.created_at) %></span>
+      <% elsif qa_run && qa_run.status == "completed" && qa_run.verdict == "approve" %>
+        <span class="mini-flag tone-<%= proof.ready? ? 'done' : 'warning' %>"><%= proof.ready? ? "Q.A. aprovou" : "Q.A. aprovou · falta prova" %></span>
+        <span class="board-line-text"><%= proof.summary %></span>
+      <% elsif task.active_runs.exists? %>
+        <span class="mini-flag tone-info">Execução ativa</span>
+        <span class="board-line-text">aguardando a execução terminar para o Q.A.</span>
+      <% else %>
+        <span class="mini-flag tone-<%= proof.ready? ? 'done' : (proof.blocking_item&.status == :failed ? 'failed' : 'warning') %>">
+          <%= proof.ready? ? "Prova pronta" : (proof.blocking_item&.status == :failed ? "Prova falhou" : "Falta prova") %>
+        </span>
+        <span class="board-line-text"><%= proof.summary %></span>
+      <% end %>
+    <% when "review" %>
+      <span class="mini-flag tone-<%= proof.ready? ? 'review' : 'warning' %>"><%= proof.ready? ? "Pronta para revisar" : "Falta prova" %></span>
       <span class="board-line-text"><%= proof.summary %></span>
-    <% when "needs_you" %>
-      <span class="mini-flag tone-done">Prova pronta</span>
-      <span class="board-line-text"><%= proof.summary %></span>
-    <% when "delivered" %>
-      <span class="board-line-text">aprovada<%= task.reviewer.present? ? " por #{task.reviewer}" : "" %> · <%= time_ago_pt(task.reviewed_at || task.updated_at) %></span>
+    <% when "deploy" %>
+      <% if task.deploy_status == "deploying" %>
+        <span class="mini-flag tone-info">Em deploy</span>
+        <span class="board-line-text">executando o comando do projeto…</span>
+      <% elsif task.deploy_status == "failed" %>
+        <span class="mini-flag tone-failed">Deploy falhou</span>
+        <span class="board-line-text">veja a saída e tente de novo</span>
+      <% else %>
+        <span class="mini-flag tone-done">Aprovada</span>
+        <span class="board-line-text">por <%= task.reviewer.presence || "revisor" %> · pronta para produção</span>
+      <% end %>
+    <% when "done" %>
+      <span class="mini-flag tone-done">Implantada</span>
+      <span class="board-line-text"><%= task.deployed_at ? "em produção · #{time_ago_pt(task.deployed_at)}" : "em produção" %></span>
     <% end %>
   </p>
 
   <footer class="board-card-foot">
     <span class="board-card-agent" title="<%= task.agent&.name || 'sem responsável' %>"><%= task.agent&.name || "sem dono" %></span>
     <% case key %>
-    <% when "needs_you" %>
+    <% when "review" %>
       <%= link_to "Revisar", task_path(task, anchor: "revisao"), class: "board-card-cta", draggable: "false" %>
-    <% when "proving" %>
-      <%= link_to "Ver prova", task_path(task, anchor: "checks"), class: "board-card-action", draggable: "false" %>
+    <% when "testing" %>
+      <% if qa_run %>
+        <%= link_to "Ver Q.A.", run_path(qa_run), class: "board-card-action", draggable: "false" %>
+      <% else %>
+        <%= link_to "Ver prova", task_path(task, anchor: "checks"), class: "board-card-action", draggable: "false" %>
+      <% end %>
     <% when "building" %>
       <% if latest_run %>
         <%= link_to "Acompanhar", run_path(latest_run), class: "board-card-action", draggable: "false" %>
       <% end %>
     <% when "planned" %>
       <%= link_to "Despachar", task_path(task, anchor: "executar"), class: "board-card-action", draggable: "false" %>
+    <% when "deploy" %>
+      <% if task.deploy_status == "deploying" %>
+        <%= link_to "Acompanhar", task_path(task, anchor: "revisao"), class: "board-card-action", draggable: "false" %>
+      <% else %>
+        <%= button_to deploy_task_path(task), method: :post, params: { origem: "quadro", filtro: filter },
+                      class: "board-card-cta board-card-deploy", draggable: "false",
+                      form: { class: "board-card-deploy-form", data: { turbo_confirm: deploy_confirm_for(project) } } do %>
+          <%= icon("upload", size: 12) %> <%= task.deploy_status == "failed" ? "Tentar de novo" : "Fazer deploy" %>
+        <% end %>
+      <% end %>
+    <% when "done" %>
+      <%= link_to "Ver entrega", task_path(task, anchor: "revisao"), class: "board-card-action", draggable: "false" %>
     <% end %>
   </footer>
 </article>

@@ -1,5 +1,5 @@
 module Runs
-  # "Executar todos": distribui as tarefas em Planejado de um projeto (ou de
+  # "Executar todos": distribui as tarefas em A fazer de um projeto (ou de
   # todos os projetos) entre os agentes da equipe, em rodízio, e cria um lote.
   # O BatchPump inicia as primeiras até o teto de execuções ativas e libera as
   # próximas conforme as atuais terminam — o lote anda sozinho até o fim.
@@ -40,7 +40,7 @@ module Runs
 
     private
 
-    # Só tarefas em Planejado, sem execução ativa e que ainda não estão na fila
+    # Só tarefas em A fazer, sem execução ativa e que ainda não estão na fila
     # de outro lote (evita desdobrar o mesmo backlog em dois cliques seguidos).
     def eligible_tasks
       queued_in_batch = RunBatchItem.waiting.where(task_id: @tasks.map(&:id)).pluck(:task_id).to_set
@@ -52,9 +52,12 @@ module Runs
     end
 
     # Mesmo critério do formulário Executar: líderes e agentes OpenCode.
-    # Subagentes do roster (Servente de Pedreiro) não abrem Runs próprias.
+    # Subagentes do roster (Servente de Pedreiro) não abrem Runs próprias e o
+    # Fiscal de Obras (Q.A.) não constrói — ele atua na estação Testando.
     def dispatchable_agents(project)
-      project.agents.ordered.select { |agent| agent.leader? || agent.role == "opencode" }
+      project.agents.ordered.reject { |agent| agent.opencode_agent.to_s == Runs::Qa::QA_AGENT_ID }.select do |agent|
+        agent.leader? || agent.role == "opencode"
+      end
     end
 
     def create_batch!(pairs)

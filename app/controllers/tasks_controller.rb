@@ -1,5 +1,5 @@
 class TasksController < ApplicationController
-  before_action :set_task, only: %i[show panel edit update destroy review sync_pr run_checks move publish_issue]
+  before_action :set_task, only: %i[show panel edit update destroy review sync_pr run_checks move publish_issue deploy advance]
 
   def index
     @status_filter = params[:status].presence
@@ -33,7 +33,7 @@ class TasksController < ApplicationController
     if @task.save
       @task.events.create!(source: "factory", event_type: "task_created", summary: "Tarefa criada: #{@task.title}", occurred_at: Time.current)
       if params[:origem] == "quadro"
-        redirect_to board_path(project: params[:filtro].presence), notice: "Tarefa adicionada em Planejado."
+        redirect_to board_path(project: params[:filtro].presence), notice: "Tarefa adicionada em A fazer."
       else
         redirect_to task_path(@task), notice: "Tarefa criada. Dispare uma execução para colocá-la na fábrica."
       end
@@ -64,10 +64,17 @@ class TasksController < ApplicationController
   end
 
   def review
+    decision = params[:decision].to_s
     Factory::TaskReview.call(
-      task: @task, decision: params[:decision], reviewer: params[:reviewer].presence || default_reviewer, notes: params[:notes]
+      task: @task, decision: decision, reviewer: params[:reviewer].presence || default_reviewer, notes: params[:notes]
     )
-    redirect_to task_path(@task), notice: "Decisão registrada: #{@task.status_label}."
+    message = "Decisão registrada: #{@task.status_label}."
+    ok = true
+    if decision == "approve"
+      ok, pr_message = Github::PullRequestMerge.merge_after_approval(@task.reload)
+      message = [ message, pr_message.presence ].compact.join(" ")
+    end
+    redirect_to task_path(@task), (ok ? :notice : :alert) => message
   rescue Factory::TaskReview::Error => e
     redirect_to task_path(@task), alert: e.message
   end
@@ -105,10 +112,37 @@ class TasksController < ApplicationController
   # Movimentação manual pelo Quadro (decisões humanas de revisão ou volta para a fila).
   def move
     Factory::TaskMove.call(task: @task, to: params[:to], reviewer: params[:reviewer], notes: params[:notes])
-    redirect_to board_path(project: params[:filtro].presence),
-                notice: "#{@task.title.truncate(48)} está agora em #{@task.reload.status_label}."
+    message = "#{@task.title.truncate(48)} está agora em #{@task.reload.status_label}."
+    ok = true
+    if @task.status == "approved"
+      ok, pr_message = Github::PullRequestMerge.merge_after_approval(@task)
+      message = [ message, pr_message.presence ].compact.join(" ")
+    end
+    redirect_to board_path(project: params[:filtro].presence), (ok ? :notice : :alert) => message
   rescue Factory::TaskMove::Error, Factory::TaskReview::Error => e
     redirect_to board_path(project: params[:filtro].presence), alert: e.message
+  end
+
+  # Inicia o deploy de uma tarefa aprovada (coluna Deploy): roda o comando do
+  # projeto se configurado, senão registra o deploy manual e move para Concluído.
+  def deploy
+    outcome = Deploys.start!(@task)
+    message = if outcome == :started
+      "Deploy iniciado para “#{@task.title.truncate(48)}”."
+    else
+      "“#{@task.title.truncate(48)}” marcada como implantada em produção."
+    end
+    redirect_to deploy_target, notice: message
+  rescue Deploys::Error => e
+    redirect_to deploy_target, alert: e.message
+  end
+
+  # Ação humana na fase de testes: envia para Revisão sem esperar pelo Q.A.
+  def advance
+    Runs::Qa.force_review!(@task, reviewer: default_reviewer)
+    redirect_to task_path(@task, anchor: "revisao"), notice: "Tarefa enviada para revisão."
+  rescue Runs::Qa::Error => e
+    redirect_to task_path(@task, anchor: "revisao"), alert: e.message
   end
 
   # Publica a tarefa local como issue no GitHub do projeto (gh issue create).
@@ -143,17 +177,24 @@ class TasksController < ApplicationController
     params[:origem] == "quadro" ? board_path(project: params[:filtro].presence) : tasks_path
   end
 
+  def deploy_target
+    params[:origem] == "quadro" ? board_path(project: params[:filtro].presence) : task_path(@task)
+  end
+
   def load_panel_data
     @project = @task.project
-    @runs = @task.runs.includes(:agent).recent.to_a
+    @runs = @task.runs.work.includes(:agent).recent.to_a
     @latest_run = @runs.first
     @run_agents = @latest_run ? @latest_run.run_agents.includes(:agent).order(:id).to_a : []
     @events = @task.events.includes(:run_agent, :run).chronological.to_a
     @checks = @task.checks.to_a
   end
 
+  # Agentes que constroem: líder e OpenCode, sem o Fiscal de Obras (Q.A.).
   def runnable_agents(project)
-    project.agents.ordered.select { |agent| agent.leader? || agent.role == "opencode" }
+    project.agents.ordered.select do |agent|
+      (agent.leader? || agent.role == "opencode") && agent.opencode_agent.to_s != Runs::Qa::QA_AGENT_ID
+    end
   end
 
   def load_form_options

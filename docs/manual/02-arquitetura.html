@@ -103,7 +103,7 @@
                   <text class="svg-mono" x="506" y="658" text-anchor="end">fonte de verdade da UI</text>
                   <text class="svg-mono-dim" x="42" y="683">projects · agents · tasks · runs</text>
                   <text class="svg-mono-dim" x="42" y="699">run_agents · events · checks · settings</text>
-                  <text class="svg-small" x="42" y="723">8 tabelas · transações com lock · índices únicos parciais no espelho</text>
+                  <text class="svg-small" x="42" y="723">8 tabelas centrais + lotes · transações com lock · índices únicos parciais no espelho</text>
                   <line class="dg-line" x1="120" y1="580" x2="120" y2="624" marker-end="url(#m-arch)"/>
                   <text class="svg-small" x="132" y="606">ActiveRecord</text>
 
@@ -112,10 +112,10 @@
                   <text class="svg-box-title" x="610" y="141" font-size="22">opencode serve</text>
                   <text class="svg-mono" x="1046" y="139" text-anchor="end">processo filho · XDG isolado</text>
                   <text class="svg-small" x="610" y="162">Servidor OpenCode da fábrica em loopback: porta livre e senha aleatória.</text>
-                  <text class="svg-small" x="610" y="179">XDG em storage/opencode · AgentCatalog copia config/opencode/agents/*.md</text>
-                  <text class="svg-small" x="610" y="196">e linka a skill impeccable por symlink em config/opencode/skills.</text>
+                  <text class="svg-small" x="610" y="179">XDG em storage/opencode · AgentCatalog copia config/agents/ (AGENTS.md + agent/*.md)</text>
+                  <text class="svg-small" x="610" y="196">e linka a skill impeccable por symlink em config/opencode/skills. Q.A. e revisor usam o mesmo servidor.</text>
                   <rect class="dg-box-chip-bg" x="610" y="210" width="136" height="20" rx="10"/>
-                  <text class="svg-box-chip" x="678" y="223" text-anchor="middle">agents versionados</text>
+                  <text class="svg-box-chip" x="678" y="223" text-anchor="middle">AGENTS.md + agentes</text>
                   <rect class="dg-box-chip-bg" x="754" y="210" width="118" height="20" rx="10"/>
                   <text class="svg-box-chip" x="813" y="223" text-anchor="middle">skill impeccable</text>
                   <rect class="dg-box-chip-bg" x="880" y="210" width="158" height="20" rx="10"/>
@@ -276,7 +276,7 @@
           <!-- Equipe de obra -->
           <h3 id="equipe-de-obra">A equipe de obra: crachás e limites</h3>
           <div class="prose">
-            <p>Os títulos são cargos de construção civil, e cada um tem um papel explícito no prompt e no fluxo. Os três primários do OpenCode têm escopos diferentes de propósito; o Pedreiro é o único que pode acionar o subagente de apoio.</p>
+            <p>Os títulos são cargos de construção civil, e cada um tem um papel explícito no prompt e no fluxo — reforçado por um <code>AGENTS.md</code> específico em <code>config/agents/&lt;id&gt;/AGENTS.md</code>. Os agentes primários do OpenCode têm escopos diferentes de propósito; o Pedreiro é o único que pode acionar o subagente de apoio, e o Fiscal de Obras (Q.A.) não constrói: testa e revisa.</p>
           </div>
           <div class="table-wrap" role="region" aria-label="Tabela da equipe de obra" tabindex="0">
             <table class="data roster min">
@@ -287,8 +287,8 @@
                 <tr>
                   <td><span class="role-name">Mestre de Obras <span style="color:var(--text-3);font-weight:400">/ Encarregado</span></span><span class="role-sub">coordenação</span></td>
                   <td><span class="chip is-blue">supervised</span><br><code>leader</code></td>
-                  <td>Coordena o plano, delega partes independentes a subagentes e consolida a entrega.</td>
-                  <td>Não edita arquivos: seu resultado é um plano, análise ou especificação estruturada.</td>
+                  <td>Coordena o plano, delega partes independentes a subagentes e consolida a entrega. Como revisor automático (se o auto-approve estiver ligado em Ajustes), avalia a prova pronta com critérios de engenharia e só aprova com <code>VEREDITO: APROVAR</code>.</td>
+                  <td>Não edita arquivos: seu resultado é um plano, análise, especificação ou parecer de revisão.</td>
                 </tr>
                 <tr>
                   <td><span class="role-name">Arquiteto</span><span class="role-sub">engenharia ponta a ponta</span></td>
@@ -320,15 +320,21 @@
                   <td>Localiza arquivos e símbolos, resume módulos, roda testes pontuais e executa tarefas mecânicas dentro do escopo recebido.</td>
                   <td>Não decide arquitetura nem altera contratos; devolve evidências curtas ao Pedreiro.</td>
                 </tr>
+                <tr>
+                  <td><span class="role-name">Fiscal de Obras</span><span class="role-sub">Q.A. cético · Testando</span></td>
+                  <td><span class="chip" style="color:#9be7f3;border-color:rgba(111,214,232,.4);background:rgba(111,214,232,.1)">opencode</span><br><code>fiscal</code></td>
+                  <td>Lê pedido, critérios, resultado, diff e checks com ceticismo; pode criar ou ajustar apenas arquivos de teste; responde <code>VEREDITO</code> e <code>PARECER</code>.</td>
+                  <td>Não altera código de produção; se encontrar defeito, descreve no parecer e devolve para A fazer. Acionado automaticamente em Testando, não aparece como construtor no formulário Executar.</td>
+                </tr>
               </tbody>
             </table>
           </div>
-          <p class="table-note">Os prompts versionados vivem em <code>config/opencode/agents/*.md</code>. O <code>OpenCode::AgentCatalog</code> os copia para o XDG isolado do servidor a cada subida e linka a skill <code>impeccable</code> por symlink somente leitura — sem herdar o restante da configuração pessoal do OpenCode.</p>
+          <p class="table-note">As regras versionadas vivem em <code>config/agents/AGENTS.md</code> (global) e <code>config/agents/&lt;id&gt;/AGENTS.md</code> (por agente). <code>Factory::AgentRules</code> injeta as duas camadas nos prompts de trabalho, Q.A. e revisão; o <code>OpenCode::AgentCatalog</code> instala o global como <code>config/opencode/AGENTS.md</code> e cada agente como <code>config/opencode/agent/&lt;id&gt;.md</code> (diretório singular lido pelo OpenCode v2), além de linkar a skill <code>impeccable</code> por symlink somente leitura — sem herdar o restante da configuração pessoal do OpenCode.</p>
 
           <!-- Anatomia do prompt -->
           <h3 id="prompt">O que entra em todo prompt</h3>
           <div class="prose">
-            <p>O <code>Factory::TaskPrompt</code> monta o objetivo a partir de camadas previsíveis. O que muda entre uma execução e outra é o pedido, o feedback e as instruções extras; o que <em>nunca</em> falta são os três acordos do projeto. O bloco abaixo usa trechos reais do prompt da Run #8 (tarefa #7 do mini-café), encurtados para caber.</p>
+            <p>O <code>Factory::TaskPrompt</code> monta o objetivo a partir de camadas previsíveis. O que muda entre uma execução e outra é o pedido, o feedback e as instruções extras; o que <em>nunca</em> falta são os três acordos do projeto e as regras <code>AGENTS.md</code>. O bloco abaixo usa trechos reais do prompt da Run #8 (tarefa #7 do mini-café), encurtados para caber, com as camadas novas logo depois.</p>
           </div>
           <div class="prompt-map" role="group" aria-label="Camadas do prompt enviado ao agente">
             <div class="prompt-row">
@@ -346,7 +352,7 @@ Queremos facilitar o pedido: um botão "Pedir no WhatsApp" que abre a conversa c
             <div class="prompt-row">
               <div class="prompt-side"><span class="prompt-tag">Feedback</span><span class="prompt-who">review · se devolvida</span></div>
               <pre class="prompt-snippet"><span class="c"># entra só quando o status é changes_requested ou rejected</span>
-Feedback da última revisão humana (incorpore ou explique por que não se aplica):
+Feedback da última revisão (humana ou Q.A.) (incorpore ou explique por que não se aplica):
 …</pre>
             </div>
             <div class="prompt-row is-key">
@@ -358,6 +364,14 @@ Menos passos vencem mais configurações. Preserve o sistema visual existente…
 Os critérios de aceite da tarefa são o contrato: nada está pronto sem evidência…
 <span class="k">Pesquisa empírica:</span>
 Teste ideias contra dados reais (testes, medições, screenshots) em vez de debater…</pre>
+            </div>
+            <div class="prompt-row is-key">
+              <div class="prompt-side"><span class="prompt-tag">AGENTS.md</span><span class="prompt-who">agent · sempre</span></div>
+              <pre class="prompt-snippet"><span class="k">AGENTS.md global (regras para todos os agentes):</span>
+Evidência antes de opinião; escopo mínimo; segurança; Acordos da obra; qualidade; revisão rigorosa…
+<span class="k">AGENTS.md do agente — Pintor (pintor):</span>
+Você é o Pintor: frontend e design; use sempre a skill impeccable…
+<span class="c"># o frontmatter YAML do arquivo não entra no prompt</span></pre>
             </div>
             <div class="prompt-row">
               <div class="prompt-side"><span class="prompt-tag">Contexto</span><span class="prompt-who">task · sempre</span></div>
@@ -376,7 +390,7 @@ Teste ideias contra dados reais (testes, medições, screenshots) em vez de deba
 …</pre>
             </div>
           </div>
-          <p class="table-note">Cada acordo é truncado em 1.500 caracteres no prompt. A ordem das camadas é fixa; o motor só troca o bloco “Papel”: o líder supervisionado é avisado de que seus subagentes não têm shell nem arquivos; o agente OpenCode recebe o papel do crachá escolhido.</p>
+          <p class="table-note">Cada acordo é truncado em 1.500 caracteres no prompt; o bloco <code>AGENTS.md</code> é limitado a 6.000 caracteres por arquivo. A ordem das camadas é fixa; o motor só troca o bloco “Papel”. Além do <code>TaskPrompt</code>, a fase de testes usa <code>Factory::QaPrompt</code> (critérios de Q.A. de Ajustes, checks, diff e formato de veredito) e a revisão automática usa <code>Factory::ReviewPrompt</code> (critérios de revisão de Ajustes, prova, diff e o mesmo formato). O líder supervisionado é avisado de que seus subagentes não têm shell nem arquivos; o agente OpenCode recebe o papel do crachá escolhido.</p>
         </section>
 
         <!-- ===================== 05 · DADOS ===================== -->
@@ -384,7 +398,7 @@ Teste ideias contra dados reais (testes, medições, screenshots) em vez de deba
           <header class="chapter-head">
             <span class="chapter-num" aria-hidden="true">05</span>
             <h2 class="chapter-title" id="dados-titulo">Modelo de dados e as duas verdades</h2>
-            <p class="chapter-dek">Oito tabelas no PostgreSQL para a interface; um SQLite por execução para o runtime. O espelho entre os dois é idempotente por construção.</p>
+            <p class="chapter-dek">Oito tabelas centrais (mais os lotes de execução) no PostgreSQL para a interface; um SQLite por execução para o runtime. O espelho entre os dois é idempotente por construção.</p>
           </header>
 
           <div class="prose">
@@ -612,6 +626,10 @@ Teste ideias contra dados reais (testes, medições, screenshots) em vez de deba
             <li><span><code>tasks.github_issue_number</code></span><span>Único por projeto: importar issues duas vezes atualiza a mesma tarefa, nunca duplica. O status local não muda quando a issue fecha no GitHub — quem decide o aceite é uma pessoa.</span></li>
             <li><span><code>tasks.pr_url</code></span><span>Precisa ser uma URL de pull request do GitHub (<code>https://github.com/dono/repo/pull/123</code>), validada no modelo.</span></li>
             <li><span><code>tasks.agent_id</code></span><span>Se preenchido, o agente precisa pertencer ao mesmo projeto da tarefa. Título limitado a 140 caracteres.</span></li>
+            <li><span><code>tasks.deploy_status</code> · <code>deploy_output</code> · <code>deployed_at</code></span><span>Estado do deploy (<code>deploying</code>, <code>deployed</code>, <code>failed</code>), saída do comando e data de implantação. O status da tarefa só vira <code>deployed</code> no sucesso.</span></li>
+            <li><span><code>runs.kind</code> · <code>reviewed_run_id</code> · <code>verdict</code> · <code>verdict_notes</code></span><span>Uma Run pode ser de trabalho (<code>work</code>), de Q.A. (<code>qa</code>) ou de revisão automática (<code>review</code>). O veredito e o parecer ficam na própria Run; a prova ignora Runs que não sejam de trabalho.</span></li>
+            <li><span><code>projects.deploy_command</code></span><span>Comando opcional executado no workspace quando uma pessoa clica em Fazer deploy, com timeout de Ajustes e ambiente mínimo.</span></li>
+            <li><span><code>run_batches</code> · <code>run_batch_items</code></span><span>Lotes de <strong>Executar todos</strong>: distribuem tarefas de A fazer em rodízio e controlam vagas; não aparecem no ER simplificado acima.</span></li>
             <li><span><code>projects.slug</code> · <code>workspace_path</code></span><span>Slug único e em kebab-case; workspace, se informado, precisa ser um caminho absoluto. Os três acordos aceitam até 4.000 caracteres cada.</span></li>
             <li><span><code>run_agents.store_agent_id</code> · <code>events.store_event_id</code></span><span>Únicos dentro da Run (índice parcial, só quando não nulo): é o que permite ao polling repetir sem medo de duplicar o espelho.</span></li>
           </ul>

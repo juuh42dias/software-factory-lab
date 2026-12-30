@@ -129,7 +129,11 @@
     <% else %>
       <section class="panel m-first">
         <div class="empty-inline">
-          <% if @agent.opencode? %>
+          <% if @agent.opencode_agent.to_s == Runs::Qa::QA_AGENT_ID %>
+            <p>
+              O <strong>Fiscal de Obras (Q.A.)</strong> é acionado automaticamente na estação <strong>Testando</strong>: ele lê o diff e os checks com ceticismo, pode criar ou ajustar testes e dá o veredito antes da Revisão. Para disparar, conclua uma execução de trabalho de uma tarefa.
+            </p>
+          <% elsif @agent.opencode? %>
             <p>
               Este subagente de apoio é acionado pelos <strong>Pedreiros</strong> durante as sessões OpenCode
               (e também pode ser espelhado pelo líder em execuções supervisionadas). Para disparar, escolha um Pedreiro ou outro agente primário na tarefa.

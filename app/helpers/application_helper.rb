@@ -1,6 +1,6 @@
 module ApplicationHelper
   NAV_ITEMS = [
-    { key: :board, label: "Trabalho", path: :root_path, icon: "board", desc: "A esteira: do planejado ao entregue" },
+    { key: :board, label: "Trabalho", path: :root_path, icon: "board", desc: "O fluxo: de A fazer a Concluído" },
     { key: :tasks, label: "Entregas", path: :tasks_path, icon: "branch", desc: "Lista de tarefas, checks e revisões" },
     { key: :factory, label: "Equipe", path: :factory_path, icon: "factory", desc: "Agentes da obra por projeto" },
     { key: :dashboard, label: "Painel", path: :dashboard_path, icon: "chart", desc: "Métricas e sinais da fábrica" },
@@ -18,8 +18,8 @@ module ApplicationHelper
   }.freeze
 
   TASK_TONES = {
-    "open" => "idle", "running" => "working", "in_review" => "review",
-    "changes_requested" => "warning", "approved" => "done", "rejected" => "failed"
+    "open" => "idle", "running" => "working", "testing" => "info", "in_review" => "review",
+    "changes_requested" => "warning", "approved" => "done", "deployed" => "done", "rejected" => "failed"
   }.freeze
 
   CHECK_TONES = {
@@ -34,7 +34,8 @@ module ApplicationHelper
 
   TONE_ICONS = {
     "working" => "asterisk", "waiting" => "clock", "done" => "check-circle", "failed" => "x-circle",
-    "interrupted" => "clock", "review" => "eye", "warning" => "alert-triangle", "idle" => "dot"
+    "interrupted" => "clock", "review" => "eye", "warning" => "alert-triangle", "idle" => "dot",
+    "info" => "flask"
   }.freeze
 
   def nav_items = NAV_ITEMS
@@ -145,38 +146,54 @@ module ApplicationHelper
     when "pintor" then "frontend/design + impeccable"
     when "pedreiro" then "full-stack sênior"
     when "servente-de-pedreiro" then "apoio dos Pedreiros"
+    when "fiscal" then "Q.A. cético · testes e revisão de código"
     else agent.description.presence || agent.engine_label
     end
   end
 
   # Frase-resumo da esteira (mesma lógica no Trabalho e no Painel).
   def station_answer(counts)
-    needs_you = counts["needs_you"].to_i
+    review = counts["review"].to_i
+    testing = counts["testing"].to_i
     building = counts["building"].to_i
-    proving = counts["proving"].to_i
     planned = counts["planned"].to_i
-    delivered = counts["delivered"].to_i
+    deploy = counts["deploy"].to_i
+    done = counts["done"].to_i
 
-    main = if needs_you.positive?
-      "#{needs_you} #{needs_you == 1 ? 'entrega pronta' : 'entregas prontas'} para o seu aceite"
+    main = if review.positive?
+      "#{review} #{review == 1 ? 'entrega em revisão' : 'entregas em revisão'}"
+    elsif deploy.positive?
+      "#{deploy} #{deploy == 1 ? 'entrega pronta' : 'entregas prontas'} para deploy"
+    elsif testing.positive?
+      "#{testing} #{testing == 1 ? 'tarefa em testes' : 'tarefas em testes'} (Q.A.)"
     elsif building.positive?
       "#{building} #{building == 1 ? 'tarefa em construção' : 'tarefas em construção'} agora"
-    elsif proving.positive?
-      "#{proving} #{proving == 1 ? 'entrega em prova' : 'entregas em prova'} — falta prova"
     elsif planned.positive?
       "#{planned} #{planned == 1 ? 'tarefa planejada' : 'tarefas planejadas'} para despachar"
-    elsif delivered.positive?
-      "#{delivered} #{delivered == 1 ? 'entrega concluída' : 'entregas concluídas'}"
+    elsif done.positive?
+      "#{done} #{done == 1 ? 'entrega implantada' : 'entregas implantadas'}"
     else
       "Nada na esteira agora"
     end
 
     rest = []
-    rest << "#{building} em construção" if building.positive? && needs_you.positive?
-    rest << "#{proving} em prova" if proving.positive? && (needs_you.positive? || building.positive?)
-    rest << "#{planned} #{planned == 1 ? 'planejada' : 'planejadas'}" if planned.positive? && (needs_you.positive? || building.positive? || proving.positive?)
-    rest << "#{delivered} #{delivered == 1 ? 'entregue' : 'entregues'}" if delivered.positive? && needs_you.zero? && building.zero? && proving.zero? && planned.zero?
+    rest << "#{deploy} para deploy" if deploy.positive? && review.positive?
+    rest << "#{testing} em testes" if testing.positive? && (review.positive? || deploy.positive?)
+    rest << "#{building} em construção" if building.positive? && (review.positive? || deploy.positive? || testing.positive?)
+    rest << "#{planned} #{planned == 1 ? 'planejada' : 'planejadas'}" if planned.positive? && (review.positive? || deploy.positive? || testing.positive? || building.positive?)
+    rest << "#{done} #{done == 1 ? 'implantada' : 'implantadas'}" if done.positive? && review.zero? && deploy.zero? && testing.zero? && building.zero? && planned.zero?
     { main: main, rest: rest }
+  end
+
+  # Confirmação antes de um deploy de produção (comando configurado no projeto
+  # ou registro manual quando não há comando).
+  def deploy_confirm_for(project)
+    command = project.deploy_command.to_s.strip
+    if command.present?
+      "Executar o deploy de produção agora? Comando: #{command}. Isso roda no workspace do projeto e pode publicar em produção."
+    else
+      "Marcar esta entrega como implantada em produção? O projeto não tem comando de deploy configurado."
+    end
   end
 
   def proof_icon_for(status)

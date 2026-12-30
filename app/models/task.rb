@@ -1,13 +1,15 @@
 class Task < ApplicationRecord
-  STATUSES = %w[open running in_review changes_requested approved rejected].freeze
+  STATUSES = %w[open running testing in_review changes_requested approved deployed rejected].freeze
   PRIORITIES = %w[low normal high].freeze
 
   STATUS_LABELS = {
-    "open" => "Aberta",
+    "open" => "A fazer",
     "running" => "Em execução",
+    "testing" => "Em testes",
     "in_review" => "Em revisão",
     "changes_requested" => "Mudanças solicitadas",
-    "approved" => "Aprovada",
+    "approved" => "Aprovada para deploy",
+    "deployed" => "Implantada",
     "rejected" => "Rejeitada"
   }.freeze
 
@@ -20,10 +22,12 @@ class Task < ApplicationRecord
   # Transições de status permitidas para a máquina de estados da tarefa.
   TRANSITIONS = {
     "open" => %w[running],
-    "running" => %w[in_review open],
+    "running" => %w[testing open],
+    "testing" => %w[in_review running changes_requested rejected],
     "in_review" => %w[changes_requested approved rejected],
     "changes_requested" => %w[running],
-    "approved" => [],
+    "approved" => %w[deployed],
+    "deployed" => [],
     "rejected" => %w[running]
   }.freeze
 
@@ -54,7 +58,11 @@ class Task < ApplicationRecord
     acceptance_criteria.to_s.lines.map(&:strip).reject(&:empty?).map { |line| line.sub(/\A[-*•]\s*/, "").sub(/\A\[\s*\]\s*/, "") }
   end
 
-  def latest_run = runs.order(created_at: :desc).first
+  def latest_run = runs.work.order(created_at: :desc, id: :desc).first
+  def latest_review_run = runs.review.order(created_at: :desc, id: :desc).first
+  def latest_qa_run = runs.qa.order(created_at: :desc, id: :desc).first
+  def testing? = status == "testing"
+  def deployed? = status == "deployed"
   def active_runs = runs.where(status: %w[queued running])
   def active_run? = active_runs.exists?
 

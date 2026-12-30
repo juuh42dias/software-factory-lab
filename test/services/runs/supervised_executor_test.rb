@@ -7,7 +7,7 @@ class Runs::SupervisedExecutorTest < ActiveSupport::TestCase
     @task = create_task(@project)
   end
 
-  test "executa o runtime supervisionado (mock), espelha agentes e eventos e conclui a tarefa para revisão" do
+  test "executa o runtime supervisionado (mock), espelha agentes e eventos e conclui a tarefa para testes" do
     with_temp_dir do |dir|
       run = create_run(
         @task, @leader,
@@ -18,7 +18,7 @@ class Runs::SupervisedExecutorTest < ActiveSupport::TestCase
       finished = Runs::SupervisedExecutor.new(run, poll_interval: 0.08).start!.reload
 
       assert_equal "completed", finished.status
-      assert_equal "in_review", @task.reload.status
+      assert_equal "testing", @task.reload.status
       assert_equal "done", @leader.reload.status
       assert_equal @leader.id, @task.agent_id
       assert_operator finished.duration_ms, :>, 0
@@ -86,7 +86,7 @@ class Runs::SupervisedExecutorTest < ActiveSupport::TestCase
 
       resumed = Runs::SupervisedExecutor.new(run, poll_interval: 0.08).resume!.reload
       assert_equal "completed", resumed.status
-      assert_equal "in_review", @task.reload.status
+      assert_equal "testing", @task.reload.status
       assert_includes resumed.events.pluck(:event_type), "run_resumed"
     end
   end

@@ -33,6 +33,8 @@ Rails.application.routes.draw do
       post :sync_pr
       post :run_checks
       post :move
+      post :deploy
+      post :advance
       post :publish_issue
     end
     resources :runs, only: :create

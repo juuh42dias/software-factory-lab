@@ -1,8 +1,8 @@
 # Seeds da Fábrica Lab.
 #
 # Sempre cria o projeto "Geral" com a equipe de obra: líder "Mestre de Obras",
-# os agentes OpenCode Arquiteto, Engenheiro, Pintor e Pedreiro, e o subagente
-# Servente de Pedreiro. Com SEED_DEMO=1 (ou `bin/rails db:seed -- --demo`)
+# os agentes OpenCode Arquiteto, Engenheiro, Pintor, Pedreiro e Fiscal de Obras
+# (Q.A.), e o subagente Servente de Pedreiro. Com SEED_DEMO=1 (ou `bin/rails db:seed -- --demo`)
 # também cria projetos e tarefas de exemplo e roda execuções de simulação
 # (mock) para popular a interface.
 #
@@ -47,6 +47,10 @@ CREW_MEMBERS = [
   {
     name: "Pedreiro", role: "opencode", opencode_agent: "pedreiro", position: 13,
     description: "Pedreiro: dev full-stack sênior; implementa de ponta a ponta e pode apoiar-se no Servente de Pedreiro."
+  },
+  {
+    name: "Fiscal de Obras", role: "opencode", opencode_agent: "fiscal", position: 14,
+    description: "Fiscal de Obras (Q.A.): testa e revisa o código com ceticismo na estação Testando; pode criar/ajustar testes, não altera código de produção."
   }
 ].freeze
 

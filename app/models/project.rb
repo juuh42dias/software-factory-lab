@@ -51,6 +51,7 @@ class Project < ApplicationRecord
   validates :icon, inclusion: { in: ICONS.keys }
   validates :color, format: { with: /\A#[0-9a-fA-F]{6}\z/ }
   validates :design_principles, :project_goals, :empirical_research, length: { maximum: 4000 }, allow_blank: true
+  validates :deploy_command, length: { maximum: 500 }, allow_blank: true
   validate :workspace_path_must_be_absolute_or_blank
   validate :repo_url_must_be_github
 

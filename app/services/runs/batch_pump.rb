@@ -42,7 +42,7 @@ module Runs
       def dispatch(item)
         task = item.task.reload
         unless Factory::Stations::PLANNED_STATUSES.include?(task.status)
-          skip!(item, "Tarefa saiu do Planejado (#{task.status_label}).")
+          skip!(item, "Tarefa saiu de A fazer (#{task.status_label}).")
           return :skipped
         end
 

@@ -3,11 +3,11 @@
           <header class="chapter-head">
             <span class="chapter-num" aria-hidden="true">08</span>
             <h2 class="chapter-title" id="prova-real-titulo">Prova real no mini-café</h2>
-            <p class="chapter-dek">A esteira não é maquete: o Pintor executou uma tarefa real, os checks da fábrica passaram e a entrega parou onde deveria — em Precisa de você.</p>
+            <p class="chapter-dek">A esteira não é maquete: o Pintor executou uma tarefa real, os checks da fábrica passaram e a entrega parou onde deveria — na revisão, esperando uma pessoa.</p>
           </header>
 
           <div class="prose">
-            <p class="lead">Para exercitar a fábrica de ponta a ponta existe o mini projeto público <a href="https://github.com/juuh42dias/mini-cafe-gelado" rel="noopener">mini-cafe-gelado</a> — um site estático com testes em <code>node --test</code>. As issues do repositório viraram backlog na Fábrica Lab. A issue #4, tarefa #7 no banco local, foi executada pelo <strong>Pintor</strong> já com os Acordos da obra no prompt e a esteira de cinco estações em vigor.</p>
+            <p class="lead">Para exercitar a fábrica de ponta a ponta existe o mini projeto público <a href="https://github.com/juuh42dias/mini-cafe-gelado" rel="noopener">mini-cafe-gelado</a> — um site estático com testes em <code>node --test</code>. As issues do repositório viraram backlog na Fábrica Lab. A issue #4, tarefa #7 no banco local, foi executada pelo <strong>Pintor</strong> já com os Acordos da obra no prompt. Na época, a esteira tinha cinco estações; hoje o fluxo tem seis (A fazer → Fazendo → Testando → Revisão → Deploy → Concluído) e a mesma prova pronta aparece em <strong>Revisão</strong>, pronta para decidir.</p>
           </div>
 
           <div class="case-grid">
@@ -26,7 +26,7 @@
                 <div class="receipt-row"><dt>Trocas</dt><dd><strong>30.743 tokens</strong> de entrada + saída (26.416 entrada · 4.327 saída · 2.401 de raciocínio à parte) · 180.224 tokens de cache lidos</dd></div>
                 <div class="receipt-row"><dt>Diff</dt><dd><strong>6 arquivos</strong> no workspace · <strong>+118 / −4</strong> linhas</dd></div>
                 <div class="receipt-row"><dt>Check</dt><dd><code>node --test</code> → <strong>11 passaram</strong> · 0 falharam · código de saída 0</dd></div>
-                <div class="receipt-row"><dt>Estado</dt><dd><span class="chip is-amber">Precisa de você</span> prova pronta · aguardando aceite humano</dd></div>
+                <div class="receipt-row"><dt>Estado</dt><dd><span class="chip is-amber">Revisão</span> prova pronta · aguardando aceite humano (na época, “Precisa de você”)</dd></div>
               </dl>
             </div>
 
@@ -34,10 +34,10 @@
               <p class="case-kicker"><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg> O que essa execução demonstra</p>
               <p>O Pintor recebeu o pedido com os três acordos do projeto, os critérios de aceite e a orientação de usar a skill <code>impeccable</code>. Editou <code>menu.js</code>, <code>index.html</code>, <code>app.js</code>, <code>styles.css</code> e os testes; o resultado cita arquivos e evidências, sem inventar comandos.</p>
               <p>A Run terminou em 44,4 s. O check <strong>“Testes do mini-café”</strong> rodou <code>node --test</code>, viu 11 testes passarem e guardou saída, código e revisão. A prova fechou: execução com resultado + 1/1 check ok.</p>
-              <p>E a tarefa <strong>não</strong> foi para Entregue. Ela está em Precisa de você, e o diff segue no workspace, não commitado, esperando uma pessoa. Esse é o desenho funcionando: a fábrica levou até a prova; a decisão continua humana.</p>
+              <p>E a tarefa <strong>não</strong> foi aprovada sozinha. Ela está em Revisão, e o diff segue no workspace, não commitado, esperando uma pessoa. Esse é o desenho funcionando: a fábrica levou até a prova; a decisão continua humana. No fluxo atual, execuções novas passam antes por <strong>Testando</strong> (Fiscal de Obras) e, depois de aprovadas, por <strong>Deploy</strong> e <strong>Concluído</strong>.</p>
               <div class="callout is-amber" style="margin-bottom:0">
                 <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
-                <p><strong>O que essa prova não diz:</strong> uma execução real não é garantia de qualidade. O diff pode ter um problema que os 11 testes não cobrem. Por isso o estado é <em>Precisa de você</em> — e não <em>Entregue</em>.</p>
+                <p><strong>O que essa prova não diz:</strong> uma execução real não é garantia de qualidade. O diff pode ter um problema que os 11 testes não cobrem. Por isso o estado é <em>Revisão</em> — e não <em>Deploy</em> ou <em>Concluído</em>.</p>
               </div>
             </div>
           </div>
@@ -67,7 +67,7 @@
                 <tr>
                   <td>#4 Botão de pedido no WhatsApp <span class="chip is-amber">tarefa #7</span></td>
                   <td><span class="chip is-amber">opencode</span> Pintor</td>
-                  <td><div class="td-prose">A Run #8 descrita acima: com os Acordos da obra no prompt e a prova fechada, parou em <strong>Precisa de você</strong> aguardando aceite humano.</div></td>
+                  <td><div class="td-prose">A Run #8 descrita acima: com os Acordos da obra no prompt e a prova fechada, parou em <strong>Precisa de você</strong> (hoje <strong>Revisão</strong>) aguardando aceite humano.</div></td>
                 </tr>
               </tbody>
             </table>
@@ -78,15 +78,15 @@
             <figure class="fig">
               <div class="fig-frame">
                 <button class="shot-btn" type="button" aria-label="Ampliar a captura do Painel">
-                  <img class="shot-img" src="{{IMG:painel}}" width="1440" height="900" alt="Tela Painel: funil da fábrica nas cinco estações, cartão Precisa de você com uma entrega pronta, ritmo e verificação com taxa de conclusão de 88% e uso de IA." loading="lazy">
+                  <img class="shot-img" src="{{IMG:painel}}" width="1440" height="900" alt="Tela Painel: funil da fábrica nas seis estações, cartão Revisão com uma entrega pronta, ritmo e verificação e uso de IA." loading="lazy">
                 </button>
               </div>
-              <figcaption class="figcaption"><span class="fig-tag">Fig. 8</span><strong>Painel.</strong> O mesmo funil de cinco estações, “Precisa de você” só com prova pronta, métricas de ritmo e verificação e uso de IA medido nas sessões OpenCode.</figcaption>
+              <figcaption class="figcaption"><span class="fig-tag">Fig. 8</span><strong>Painel.</strong> O mesmo funil de seis estações; o painel Revisão lista só entregas com prova pronta, com métricas de ritmo e verificação e uso de IA medido nas sessões OpenCode.</figcaption>
             </figure>
             <figure class="fig">
               <div class="fig-frame">
                 <button class="shot-btn" type="button" aria-label="Ampliar a captura da tela Equipe">
-                  <img class="shot-img" src="{{IMG:equipe}}" width="1440" height="900" alt="Tela Equipe: árvore de agentes por projeto com líder coroado e equipe de obra, e trilho Agora na fábrica e Últimas entregas." loading="lazy">
+                  <img class="shot-img" src="{{IMG:equipe}}" width="1440" height="900" alt="Tela Equipe: árvore de agentes por projeto com líder coroado e equipe de obra (incluindo o Fiscal de Obras), e trilho Agora na fábrica e Últimas entregas." loading="lazy">
                 </button>
               </div>
               <figcaption class="figcaption"><span class="fig-tag">Fig. 9</span><strong>Equipe.</strong> A árvore de agentes por projeto, com líder coroado, equipe de obra e trilho de execuções e últimas entregas. Capturas reais em 1440×900; toque ou clique para ampliar.</figcaption>
@@ -108,18 +108,18 @@
                 <tr><th>Verificação</th><th>Comando</th><th>Resultado em 30 dez 2026</th></tr>
               </thead>
               <tbody>
-                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>133 execuções</strong> · 1.290 asserções · 0 falhas · 0 erros · 26 arquivos de teste</td></tr>
-                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>113 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
+                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>177 execuções</strong> · 1.803 asserções · 0 falhas · 0 erros · 35 arquivos de teste</td></tr>
+                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>134 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
                 <tr><td>Análise estática de segurança</td><td><code>bin/brakeman --no-pager -q</code></td><td><strong>0 avisos</strong> de segurança</td></tr>
                 <tr><td>Dependências</td><td><code>bin/bundler-audit</code> · <code>bin/importmap audit</code></td><td>Rodam no CI e no <code>bin/ci</code>; a gem <code>supervised_agents</code> está fixada em um commit exato</td></tr>
-                <tr><td>Interface renderizada</td><td>Playwright / Chromium</td><td><div class="td-prose">1440×900 e 390×844 sem rolagem lateral da página; arrastar de “Precisa de você” para Entregue e para Planejado (diálogo com notas) verificado; campo Modo só aparece para a coordenação; limite de 6 cartões por estação com “+N nesta estação”</div></td></tr>
+                <tr><td>Interface renderizada</td><td>Playwright / Chromium</td><td><div class="td-prose">1440×900, 1000×700 e 390×844 sem rolagem lateral da página; seis colunas com Revisão em primeiro na rolagem horizontal; arrastar de Revisão para Deploy e para A fazer (diálogo com notas) verificado; painéis de Testando (Q.A.), Deploy e Ajustes de Q.A./auto-approve revisados; campo Modo só aparece para a coordenação; limite de 6 cartões por estação</div></td></tr>
                 <tr><td>Este manual</td><td>Playwright / Chromium + detector do Impeccable</td><td>Documento único, sem CDN; renderização verificada em desktop e mobile; achados do detector revisados</td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="prose">
-            <p><strong>A suíte cobre o quê?</strong> Modelos e configurações (incluindo os Acordos da obra); os dois executores — inclusive o CLI real do <code>supervised-agents</code> em modo mock e o ciclo <em>interromper → retomar → concluir</em> com SIGTERM; o dispatcher (teto de concorrência e allowlist de gateway); prova e estações (separação Provando × Precisa de você); revisão humana e movimentação pelo Trabalho; o catálogo de agentes OpenCode e a skill <code>impeccable</code>; importação, exportação e publicação de issues; o seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes); comandos externos sem shell e sem herdar segredos; clone e pull com fallback <code>gh</code>/<code>git</code> e status do workspace; checks (sucesso, falha, timeout, revisão git); recuperação de execuções órfãs; permissões do OpenCode; allowlist de inferência; cabeçalhos de segurança e gate HTTP Basic; e fluxos completos de integração.</p>
+            <p><strong>A suíte cobre o quê?</strong> Modelos e configurações (incluindo os Acordos da obra, Q.A., auto-approve e deploy); os dois executores — inclusive o CLI real do <code>supervised-agents</code> em modo mock e o ciclo <em>interromper → retomar → concluir</em> com SIGTERM; o dispatcher (teto de concorrência, allowlist de gateway e Runs de Q.A./revisão); prova e as seis estações do fluxo; Q.A. (agendamento, vereditos, reexecução de checks, envio manual para Revisão, falha e capacidade); revisão automática pelo Mestre de Obras; deploy (comando, timeout, falha, retry e registro manual); revisão humana e movimentação pelo Trabalho; merge de PR pelo <code>gh</code>; o catálogo de agentes OpenCode (incluindo <code>AGENTS.md</code> global/por agente e a skill <code>impeccable</code>); importação, exportação e publicação de issues; o seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes); comandos externos sem shell e sem herdar segredos; clone e pull com fallback <code>gh</code>/<code>git</code> e status do workspace; checks (sucesso, falha, timeout, revisão git); recuperação de execuções órfãs; permissões do OpenCode; allowlist de inferência; cabeçalhos de segurança e gate HTTP Basic; e fluxos completos de integração.</p>
             <p>Tudo isso roda <strong>sem exigir rede, <code>gh</code> autenticado, chave de IA ou servidor OpenCode</strong>. O workflow em <code>.github/workflows/ci.yml</code> repete a verificação a cada push com o mesmo <code>bin/ci</code>: setup, estilo, auditoria de gems e importmap, Brakeman, testes Rails e seed no ambiente de teste.</p>
           </div>
 
@@ -194,7 +194,7 @@
           </div>
 
           <div class="cmd" aria-label="Comandos de verificação">
-<pre><span class="p">$</span> bin/rails test          <span class="c"># 133 testes, sem rede, sem chave, sem gh</span>
+<pre><span class="p">$</span> bin/rails test          <span class="c"># 177 testes, sem rede, sem chave, sem gh</span>
 <span class="p">$</span> bin/rubocop             <span class="c"># estilo Ruby</span>
 <span class="p">$</span> bin/brakeman            <span class="c"># análise estática de segurança</span>
 <span class="p">$</span> bin/ci                  <span class="c"># pipeline completo: setup, estilo, auditorias, testes e seed</span></pre>
@@ -389,7 +389,7 @@
           const checksRef = items.find((item) => item.key === 'checks');
           const summary = ready ? checksRef.detail + ' · execução ok' : (blocking ? blocking.detail : 'Sem prova');
 
-          stationEl.textContent = ready ? 'Precisa de você' : 'Provando';
+          stationEl.textContent = ready ? 'Revisão' : 'Testando';
           stationEl.classList.toggle('is-ready', ready);
           stationEl.classList.toggle('is-proving', !ready);
           outEl.classList.toggle('is-ready', ready);
@@ -422,8 +422,8 @@
 
           summaryEl.textContent = summary;
           dragEl.innerHTML = ready
-            ? '<b>Pode arrastar.</b> Em Precisa de você, o cartão vai para Entregue (aprovar) ou volta para Planejado (devolver com notas).'
-            : '<b>Não arrasta.</b> Sem prova completa, o cartão fica em Provando e só oferece “Ver prova”.';
+            ? '<b>Pode arrastar.</b> Em Revisão, o cartão vai para Deploy (aprovar) ou volta para A fazer (devolver com notas).'
+            : '<b>Não arrasta.</b> Sem prova completa (e Q.A. aprovado), o cartão fica em Testando e só oferece “Ver prova”.';
           countEl.textContent = items.length + (items.length === 1 ? ' item' : ' itens');
         }
 

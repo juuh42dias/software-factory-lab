@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Trabalho: arrastar cartões de "Precisa de você" para Entregue (aprovar) ou
-// Planejado (devolver com decisão e notas). O envio é um POST de formulário
+// Trabalho: arrastar cartões de "Revisão" para Deploy (aprovar) ou A fazer
+// (devolver com decisão e notas). O envio é um POST de formulário
 // comum (com CSRF do Rails); o servidor valida a transição e redireciona de
 // volta para a esteira.
 export default class extends Controller {
@@ -84,7 +84,7 @@ export default class extends Controller {
   openDialog(taskId, taskTitle) {
     if (!this.hasDialogTarget) return
     this.pendingTaskId = taskId
-    this.dialogTaskTarget.textContent = `"${taskTitle}" vai voltar para o Planejado como mudanças solicitadas ou rejeitada. Descreva o motivo.`
+    this.dialogTaskTarget.textContent = `"${taskTitle}" vai voltar para A fazer como mudanças solicitadas ou rejeitada. Descreva o motivo.`
     this.notesTarget.value = ""
     if (typeof this.dialogTarget.showModal === "function") this.dialogTarget.showModal()
     else this.dialogTarget.setAttribute("open", "")

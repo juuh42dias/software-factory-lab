@@ -1,37 +1,13 @@
 <% content_for :title, "Trabalho" %>
-<%
-  needs_you = @counts["needs_you"].to_i
-  building = @counts["building"].to_i
-  proving = @counts["proving"].to_i
-  planned = @counts["planned"].to_i
-  delivered = @counts["delivered"].to_i
-
-  if needs_you.positive?
-    answer_main = "#{needs_you} #{needs_you == 1 ? 'entrega pronta' : 'entregas prontas'} para o seu aceite"
-  elsif building.positive?
-    answer_main = "#{building} #{building == 1 ? 'tarefa em construção' : 'tarefas em construção'} agora"
-  elsif proving.positive?
-    answer_main = "#{proving} #{proving == 1 ? 'entrega em prova' : 'entregas em prova'} — falta prova"
-  elsif planned.positive?
-    answer_main = "#{planned} #{planned == 1 ? 'tarefa planejada' : 'tarefas planejadas'} para despachar"
-  else
-    answer_main = "Nada na esteira agora"
-  end
-
-  answer_rest = []
-  answer_rest << "#{building} em construção" if building.positive? && needs_you.positive?
-  answer_rest << "#{proving} em prova" if proving.positive? && (needs_you.positive? || building.positive?)
-  answer_rest << "#{planned} #{planned == 1 ? 'planejada' : 'planejadas'}" if planned.positive? && (needs_you.positive? || building.positive? || proving.positive?)
-  answer_rest << "#{delivered} #{delivered == 1 ? 'entregue' : 'entregues'}" if delivered.positive? && needs_you.zero? && building.zero? && proving.zero? && planned.zero?
-%>
+<% answer = station_answer(@counts) %>
 
 <div class="page-head">
   <div class="page-head-text">
     <h1 class="page-title">Trabalho</h1>
     <p class="page-sub page-answer">
-      <strong><%= answer_main %></strong>
-      <% if answer_rest.any? %>
-        <span class="page-answer-rest">· <%= answer_rest.join(" · ") %></span>
+      <strong><%= answer[:main] %></strong>
+      <% if answer[:rest].any? %>
+        <span class="page-answer-rest">· <%= answer[:rest].join(" · ") %></span>
       <% end %>
       <% if @total.zero? %>
         <span class="page-answer-rest">· crie uma tarefa ou importe issues do GitHub para começar</span>
@@ -42,7 +18,7 @@
     <% if @executable_count.positive? %>
       <%= button_to execute_all_board_path, method: :post, params: { project: @project_filter }, class: "btn btn-ghost btn-sm",
                     form: { data: { turbo_confirm: @batch_confirm } },
-                    title: "Executar todos os agentes nas tarefas em Planejado" do %>
+                    title: "Executar todos os agentes nas tarefas em A fazer" do %>
         <%= icon("play", size: 14) %> Executar todos (<%= @executable_count %>)
       <% end %>
     <% end %>
@@ -72,7 +48,7 @@
       <% end %>
     </div>
   </details>
-  <span class="filter-count"><%= @total %> <%= @total == 1 ? "tarefa" : "tarefas" %> na esteira</span>
+  <span class="filter-count"><%= @total %> <%= @total == 1 ? "tarefa" : "tarefas" %> no fluxo</span>
 </div>
 
 <% if @active_batch && @batch_progress %>
@@ -84,7 +60,9 @@
 <% end %>
 
 <p class="board-help">
-  Você só precisa olhar <strong>Precisa de você</strong>: abra o cartão para revisar ou, no computador, arraste-o para <strong>Entregue</strong> (aprovar) ou <strong>Planejado</strong> (devolver com notas). O resto anda sozinho.
+  <strong>A fazer → Fazendo → Testando → Revisão → Deploy → Concluído.</strong>
+  O <strong>Fiscal de Obras (Q.A.)</strong> testa e revisa com ceticismo em <strong>Testando</strong>; você decide em <strong>Revisão</strong> (ou o Mestre de Obras revisa, com o auto-approve ligado) e faz o deploy em <strong>Deploy</strong>.
+  <span class="board-help-drag">No computador, arraste um cartão de <strong>Revisão</strong> para <strong>Deploy</strong> (aprovar) ou <strong>A fazer</strong> (devolver com notas).</span>
 </p>
 
 <div data-controller="board" data-board-move-template-value="<%= move_task_path('TASK_ID') %>">
@@ -92,7 +70,7 @@
     <% @stations.each do |station| %>
       <% key = station[:key] %>
       <% tone = station[:tone] %>
-      <% droppable = %w[delivered planned].include?(key) %>
+      <% droppable = %w[deploy planned].include?(key) %>
       <section class="board-col tone-<%= tone %>" data-board-target="column" data-column="<%= key %>"
                data-droppable="<%= droppable %>" aria-label="<%= station[:label] %>"
                data-action="dragover->board#dragOver dragleave->board#dragLeave drop->board#drop">
@@ -100,7 +78,7 @@
           <div class="board-col-heading">
             <span class="board-col-title"><span class="status-dot tone-<%= tone %>"></span><%= station[:label] %></span>
             <% if droppable %>
-              <span class="board-drop-tag"><%= key == "delivered" ? "Solte para aprovar" : "Solte para devolver" %></span>
+              <span class="board-drop-tag"><%= key == "deploy" ? "Solte para aprovar" : "Solte para devolver" %></span>
             <% end %>
           </div>
           <span class="board-col-count"><%= station[:total] %></span>
@@ -110,7 +88,7 @@
         <div class="board-col-body">
           <% if key == "planned" %>
             <details class="board-add">
-              <summary class="board-add-toggle"><%= icon("plus", size: 14) %> Adicionar em Planejado</summary>
+              <summary class="board-add-toggle"><%= icon("plus", size: 14) %> Adicionar tarefa</summary>
               <%= form_with model: @task, url: tasks_path, class: "board-add-form" do |form| %>
                 <%= hidden_field_tag :origem, "quadro" %>
                 <%= hidden_field_tag :filtro, @project_filter %>
@@ -133,18 +111,19 @@
 
           <% if station[:tasks].any? %>
             <% station[:tasks].each do |task| %>
-              <%= render "board/card", task: task, station: station, proof: @proofs[task], latest_run: @latest_runs[task] %>
+              <%= render "board/card", task: task, station: station, proof: @proofs[task], latest_run: @latest_runs[task], filter: @project_filter %>
             <% end %>
             <% if station[:total] > station[:tasks].size %>
               <p class="board-more">+ <%= station[:total] - station[:tasks].size %> nesta estação · <a href="<%= tasks_path %>" class="board-inline-link">ver na lista</a></p>
             <% end %>
           <% else %>
             <p class="board-col-empty">
-              <% if key == "planned" %>Nada planejado ainda.
+              <% if key == "planned" %>Nada em A fazer agora.
               <% elsif key == "building" %>Nenhum agente construindo agora.
-              <% elsif key == "proving" %>Nenhuma entrega aguardando prova.
-              <% elsif key == "needs_you" %>Nada precisa de você agora.
-              <% else %>Entregas aprovadas aparecem aqui.
+              <% elsif key == "testing" %>Nenhuma tarefa em testes (Q.A.) agora.
+              <% elsif key == "review" %>Nada aguardando revisão agora.
+              <% elsif key == "deploy" %>Nenhuma entrega pronta para deploy.
+              <% else %>Nenhuma entrega implantada ainda.
               <% end %>
             </p>
           <% end %>

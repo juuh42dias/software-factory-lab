@@ -1,0 +1,45 @@
+<%# locals: task %>
+<% latest_review = task.runs.review.includes(:agent).order(created_at: :desc, id: :desc).first %>
+<% auto_enabled = Runs::AutoReview.enabled? %>
+<% if latest_review || auto_enabled %>
+  <% active = latest_review && %w[queued running].include?(latest_review.status) %>
+  <div class="auto-review" aria-live="polite">
+    <% if active %>
+      <div class="callout callout-info auto-review-box">
+        <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 13) %></span>
+        <div>
+          <strong>Revisão automática em andamento (#<%= latest_review.id %>).</strong>
+          <p class="callout-hint"><%= latest_review.agent.name %> está avaliando a entrega com os critérios configuráveis. Se o veredito for aprovar, a tarefa vai para Deploy (pronta para produção) automaticamente — você não precisa fazer nada.</p>
+          <p class="callout-hint"><%= link_to "Acompanhar revisão ##{latest_review.id}", run_path(latest_review), class: "link" %></p>
+        </div>
+      </div>
+    <% elsif latest_review && latest_review.status == "completed" && task.status == "in_review" %>
+      <% parsed = Runs::AutoReview.parse(latest_review.result) %>
+      <% verdict = latest_review.verdict.presence || parsed[:decision].presence || "inconclusive" %>
+      <% notes = latest_review.verdict_notes.presence || parsed[:notes] %>
+      <div class="callout <%= verdict == "approve" ? "callout-success" : "callout-warning" %> auto-review-box">
+        <%= icon(verdict == "approve" ? "check-circle" : "alert-triangle", size: 17) %>
+        <div>
+          <strong>Revisão automática #<%= latest_review.id %> (<%= latest_review.agent.name %>): <%= Runs::AutoReview.verdict_label(verdict) %>.</strong>
+          <% if verdict == "approve" %>
+            <p class="callout-hint">O veredito foi aprovar, mas a tarefa continua em revisão — decida manualmente.</p>
+          <% else %>
+            <p class="callout-hint">O auto-approve só aprova com veredito <strong>APROVAR</strong>; a decisão continua com você.</p>
+          <% end %>
+          <% if notes.present? %><p class="callout-notes"><%= notes %></p><% end %>
+          <p class="callout-hint"><%= link_to "Ver revisão ##{latest_review.id}", run_path(latest_review), class: "link" %></p>
+        </div>
+      </div>
+    <% elsif latest_review && %w[failed interrupted cancelled].include?(latest_review.status) && task.status == "in_review" %>
+      <div class="callout callout-warning auto-review-box">
+        <%= icon("alert-triangle", size: 17) %>
+        <div>
+          <strong>Revisão automática #<%= latest_review.id %> não concluída (<%= latest_review.status_label.downcase %>).</strong>
+          <p class="callout-hint">A decisão continua com você. <%= link_to "Ver execução ##{latest_review.id}", run_path(latest_review), class: "link" %></p>
+        </div>
+      </div>
+    <% elsif auto_enabled && task.status == "in_review" %>
+      <p class="panel-hint auto-review-hint">Auto-approve ligado: quando a prova estiver pronta, o <%= task.project.leader&.name || "Mestre de Obras" %> revisa a entrega com os critérios de Ajustes antes de você.</p>
+    <% end %>
+  </div>
+<% end %>

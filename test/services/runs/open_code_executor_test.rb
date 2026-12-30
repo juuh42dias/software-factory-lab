@@ -91,7 +91,7 @@ class Runs::OpenCodeExecutorTest < ActiveSupport::TestCase
     assert_equal "completed", finished.status
     assert_equal "Li o README e resumi o projeto.", finished.result
     assert_equal "ses_test_1", finished.opencode_session_id
-    assert_equal "in_review", @task.reload.status
+    assert_equal "testing", @task.reload.status, "execução de trabalho conclui em Testando (Q.A.)"
     assert_equal "done", @agent.reload.status
 
     session_args = client.created_sessions.first

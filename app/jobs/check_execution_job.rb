@@ -15,6 +15,8 @@ class CheckExecutionJob < ApplicationJob
       duration_ms: result.duration_ms, revision: result.revision, ran_at: Time.current
     )
     record_event!(check, result)
+    Runs::Qa.advance_if_ready!(check.task)
+    Runs::AutoReview.schedule!(check.task)
   rescue StandardError => e
     Rails.logger.error("[Check #{check_id}] #{e.class}: #{e.message}")
     if check

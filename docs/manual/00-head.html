@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Manual do projeto · Fábrica Lab — as decisões e os porquês</title>
-  <meta name="description" content="Manual visual da Fábrica Lab: o problema, a esteira de cinco estações, a arquitetura, os dois motores, os dados, as decisões de arquitetura e os porquês de uma software factory experimental em Ruby on Rails.">
+  <meta name="description" content="Manual visual da Fábrica Lab: o problema, o fluxo kanban de seis estações, o Q.A. cético, a revisão, o deploy, a arquitetura, os dois motores, os dados, as decisões de arquitetura e os porquês de uma software factory experimental em Ruby on Rails.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b1015">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1217'/%3E%3Cg fill='none' stroke='%237fb2ff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 26h22'/%3E%3Cpath d='M7 26V13l6 3.5V13l6 3.5V8h6v18'/%3E%3C/g%3E%3C/svg%3E">
@@ -188,20 +188,20 @@
     .hero-meta span { display: inline-flex; align-items: center; gap: 7px; }
     .hero-meta span + span::before { content: ""; width: 1px; height: 11px; background: var(--line-strong); margin-right: 11px; }
 
-    /* Faixa das cinco estações */
-    .ribbon { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px; }
+    /* Faixa das seis estações */
+    .ribbon { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
     .ribbon-item {
-      position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 116px;
-      padding: 13px 15px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+      position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 122px;
+      padding: 12px 12px 13px; border: 1px solid var(--line); border-radius: var(--radius);
       background: rgba(17, 25, 32, 0.72);
     }
     .ribbon-item:not(:last-child)::after {
-      content: ""; position: absolute; right: -19px; top: 50%; width: 8px; height: 8px; margin-top: -4px;
+      content: ""; position: absolute; right: -15px; top: 50%; width: 8px; height: 8px; margin-top: -4px;
       border-top: 1.5px solid var(--text-3); border-right: 1.5px solid var(--text-3); transform: rotate(45deg);
     }
     .ribbon-step { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.09em; color: var(--text-4); }
-    .ribbon-name { font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.04; letter-spacing: 0.005em; color: var(--text); }
-    .ribbon-cap { margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--text-3); }
+    .ribbon-name { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.04; letter-spacing: 0.005em; color: var(--text); }
+    .ribbon-cap { margin-top: 3px; font-size: 11.5px; line-height: 1.38; color: var(--text-3); }
     .ribbon-note { margin-top: auto; padding-top: 8px; font-family: var(--mono); font-size: 9.5px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--amber-strong); }
     .ribbon-item.is-focus { border-color: var(--amber-line); background: linear-gradient(180deg, rgba(255, 177, 74, 0.14), rgba(255, 177, 74, 0.035)); }
     .ribbon-item.is-focus .ribbon-step { color: var(--amber-strong); }
@@ -750,7 +750,7 @@
         <details class="toc-mobile">
           <summary><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> Sumário</summary>
           <nav class="toc-mobile-panel" aria-label="Sumário (mobile)">
-            <p class="toc-mobile-note">Projeto experimental · manual v2</p>
+            <p class="toc-mobile-note">Projeto experimental · manual v3</p>
             <ol class="toc-list">
               <li><a class="toc-link" href="#tese"><span class="toc-num">01</span><span>O problema e a tese</span></a></li>
               <li><a class="toc-link" href="#esteira"><span class="toc-num">02</span><span>A esteira, estação por estação</span></a></li>
@@ -768,7 +768,7 @@
         </details>
       </div>
 
-      <p class="rail-doc"><b>v2</b> · 30 dez 2026 · pt-BR <span class="rail-tag">experimental</span></p>
+      <p class="rail-doc"><b>v3</b> · 30 dez 2026 · pt-BR <span class="rail-tag">experimental</span></p>
 
       <nav class="rail-toc" aria-label="Sumário">
         <p class="toc-heading">Sumário</p>

@@ -9,9 +9,18 @@ module Runs
           return false if run.terminal? || run.status == "running"
 
           run.update!(status: "running", started_at: run.started_at || Time.current)
-          run.task.update!(status: "running", agent_id: run.agent_id) unless run.task.status == "running"
+          unless run.review? || run.qa?
+            run.task.update!(status: "running", agent_id: run.agent_id) unless run.task.status == "running"
+          end
           run.agent.update_columns(status: "working", last_active_at: Time.current)
-          log_event(run, "run_started", summary: "Execução ##{run.id} iniciada por #{run.agent.display_name} (#{run.engine_label})")
+          label = if run.review?
+            "Revisão automática"
+          elsif run.qa?
+            "Q.A."
+          else
+            "Execução"
+          end
+          log_event(run, "run_started", summary: "#{label} ##{run.id} iniciada por #{run.agent.display_name} (#{run.engine_label})")
         end
         true
       end
@@ -27,12 +36,18 @@ module Runs
             status: "completed", result: result.to_s, error: nil, finished_at: now,
             duration_ms: elapsed_ms(run, now), usage: normalize_usage(run, usage)
           )
-          run.task.update!(status: "in_review", agent_id: run.agent_id)
+          run.task.update!(status: "testing", agent_id: run.agent_id) unless run.review? || run.qa?
           refresh_agents!(run)
-          log_event(run, "run_completed", summary: "Execução concluída — aguardando revisão humana")
+          if run.review?
+            log_event(run, "run_completed", summary: "Revisão automática concluída — interpretando veredito")
+          elsif run.qa?
+            log_event(run, "run_completed", summary: "Q.A. concluído — interpretando parecer")
+          else
+            log_event(run, "run_completed", summary: "Execução concluída — tarefa em testes (Q.A.)")
+          end
           finalized = true
         end
-        Runs::BatchPump.pump! if finalized
+        after_finalized!(run) if finalized
         finalized
       end
 
@@ -50,7 +65,7 @@ module Runs
           log_event(run, "run_failed", summary: "Execução falhou: #{error.to_s.truncate(140)}", payload: { "error" => error.to_s.truncate(1000) })
           finalized = true
         end
-        Runs::BatchPump.pump! if finalized
+        after_finalized!(run) if finalized
         finalized
       end
 
@@ -68,7 +83,7 @@ module Runs
           log_event(run, "run_interrupted", summary: reason.to_s.truncate(160), payload: { "reason" => reason.to_s })
           finalized = true
         end
-        Runs::BatchPump.pump! if finalized
+        after_finalized!(run) if finalized
         finalized
       end
 
@@ -85,7 +100,7 @@ module Runs
           log_event(run, "run_cancelled", summary: reason.to_s.truncate(160))
           finalized = true
         end
-        Runs::BatchPump.pump! if finalized
+        after_finalized!(run) if finalized
         finalized
       end
 
@@ -117,6 +132,22 @@ module Runs
       end
 
       private
+
+      # Efeitos depois de uma transição terminal (fora do lock): libera a próxima
+      # vaga de lote, interpreta o veredito de revisão ou agenda a revisão
+      # automática quando uma execução de trabalho deixa a prova pronta.
+      def after_finalized!(run)
+        Runs::BatchPump.pump!
+        if run.review?
+          run.status == "completed" ? Runs::AutoReview.apply!(run) : Runs::AutoReview.review_failed!(run)
+        elsif run.qa?
+          run.status == "completed" ? Runs::Qa.apply!(run) : Runs::Qa.failed!(run)
+        elsif run.status == "completed"
+          Runs::Qa.schedule!(run.task)
+        end
+      rescue StandardError => e
+        Rails.logger.warn("[Finalizer] pós-finalização da run ##{run.id}: #{e.class}: #{e.message}")
+      end
 
       def revert_task_to_queue!(run)
         task = run.task

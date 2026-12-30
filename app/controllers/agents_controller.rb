@@ -8,7 +8,7 @@ class AgentsController < ApplicationController
     @events = @latest_run ? @latest_run.events.includes(:run_agent).last(14) : []
     @tasks = @project.tasks.where(status: %w[open changes_requested rejected]).recent.limit(30)
     @leader = @project.leader
-    @can_run = @agent.leader? || @agent.role == "opencode"
+    @can_run = (@agent.leader? || @agent.role == "opencode") && @agent.opencode_agent.to_s != Runs::Qa::QA_AGENT_ID
   end
 
   def new
@@ -86,7 +86,7 @@ class AgentsController < ApplicationController
   end
 
   def load_opencode_options
-    @opencode_agent_options = %w[pedreiro engenheiro arquiteto pintor build plan]
+    @opencode_agent_options = %w[pedreiro engenheiro arquiteto pintor fiscal build plan]
     @opencode_model_options = [ "opencode/deepseek-v4.1-flash-free", "opencode/big-pickle", "opencode/muse-ember-1.1-free" ]
     client = OpenCode::ServerManager.client
     agents = client.agents.select { |a| a["mode"] == "primary" && !a["hidden"] }
