@@ -1,0 +1,66 @@
+<%# locals: changes, panel_class %>
+<section class="panel changes-panel <%= panel_class || "m-last" %>" id="mudancas" aria-labelledby="changes-title">
+  <header class="panel-head">
+    <h2 class="panel-title" id="changes-title">Mudanças no workspace</h2>
+    <span class="panel-meta">
+      <% if changes.any? %>
+        <span class="changes-summary">git diff · <%= changes.files.size %> <%= changes.files.size == 1 ? "arquivo" : "arquivos" %> · <span class="diff-stat is-add">+<%= changes.additions %></span> <span class="diff-stat is-del">−<%= changes.deletions %></span><% if changes.untracked.any? %> · <%= changes.untracked.size %> novo<%= changes.untracked.size == 1 ? "" : "s" %><% end %></span>
+      <% elsif changes.error.present? %>
+        git diff
+      <% else %>
+        sem mudanças pendentes
+      <% end %>
+    </span>
+  </header>
+
+  <% if changes.error.present? %>
+    <p class="panel-hint">Não foi possível ler o diff no workspace: <code><%= changes.error %></code></p>
+  <% elsif changes.clean? %>
+    <p class="panel-hint">Nenhuma mudança não commitada no workspace agora. O diff aparece aqui quando o agente altera arquivos e ainda não faz commit.</p>
+  <% else %>
+    <% if changes.files.any? %>
+      <div class="changes-list">
+        <% changes.files.each do |change| %>
+          <details class="change-file" <%= "open" if change.lines.size <= 24 %>>
+            <summary class="change-file-head">
+              <span class="change-file-name">
+                <%= icon("chevron-right", size: 13) %>
+                <%= icon("file-text", size: 14) %>
+                <code><%= change.path %></code>
+              </span>
+              <span class="change-file-stats">
+                <span class="diff-stat is-add">+<%= change.additions %></span>
+                <span class="diff-stat is-del">−<%= change.deletions %></span>
+              </span>
+            </summary>
+            <% if change.binary %>
+              <p class="panel-hint change-note">Arquivo binário — o diff não é exibido.</p>
+            <% elsif change.lines.any? %>
+              <pre class="diff-code" tabindex="0" aria-label="Diff de <%= change.path %>"><%= safe_join(change.lines.map { |kind, text| content_tag(:span, text, class: "diff-line diff-#{kind}") }, "\n") %></pre>
+            <% else %>
+              <p class="panel-hint change-note">Sem linhas de diff para exibir.</p>
+            <% end %>
+            <% if change.truncated %>
+              <p class="panel-hint change-note">Diff deste arquivo truncado para caber na revisão — rode <code>git diff</code> no workspace para ver tudo.</p>
+            <% end %>
+          </details>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if changes.untracked.any? %>
+      <div class="change-untracked">
+        <span class="label">Novos arquivos não rastreados</span>
+        <ul>
+          <% changes.untracked.each do |path| %>
+            <li><code><%= path %></code></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% if changes.truncated %>
+      <p class="panel-hint change-note">O diff é grande: mostrando um recorte. Rode <code>git diff</code> no workspace para ver tudo.</p>
+    <% end %>
+  <% end %>
+</section>

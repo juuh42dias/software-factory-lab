@@ -42,6 +42,7 @@ class Project < ApplicationRecord
   has_many :tasks, dependent: :destroy
   has_many :runs, dependent: :destroy
   has_many :events, dependent: :destroy
+  has_many :run_batches, dependent: :destroy
 
   before_validation :ensure_slug
 

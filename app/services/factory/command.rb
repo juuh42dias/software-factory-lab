@@ -15,15 +15,16 @@ module Factory
     DEFAULT_TIMEOUT = 60
     MAX_OUTPUT_BYTES = 32_000
 
-    def self.run(*argv, chdir: nil, env: {}, timeout: DEFAULT_TIMEOUT)
-      new(argv, chdir: chdir, env: env, timeout: timeout).call
+    def self.run(*argv, chdir: nil, env: {}, timeout: DEFAULT_TIMEOUT, max_output_bytes: MAX_OUTPUT_BYTES)
+      new(argv, chdir: chdir, env: env, timeout: timeout, max_output_bytes: max_output_bytes).call
     end
 
-    def initialize(argv, chdir: nil, env: {}, timeout: DEFAULT_TIMEOUT)
+    def initialize(argv, chdir: nil, env: {}, timeout: DEFAULT_TIMEOUT, max_output_bytes: MAX_OUTPUT_BYTES)
       @argv = Array(argv).flatten.map(&:to_s).reject(&:empty?)
       @chdir = chdir
       @env = env.to_h.transform_keys(&:to_s)
       @timeout = timeout.to_i.positive? ? timeout.to_i : DEFAULT_TIMEOUT
+      @max_output_bytes = max_output_bytes.to_i.positive? ? max_output_bytes.to_i : MAX_OUTPUT_BYTES
     end
 
     def call
@@ -88,7 +89,7 @@ module Factory
     def drain(io, buffer)
       loop do
         chunk = io.readpartial(4096)
-        remaining = MAX_OUTPUT_BYTES - buffer.bytesize
+        remaining = @max_output_bytes - buffer.bytesize
         buffer << chunk.byteslice(0, remaining) if remaining.positive?
       end
     rescue EOFError, IOError

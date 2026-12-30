@@ -955,6 +955,38 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
 .board-add-form .label { font-size: 11.5px; }
 .board-add-form .input { padding: 7px 9px; font-size: 13px; }
 
+/* ---------- Mudanças no workspace (git diff na revisão) ---------- */
+.changes-panel { min-width: 0; max-width: 100%; }
+.changes-panel .panel-meta { font-family: var(--mono); font-size: 11px; }
+.changes-summary { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.diff-stat { font-family: var(--mono); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.diff-stat.is-add { color: var(--green); }
+.diff-stat.is-del { color: var(--red); }
+.changes-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.change-file { min-width: 0; max-width: 100%; border: 1px solid var(--line-strong); border-radius: 10px; background: rgba(0, 0, 0, 0.16); overflow: hidden; }
+.change-file-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; cursor: pointer; list-style: none; color: var(--text-2); font-size: 12.5px; }
+.change-file-head::-webkit-details-marker { display: none; }
+.change-file-head:hover { background: rgba(255, 255, 255, 0.03); }
+.change-file-head:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; border-radius: 9px; }
+.change-file-name { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.change-file-name > svg:first-child { color: var(--text-3); transition: transform 0.16s var(--ease); flex: none; }
+.change-file[open] .change-file-name > svg:first-child { transform: rotate(90deg); }
+.change-file-name > svg:nth-child(2) { color: var(--text-3); flex: none; }
+.change-file-name code { padding: 0; border: 0; background: transparent; color: var(--text); font-size: 12px; overflow-wrap: anywhere; }
+.change-file-stats { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.diff-code { margin: 0; width: 100%; min-width: 0; max-width: 100%; padding: 9px 0; border-top: 1px solid var(--line); background: var(--bg-deep); color: var(--text-2); font-family: var(--mono); font-size: 11.5px; line-height: 1.55; overflow: auto; max-height: 440px; }
+.diff-line { display: block; width: max-content; min-width: 100%; padding: 0 12px; white-space: pre; }
+.diff-add { background: rgba(70, 217, 154, 0.13); color: #c2f6e2; }
+.diff-del { background: rgba(255, 107, 118, 0.13); color: #ffc7cc; }
+.diff-hunk { background: var(--accent-soft); color: var(--accent-strong); }
+.diff-meta { color: var(--text-4); }
+.diff-context { color: var(--text-2); }
+.change-note { margin: 8px 12px 10px; }
+.change-untracked { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.change-untracked .label { display: block; margin-bottom: 6px; }
+.change-untracked ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.change-untracked li code { font-size: 11px; }
+
 .board-dialog { width: min(520px, calc(100vw - 28px)); padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); }
 .board-dialog::backdrop, .dir-dialog::backdrop { background: rgba(4, 7, 10, 0.72); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 .board-dialog[open], .dir-dialog[open] { animation: pop-in 0.16s var(--ease); }
@@ -1055,7 +1087,7 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
   .bottom-link.is-active .bottom-label { opacity: 1; }
   .page-title { font-size: 36px; }
   .page-title-task { font-size: 28px; }
-  .task-grid { display: flex; flex-direction: column; gap: 16px; }
+  .task-grid { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
   .task-grid > .stack { display: contents; }
   .task-grid .m-first { order: 1; }
   .task-grid .m-second { order: 2; }
@@ -1077,7 +1109,7 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
   body { font-size: 14.5px; }
   .page-head { align-items: flex-start; flex-wrap: wrap; row-gap: 12px; }
   .page-head-text { flex: 1 1 100%; }
-  .head-actions { flex-wrap: wrap; }
+  .head-actions { flex-wrap: wrap; flex-shrink: 1; max-width: 100%; }
   .page-title { font-size: 34px; }
   .page-title-task { font-size: 26px; }
   .group-summary { display: none; }
@@ -1130,6 +1162,11 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
 /* ==========================================================================
    Trabalho — esteira de 5 estações, prova e acordos da obra
    ========================================================================== */
+/* Lote "Executar todos" no Trabalho */
+.board-batch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -8px 0 14px; padding: 8px 12px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-soft); color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
+.board-batch-tag { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--accent-line); border-radius: 999px; background: var(--bg-deep); font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-strong); }
+.board-batch-text strong { color: var(--text); font-weight: 600; }
+.board-batch-hint { margin-left: auto; font-family: var(--mono); font-size: 10px; letter-spacing: 0.03em; color: var(--text-3); }
 .board-help { margin: -8px 0 14px; max-width: 84ch; color: var(--text-3); font-size: 12.5px; line-height: 1.55; }
 .board-help strong { color: var(--text-2); font-weight: 600; }
 .board-col[data-column="needs_you"] { border-color: rgba(255, 177, 74, 0.42); background: linear-gradient(180deg, rgba(255, 177, 74, 0.11), rgba(255, 177, 74, 0.02) 58%); }
@@ -1207,6 +1244,8 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
   .board-col[data-column="planned"] { order: -1; }
   .board-col[data-column="delivered"] { order: 0; }
   .board-help { margin-top: -8px; }
+  .board-batch { margin-top: -6px; }
+  .board-batch-hint { margin-left: 0; flex-basis: 100%; }
   .proof-item { grid-template-columns: auto minmax(0, 1fr); row-gap: 1px; padding: 8px 9px; }
   .proof-icon { grid-row: span 2; }
   .proof-label, .proof-detail { grid-column: 2; }

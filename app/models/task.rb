@@ -32,6 +32,7 @@ class Task < ApplicationRecord
   has_many :runs, dependent: :destroy
   has_many :checks, -> { order(:id) }, dependent: :destroy
   has_many :events, dependent: :destroy
+  has_many :run_batch_items, dependent: :destroy
 
   validates :title, presence: true, length: { maximum: 140 }
   validates :status, inclusion: { in: STATUSES }

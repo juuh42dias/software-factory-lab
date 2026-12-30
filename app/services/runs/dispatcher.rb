@@ -3,6 +3,9 @@ module Runs
   # objetivo livre) e enfileira o RunJob correspondente.
   class Dispatcher
     class Error < StandardError; end
+    # Teto global de execuções ativas: o BatchPump usa este erro para parar o
+    # lote sem marcar o item como pulado (ele continua aguardando vaga).
+    class CapacityError < Error; end
 
     Result = Struct.new(:task, :run, keyword_init: true)
 
@@ -69,7 +72,7 @@ module Runs
       return if max <= 0
 
       active = Run.where(status: %w[queued running]).count
-      raise Error, "Limite de #{max} execuções ativas simultâneas atingido. Aguarde uma terminar ou interrompa uma execução." if active >= max
+      raise CapacityError, "Limite de #{max} execuções ativas simultâneas atingido. Aguarde uma terminar ou interrompa uma execução." if active >= max
     end
 
     def create_quick_task!

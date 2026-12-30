@@ -39,6 +39,13 @@
     </p>
   </div>
   <div class="head-actions">
+    <% if @executable_count.positive? %>
+      <%= button_to execute_all_board_path, method: :post, params: { project: @project_filter }, class: "btn btn-ghost btn-sm",
+                    form: { data: { turbo_confirm: @batch_confirm } },
+                    title: "Executar todos os agentes nas tarefas em Planejado" do %>
+        <%= icon("play", size: 14) %> Executar todos (<%= @executable_count %>)
+      <% end %>
+    <% end %>
     <% if @github_projects.any? %>
       <%= button_to import_issues_tasks_path(origem: "quadro", filtro: @project_filter), method: :post, class: "btn btn-ghost btn-sm",
                     form: { data: { turbo_confirm: "Importar issues abertas do GitHub dos projetos com repositório configurado?" } } do %>
@@ -67,6 +74,14 @@
   </details>
   <span class="filter-count"><%= @total %> <%= @total == 1 ? "tarefa" : "tarefas" %> na esteira</span>
 </div>
+
+<% if @active_batch && @batch_progress %>
+  <div class="board-batch" role="status">
+    <span class="board-batch-tag">Lote #<%= @active_batch.id %></span>
+    <span class="board-batch-text"><strong><%= @batch_progress[:active] %> em execução</strong> · <%= @batch_progress[:waiting] %> aguardando vaga · <%= @batch_progress[:done] %> de <%= @batch_progress[:total] %> finalizadas<% if @batch_progress[:skipped].positive? %> · <%= @batch_progress[:skipped] %> puladas<% end %></span>
+    <span class="board-batch-hint">cada execução concluída libera a próxima vaga</span>
+  </div>
+<% end %>
 
 <p class="board-help">
   Você só precisa olhar <strong>Precisa de você</strong>: abra o cartão para revisar ou, no computador, arraste-o para <strong>Entregue</strong> (aprovar) ou <strong>Planejado</strong> (devolver com notas). O resto anda sozinho.

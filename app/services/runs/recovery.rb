@@ -16,6 +16,7 @@ module Runs
           RunJob.perform_later(run.id, "watch")
           run.touch
         end
+        Runs::BatchPump.pump!
       rescue StandardError => e
         Rails.logger.warn("[Recovery] #{e.class}: #{e.message}")
       end

@@ -2,6 +2,7 @@
 <% project = @project %>
 <% in_review = @task.status == "in_review" %>
 <% proof = in_review ? Factory::Proof.for(@task) : nil %>
+<% changes_visible = @changes&.available? %>
 
 <nav class="crumbs" aria-label="Trilha de navegação">
   <%= link_to "Entregas", tasks_path %>
@@ -38,10 +39,12 @@
     <% live_locals = { task: @task, runs: @runs, latest_run: @latest_run, run_agents: @run_agents, events: @events, checks: @checks } %>
     <% if in_review %>
       <%= render "tasks/live_container", **live_locals, div_class: "m-first" %>
-      <%= render "tasks/request_panel", task: @task, panel_class: "m-second" %>
+      <%= render "tasks/changes", changes: @changes, panel_class: "m-second" if changes_visible %>
+      <%= render "tasks/request_panel", task: @task, panel_class: (changes_visible ? "m-third" : "m-second") %>
     <% else %>
       <%= render "tasks/request_panel", task: @task, panel_class: "m-first" %>
       <%= render "tasks/live_container", **live_locals, div_class: "m-third" %>
+      <%= render "tasks/changes", changes: @changes, panel_class: "m-last" if changes_visible %>
     <% end %>
   </div>
 

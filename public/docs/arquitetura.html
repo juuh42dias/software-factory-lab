@@ -859,7 +859,7 @@
             <div class="tb-cell"><dt>Objeto</dt><dd>Fábrica Lab — software factory experimental</dd></div>
             <div class="tb-cell"><dt>Base</dt><dd>Ruby 4.0 · Rails 8.1 · PostgreSQL 17 · Hotwire</dd></div>
             <div class="tb-cell"><dt>Esteira</dt><dd>5 estações · 2 motores · 6 papéis</dd></div>
-            <div class="tb-cell"><dt>Verificação</dt><dd>120 testes · 1.162 asserções · 0 falhas</dd></div>
+            <div class="tb-cell"><dt>Verificação</dt><dd>133 testes · 1.290 asserções · 0 falhas</dd></div>
             <div class="tb-cell"><dt>Merge automático</dt><dd>0 — a palavra final é humana</dd></div>
             <div class="tb-cell"><dt>Natureza</dt><dd>Estudo público · licença MIT</dd></div>
           </dl>
@@ -1167,6 +1167,7 @@
           <div class="prose">
             <p>Em “Precisa de você”, o cartão ganha uma alça (<code>grip</code>) e dois destinos. Soltar em <strong>Entregue</strong> aprova, usando o revisor padrão configurado em Ajustes. Soltar em <strong>Planejado</strong> abre um <code>&lt;dialog&gt;</code> nativo: a decisão é <em>Solicitar mudanças</em> ou <em>Rejeitar</em>, e as notas são obrigatórias — elas viram o feedback que entra automaticamente no próximo prompt. Durante o arraste, as colunas-alvo ganham contorno tracejado azul e a legenda muda para “Solte para aprovar/devolver”.</p>
             <p>Nenhum outro cartão arrasta. “Provando” não vai para “Entregue” porque ainda não tem prova; “Planejado” não vai para “Construindo” porque iniciar execução é papel do formulário <strong>Executar</strong> — o board não finge uma execução que não existe. Toda a regra fica em <code>Factory::TaskMove</code> e <code>Factory::TaskReview</code>, no servidor; o Stimulus só cuida do gesto e do diálogo.</p>
+            <p>Antes de decidir, o revisor pode conferir o que mudou de verdade: o painel <strong>Mudanças no workspace</strong> roda <code>git diff</code> (somente leitura) no workspace do projeto e lista os arquivos alterados com contagem +/−, o diff colorido por arquivo (adicionadas, removidas, contexto e hunks) e os arquivos novos ainda não rastreados. Diffs muito grandes são truncados com aviso e nada é commitado pela fábrica.</p>
           </div>
 
           <!-- Figura 3: Tarefa em revisão -->
@@ -1221,6 +1222,12 @@
 
           <div class="prose">
             <p>O desktop e o mobile contam a mesma história, mas não com a mesma geometria. Em telas largas, as cinco estações cabem lado a lado. Abaixo de 1024 px, a navegação vira barra inferior flutuante e a esteira rola dentro da própria caixa; <strong>Precisa de você</strong> é promovida para a primeira posição visual, porque é a única coluna que exige uma ação humana. As demais continuam a um deslize de distância, com <code>scroll-snap</code> para não parar no meio de um cartão.</p>
+          </div>
+
+          <h3 id="executar-todos">Executar todos os agentes</h3>
+          <div class="prose">
+            <p>Quando o backlog está cheio, o botão <strong>Executar todos (N)</strong> no topo do Trabalho distribui as tarefas em Planejado do escopo atual — o projeto filtrado ou todos os projetos — em rodízio entre os agentes da equipe (líder e agentes OpenCode; subagentes ficam de fora) e cria um <strong>lote</strong>. O lote inicia até o teto de execuções ativas e libera as próximas conforme as atuais terminam, sem precisar clicar de novo.</p>
+            <p>Uma faixa azul <em>Lote #N</em> no quadro mostra quantas tarefas estão em execução, aguardando vaga e finalizadas; cada execução concluída (ou interrompida) libera a próxima vaga. Itens que saem do Planejado ou erram no despacho são pulados com motivo, cliques repetidos não duplicam tarefas e tarefas de projetos sem equipe ficam de fora com aviso. O estado vive no PostgreSQL (<code>run_batches</code>, <code>run_batch_items</code>): se o servidor reiniciar, a varredura de recuperação volta a liberar as vagas.</p>
           </div>
         </section>
         <!-- ===================== 03 · ARQUITETURA ===================== -->
@@ -2212,8 +2219,8 @@ Teste ideias contra dados reais (testes, medições, screenshots) em vez de deba
                 <tr><th>Verificação</th><th>Comando</th><th>Resultado em 30 dez 2026</th></tr>
               </thead>
               <tbody>
-                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>120 execuções</strong> · 1.162 asserções · 0 falhas · 0 erros · 26 arquivos de teste</td></tr>
-                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>105 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
+                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>133 execuções</strong> · 1.290 asserções · 0 falhas · 0 erros · 26 arquivos de teste</td></tr>
+                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>113 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
                 <tr><td>Análise estática de segurança</td><td><code>bin/brakeman --no-pager -q</code></td><td><strong>0 avisos</strong> de segurança</td></tr>
                 <tr><td>Dependências</td><td><code>bin/bundler-audit</code> · <code>bin/importmap audit</code></td><td>Rodam no CI e no <code>bin/ci</code>; a gem <code>supervised_agents</code> está fixada em um commit exato</td></tr>
                 <tr><td>Interface renderizada</td><td>Playwright / Chromium</td><td><div class="td-prose">1440×900 e 390×844 sem rolagem lateral da página; arrastar de “Precisa de você” para Entregue e para Planejado (diálogo com notas) verificado; campo Modo só aparece para a coordenação; limite de 6 cartões por estação com “+N nesta estação”</div></td></tr>
@@ -2298,7 +2305,7 @@ Teste ideias contra dados reais (testes, medições, screenshots) em vez de deba
           </div>
 
           <div class="cmd" aria-label="Comandos de verificação">
-<pre><span class="p">$</span> bin/rails test          <span class="c"># 120 testes, sem rede, sem chave, sem gh</span>
+<pre><span class="p">$</span> bin/rails test          <span class="c"># 133 testes, sem rede, sem chave, sem gh</span>
 <span class="p">$</span> bin/rubocop             <span class="c"># estilo Ruby</span>
 <span class="p">$</span> bin/brakeman            <span class="c"># análise estática de segurança</span>
 <span class="p">$</span> bin/ci                  <span class="c"># pipeline completo: setup, estilo, auditorias, testes e seed</span></pre>

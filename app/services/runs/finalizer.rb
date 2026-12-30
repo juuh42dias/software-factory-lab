@@ -32,6 +32,7 @@ module Runs
           log_event(run, "run_completed", summary: "Execução concluída — aguardando revisão humana")
           finalized = true
         end
+        Runs::BatchPump.pump! if finalized
         finalized
       end
 
@@ -49,6 +50,7 @@ module Runs
           log_event(run, "run_failed", summary: "Execução falhou: #{error.to_s.truncate(140)}", payload: { "error" => error.to_s.truncate(1000) })
           finalized = true
         end
+        Runs::BatchPump.pump! if finalized
         finalized
       end
 
@@ -66,6 +68,7 @@ module Runs
           log_event(run, "run_interrupted", summary: reason.to_s.truncate(160), payload: { "reason" => reason.to_s })
           finalized = true
         end
+        Runs::BatchPump.pump! if finalized
         finalized
       end
 
@@ -82,6 +85,7 @@ module Runs
           log_event(run, "run_cancelled", summary: reason.to_s.truncate(160))
           finalized = true
         end
+        Runs::BatchPump.pump! if finalized
         finalized
       end
 

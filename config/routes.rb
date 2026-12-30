@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   root "board#index"
 
   get "trabalho", to: "board#index", as: :board
+  post "trabalho/executar-todos", to: "board#execute_all", as: :execute_all_board
   get "quadro", to: redirect("/trabalho")
   get "equipe", to: "factory#show", as: :factory
   get "equipe/arvore", to: "factory#tree", as: :tree_factory

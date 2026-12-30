@@ -21,6 +21,7 @@ class Run < ApplicationRecord
   belongs_to :agent
   has_many :run_agents, dependent: :destroy
   has_many :events, -> { order(:occurred_at, :id) }, dependent: :destroy
+  has_many :run_batch_items, dependent: :nullify
 
   validates :engine, inclusion: { in: ENGINES }
   validates :status, inclusion: { in: STATUSES }

@@ -56,6 +56,7 @@ class Agent < ApplicationRecord
   has_many :runs, dependent: :destroy
   has_many :run_agents, dependent: :nullify
   has_many :tasks, dependent: :nullify
+  has_many :run_batch_items, dependent: :destroy
 
   before_validation :ensure_slug
 

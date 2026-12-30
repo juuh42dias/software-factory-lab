@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_193000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -109,6 +109,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_150000) do
     t.index ["agent_id"], name: "index_run_agents_on_agent_id"
     t.index ["run_id", "store_agent_id"], name: "index_run_agents_on_run_id_and_store_agent_id", unique: true, where: "(store_agent_id IS NOT NULL)"
     t.index ["run_id"], name: "index_run_agents_on_run_id"
+  end
+
+  create_table "run_batch_items", force: :cascade do |t|
+    t.bigint "run_batch_id", null: false
+    t.bigint "task_id", null: false
+    t.bigint "agent_id", null: false
+    t.bigint "run_id"
+    t.integer "position", default: 0, null: false
+    t.string "status", default: "waiting", null: false
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["agent_id"], name: "index_run_batch_items_on_agent_id"
+    t.index ["run_batch_id", "position"], name: "index_run_batch_items_on_run_batch_id_and_position"
+    t.index ["run_batch_id", "task_id"], name: "index_run_batch_items_on_run_batch_id_and_task_id", unique: true
+    t.index ["run_id"], name: "index_run_batch_items_on_run_id"
+    t.index ["status"], name: "index_run_batch_items_on_status"
+    t.index ["task_id"], name: "index_run_batch_items_on_task_id"
+  end
+
+  create_table "run_batches", force: :cascade do |t|
+    t.bigint "project_id"
+    t.integer "total_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_run_batches_on_project_id"
   end
 
   create_table "runs", force: :cascade do |t|

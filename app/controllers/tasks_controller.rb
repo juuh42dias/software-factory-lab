@@ -13,6 +13,7 @@ class TasksController < ApplicationController
   def show
     load_panel_data
     @agents = runnable_agents(@project)
+    @changes = Workspace::Diff.call(@project)
   end
 
   def panel

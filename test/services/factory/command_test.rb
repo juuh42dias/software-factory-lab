@@ -47,4 +47,11 @@ class Factory::CommandTest < ActiveSupport::TestCase
     assert_equal "erro: café", result.stderr
     assert_equal "Commit: Corrige o rodapé — ação", "Commit: #{result.stdout}"
   end
+
+  test "limita a saída ao máximo de bytes configurado" do
+    result = Factory::Command.run(RbConfig.ruby, "-e", "print 'a' * 500", max_output_bytes: 100)
+
+    assert result.success?
+    assert_equal 100, result.stdout.bytesize
+  end
 end

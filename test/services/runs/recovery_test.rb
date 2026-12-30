@@ -43,4 +43,26 @@ class Runs::RecoveryTest < ActiveSupport::TestCase
     assert_includes run.error, "sessão OpenCode não foi criada"
     assert_equal "open", @task.reload.status
   end
+
+  test "varredura também libera item de lote que aguardava vaga" do
+    Setting.set("max_active_runs", 1)
+    create_opencode_agent(@project, name: "Arquiteto", opencode_agent: "arquiteto", slug: "arquiteto")
+    primeira = create_task(@project, title: "Primeira")
+    segunda = create_task(@project, title: "Segunda")
+
+    with_env("OPENCODE_API_KEY_SELF_AGENT" => "oc_sk_teste") do
+      batch = Runs::Batch.run!(tasks: [ primeira, segunda ], project: @project).batch
+      assert_equal [ "dispatched", "waiting" ], batch.items.map(&:status)
+
+      # Simula execução que terminou sem passar pelo Finalizer (ex.: restart no meio).
+      batch.items.first.run.update_columns(status: "completed", finished_at: Time.current)
+
+      assert_enqueued_jobs 1, only: RunJob do
+        Runs::Recovery.sweep!(force: true)
+      end
+      assert_equal [ "dispatched", "dispatched" ], batch.items.reload.map(&:status)
+    end
+  ensure
+    Setting.reset!("max_active_runs")
+  end
 end

@@ -267,4 +267,78 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
       assert_includes response.body, "main"
     end
   end
+
+  test "trabalho executa todos os agentes em lote e mostra o progresso enquanto o lote anda" do
+    Setting.set("max_active_runs", 2)
+    pintor = create_opencode_agent(@project, name: "Pintor", opencode_agent: "pintor", slug: "pintor", position: 10)
+    3.times { |i| create_task(@project, title: "Fila #{i}") }
+
+    with_env("OPENCODE_API_KEY_SELF_AGENT" => "oc_sk_teste") do
+      get root_path
+      assert_response :success
+      assert_select "form[action='#{execute_all_board_path}'] button", text: /Executar todos \(3\)/
+
+      post execute_all_board_path, params: { project: @project.slug }
+      assert_response :see_other
+      assert_redirected_to board_path(project: @project.slug)
+      follow_redirect!
+      assert_response :success
+
+      batch = RunBatch.last
+      assert_equal [ @leader.id, pintor.id, @leader.id ], batch.items.map(&:agent_id)
+      assert_equal [ "dispatched", "dispatched", "waiting" ], batch.items.map(&:status)
+      assert_equal 2, Run.count
+      assert_includes response.body, "Executar todos: 3 tarefas de Café Gelado distribuídas entre 2 agentes (Vitrine e Pintor)."
+      assert_includes response.body, "2 iniciadas agora e 1 aguardando vaga"
+      assert_select ".board-batch", count: 1
+      assert_select ".board-batch", text: /Lote ##{batch.id}/
+      assert_select ".board-batch", text: /2 em execução/
+      assert_select ".board-batch", text: /1 aguardando vaga/
+      assert_select "form[action='#{execute_all_board_path}']", count: 0
+    end
+  ensure
+    Setting.reset!("max_active_runs")
+  end
+
+  test "executar todos sem equipe avisa e não cria lote" do
+    sem_equipe = create_project(name: "Sem equipe")
+    create_task(sem_equipe, title: "Órfã")
+
+    assert_no_difference -> { RunBatch.count } do
+      post execute_all_board_path, params: { project: sem_equipe.slug }
+    end
+    assert_redirected_to board_path(project: sem_equipe.slug)
+    follow_redirect!
+    assert_includes response.body, "sem equipe de agentes"
+    assert_select ".board-batch", count: 0
+  end
+
+  test "tarefa em revisão mostra as mudanças do workspace via git diff" do
+    with_temp_dir do |dir|
+      git = ->(*args, env: {}) { system(env, "git", "-C", dir, *args, out: File::NULL, err: File::NULL) }
+      assert git.call("init", "-q")
+      File.write(File.join(dir, "app.txt"), "linha um\nlinha dois\n")
+      assert git.call("add", "app.txt")
+      identity = { "GIT_AUTHOR_NAME" => "Teste", "GIT_AUTHOR_EMAIL" => "teste@example.com",
+                   "GIT_COMMITTER_NAME" => "Teste", "GIT_COMMITTER_EMAIL" => "teste@example.com" }
+      assert git.call("commit", "-q", "-m", "Base", env: identity)
+      File.write(File.join(dir, "app.txt"), "linha um\nlinha nova <script>alert(1)</script>\n")
+      File.write(File.join(dir, "novo.txt"), "novo\n")
+
+      project = create_project(name: "Com diff", workspace_path: dir)
+      task = create_task(project, title: "Revisar diff", status: "in_review")
+      create_run(task, create_leader(project), status: "completed", result: "Feito", started_at: 1.minute.ago, finished_at: Time.current, duration_ms: 1000)
+
+      get task_path(task)
+      assert_response :success
+      assert_select ".changes-panel", count: 1
+      assert_select ".changes-panel .panel-title", text: "Mudanças no workspace"
+      assert_includes response.body, "app.txt"
+      assert_includes response.body, "&lt;script&gt;alert(1)&lt;/script&gt;"
+      assert_not_includes response.body, "<script>alert(1)</script>"
+      assert_includes response.body, "novo.txt"
+      assert_select ".diff-line.diff-add", text: /linha nova/
+      assert_select ".diff-line.diff-del", text: /linha dois/
+    end
+  end
 end
