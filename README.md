@@ -110,13 +110,13 @@ Para exercitar a fábrica de ponta a ponta, foi criado o mini projeto de estudo 
 | [#1 Busca por nome no cardápio](https://github.com/juuh42dias/mini-cafe-gelado/issues/1) | OpenCode (`Pedreiro`) | Importada do GitHub → checks configurados (`node --test`, sintaxe JS) → agente editou `menu.js`, `app.js`, `index.html`, `styles.css` e testes em 15 chamadas de ferramenta → 7 testes passando → checks passaram → **aprovada** por revisão humana → commit/merge manual fechou a issue. |
 | [#2 Selo “mais pedido”](https://github.com/juuh42dias/mini-cafe-gelado/issues/2) | OpenCode (`Pedreiro`) | Executada em uma branch → checks + revisão humana → PR [#5](https://github.com/juuh42dias/mini-cafe-gelado/pull/5) aberto e sincronizado na tarefa (`pr_state: open → merged`) → merge manual → importação seguinte marcou a issue como fechada sem alterar o aceite. |
 | [#3 Seção de depoimentos](https://github.com/juuh42dias/mini-cafe-gelado/issues/3) | Equipe supervisionada (`Encarregado`) | O mestre de obras delegou a `Arquiteto`, `Engenheiro` e `Pintor`; entregou a especificação e os textos finais da seção; **aprovada** como especificação para implementação posterior. |
-| [#4 Botão de pedido no WhatsApp](https://github.com/juuh42dias/mini-cafe-gelado/issues/4) | — | Continua no backlog (issue aberta), pronta para despacho. |
+| [#4 Botão de pedido no WhatsApp](https://github.com/juuh42dias/mini-cafe-gelado/issues/4) | OpenCode (`Pintor`) | Executada com os **Acordos da obra** no prompt e a esteira de prova: `opencode-go/deepseek-v4.1-flash`, Run #8 concluída em 44,4 s (30.743 tokens de entrada + saída), 6 arquivos (+118/−4), check `node --test` com 11/11 → prova pronta → **Precisa de você**, aguardando aceite humano. |
 
-Os registros dessa execução (issues, PR, commits e o diff gerado pelos agentes) estão no repositório do mini projeto; o banco local da fábrica é descartável (`bin/rails db:seed` recria o demo). *Nota:* no teste acima o shell estava liberado na sessão (o agente rodou `node --test` por conta própria). Hoje o padrão é **sem shell** — os testes continuam sendo executados pelos Checks da fábrica, e o shell pode ser reativado conscientemente em Ajustes.
+Os registros dessa execução (issues, PR, commits e o diff gerado pelos agentes) estão no repositório do mini projeto; o banco local da fábrica é descartável (`bin/rails db:seed` recria o demo). *Nota:* no teste acima o shell estava liberado na sessão (o agente rodou `node --test` por conta própria). Hoje o padrão é **sem shell** — os testes continuam sendo executados pelos Checks da fábrica, e o shell pode ser reativado conscientemente em Ajustes. Na execução mais recente (Pintor, Run #8), o diff segue no workspace do mini-café e a tarefa aguarda o aceite humano: o estado é `in_review` com prova pronta, então o cartão aparece em **Precisa de você** — não em Entregue. O passo a passo e os números estão no [Manual do projeto](public/docs/arquitetura.html).
 
 ## Arquitetura
 
-📐 **Documento de arquitetura visual (HTML + Mermaid): [`public/docs/arquitetura.html`](public/docs/arquitetura.html)** — decisões (ADRs), diagramas de containers, componentes, dados (ER), sequência dos dois motores, máquinas de estado e fluxos de recuperação/GitHub. Com o servidor no ar, abra [`/docs/arquitetura.html`](http://localhost:3000/docs/arquitetura.html).
+📐 **Manual do projeto (HTML único, offline): [`public/docs/arquitetura.html`](public/docs/arquitetura.html)** — 11 capítulos com o problema e a tese, a esteira estação por estação, arquitetura em uma página, os dois motores e a equipe de obra, modelo de dados, 16 decisões de arquitetura (com o porquê e o custo), segurança, a prova real no mini-café, qualidade, operação e referências. Diagramas em SVG, capturas reais e um laboratório interativo da prova; fontes, imagens e estilos embutidos (sem CDN, sem Mermaid, nenhuma requisição externa). Com o servidor no ar, abra [`/docs/arquitetura.html`](http://localhost:3000/docs/arquitetura.html). A fonte editável vive em [`docs/manual/`](docs/manual/) e é montada com `ruby docs/manual/build.rb`.
 
 ```text
 Navegador
@@ -198,14 +198,14 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 
 ## Como usar
 
-1. **Abra um projeto.** Em *Fábrica → Novo projeto*, escolha uma pasta local existente com **Escolher pasta…** (o seletor navega as raízes permitidas e preenche o repositório GitHub se a pasta for um clone) ou informe a URL de um repositório GitHub. Na página do projeto, use **Clonar repositório** (quando a pasta ainda não existe) e **Atualizar (git pull)** para manter o workspace em dia. Sem pasta escolhida, o projeto usa `~/fabrica-lab-workspaces/<slug>`.
-2. **Crie ou importe uma tarefa.** Em *Entregas → Nova tarefa*, no **Quadro** (coluna Aberta), ou configure o repositório GitHub de um projeto e use **Importar issues abertas** (na página do projeto, no Quadro ou *Importar do GitHub* em Entregas). Em *Exportar issues (JSON)* o projeto baixa todas as issues do repositório; na tarefa, **Publicar como issue no GitHub** cria uma issue a partir do pedido local.
-3. **Despache um agente.** Na tarefa, escolha o agente e o modo:
-   - `Mestre de Obras (Equipe supervisionada)` + **IA real (OpenCode Go)** ou **Simulação (mock)**;
-   - `Pedreiro (agente OpenCode)` para editar o workspace (shell desligado por padrão; ative em Ajustes se quiser que o agente execute comandos).
+1. **Abra um projeto.** Em **Equipe → Novo projeto**, escolha uma pasta local existente com **Escolher pasta…** (o seletor navega as raízes permitidas e preenche o repositório GitHub se a pasta for um clone) ou informe a URL de um repositório GitHub. Na página do projeto, use **Clonar repositório** (quando a pasta ainda não existe) e **Atualizar (git pull)** para manter o workspace em dia. Sem pasta escolhida, o projeto usa `~/fabrica-lab-workspaces/<slug>`.
+2. **Crie ou importe uma tarefa.** Em *Entregas → Nova tarefa*, no **Trabalho** (coluna Planejado → *Adicionar em Planejado* ou botão *+ Nova tarefa*), ou configure o repositório GitHub de um projeto e use **Importar issues abertas** (na página do projeto, no Trabalho ou em *Importar do GitHub* em Entregas). Em *Exportar issues (JSON)* o projeto baixa todas as issues do repositório; na tarefa, **Publicar como issue no GitHub** cria uma issue a partir do pedido local.
+3. **Despache um agente.** Na tarefa (painel **Executar**) ou pelo cartão **Despachar** na esteira, escolha o agente:
+   - **Coordenação** (`Mestre de Obras`/`Encarregado`, equipe supervisionada): escolha **IA real (OpenCode Go)** ou **Simulação (mock)** — o campo *Modo* só aparece aqui;
+   - **Equipe de obra** (`Arquiteto`, `Engenheiro`, `Pintor` ou `Pedreiro`, agentes OpenCode): edita o workspace (shell desligado por padrão; ative em Ajustes se quiser que o agente execute comandos).
 4. **Acompanhe ao vivo.** A página da execução atualiza status, agentes, resultado e linha do tempo sozinha. Você pode sair — o estado fica salvo.
 5. **Verifique.** Adicione checks (ex.: `node --test`, `bin/rails test`, `bin/rubocop`) e rode. Cada check guarda saída, código de saída, duração e revisão git.
-6. **Revise.** Com a tarefa *Em revisão*, registre **Aprovar**, **Solicitar mudanças** ou **Rejeitar** com notas na tarefa — ou arraste o cartão no **Quadro** para *Aprovada* ou *Devolvidas* (a devolução pede notas). O aceite é humano; o merge é feito por você no GitHub (a fábrica pode sincronizar o estado do PR via `gh`).
+6. **Revise quando a prova estiver pronta.** Em revisão, a tarefa aparece em **Provando** enquanto faltar execução com resultado ou checks verdes, e em **Precisa de você** quando a prova fecha. Na página da tarefa, o painel **Decisão humana** abre com o checklist de prova e o formulário **Aprovar / Solicitar mudanças / Rejeitar** (notas obrigatórias ao devolver ou rejeitar). No **Trabalho**, só cartões de *Precisa de você* arrastam: solte em **Entregue** para aprovar ou em **Planejado** para devolver com notas. O aceite é humano; o merge é feito por você no GitHub (a fábrica pode sincronizar o estado do PR via `gh`).
 7. **Recupere quando precisar.** **Interromper** (SIGTERM ou `/interrupt`) preserva o checkpoint; **Retomar** continua do último passo commitado no SQLite. **Executar novamente** cria uma nova tentativa.
 
 ### Rotas principais
@@ -223,7 +223,7 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 | `/diretorios` | JSON somente leitura das pastas permitidas (usado pelo seletor) |
 | `/painel` | Métricas e atividade recente |
 | `/ajustes` | Chave, políticas, servidor OpenCode, workspace |
-| `/docs/arquitetura.html` | Documento de arquitetura com diagramas Mermaid |
+| `/docs/arquitetura.html` | Manual do projeto (HTML único, offline): arquitetura, esteira, ADRs, dados e prova real |
 
 ## Testes e qualidade
 
@@ -253,7 +253,8 @@ Próximos passos possíveis: isolamento por container/worktree por execução, a
 
 ## Documentos e referências
 
-- [`public/docs/arquitetura.html`](public/docs/arquitetura.html) — arquitetura, ADRs, fluxos e diagramas Mermaid.
+- [`public/docs/arquitetura.html`](public/docs/arquitetura.html) — **Manual do projeto** visual (HTML único, offline): visão geral, esteira e prova, arquitetura, motores, dados, 16 ADRs, segurança, prova real, qualidade e operação.
+- [`docs/manual/`](docs/manual/) — fonte do manual (`fonte` em partes HTML, capturas WebP e `build.rb`, que embute fontes e imagens e gera `public/docs/arquitetura.html`).
 - [`SECURITY.md`](SECURITY.md) — postura de segurança e canal para reportar vulnerabilidades.
 - [`PRODUCT.md`](PRODUCT.md) — problema, jobs, princípios e não-objetivos.
 - [`DESIGN.md`](DESIGN.md) — sistema visual, tokens e componentes.

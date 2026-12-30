@@ -198,7 +198,9 @@ ul, ol { margin: 0; }
 .side-status-text { margin: 7px 0 9px; font-size: 11.5px; line-height: 1.55; color: var(--text-3); }
 .side-status-link { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--accent-strong); text-decoration: none; }
 .side-status-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.side-note { margin: 12px 4px 0; font-size: 11px; line-height: 1.5; color: var(--text-4); }
+.side-note { margin: 12px 4px 0; font-size: 11px; line-height: 1.55; color: var(--text-4); }
+.side-note a { color: var(--text-3); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+.side-note a:hover { color: var(--accent-strong); text-decoration-color: var(--accent-line); }
 
 /* Mobile topbar + bottom nav */
 .topbar { display: none; }

@@ -1,0 +1,618 @@
+        <!-- ===================== 03 · ARQUITETURA ===================== -->
+        <section class="chapter" id="arquitetura" aria-labelledby="arquitetura-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">03</span>
+            <h2 class="chapter-title" id="arquitetura-titulo">Arquitetura em uma página</h2>
+            <p class="chapter-dek">Um monólito Rails, dois processos filhos e três fontes de verdade. Nenhuma chamada a modelo de IA acontece dentro do processo web.</p>
+          </header>
+
+          <div class="prose">
+            <p class="lead">A regra de fronteira é simples: o processo Rails <strong>nunca chama um modelo de IA diretamente</strong>. Ele orquestra, persiste e observa. Quem fala com modelos são processos filhos — o CLI <code>supervised-agents</code> e o servidor <code>opencode serve</code> —, cada um com ciclo de vida próprio, estado próprio e o mínimo de ambiente para funcionar.</p>
+            <p>Isso dá três consequências práticas. Primeiro, uma falha ou travamento de IA não derruba a interface. Segundo, o estado durável de uma execução vive no processo que a executa (um SQLite por Run), não em memória do Puma. Terceiro, segredos só chegam a quem precisa deles: a chave de IA é injetada no filho certo, sob outro nome, e o resto do ambiente do Rails fica de fora.</p>
+          </div>
+
+          <figure class="diagram" aria-labelledby="fig-arq-cap">
+            <div class="diagram-frame">
+              <div class="diagram-scroll">
+                <svg viewBox="0 0 1104 780" role="img" aria-labelledby="arq-titulo arq-desc" xmlns="http://www.w3.org/2000/svg">
+                  <title id="arq-titulo">Diagrama de containers da Fábrica Lab</title>
+                  <desc id="arq-desc">O navegador fala com o processo Rails da Fábrica Lab, que guarda seu estado no PostgreSQL. Rails envia trabalho ao servidor opencode serve, ao CLI supervised-agents e ao GitHub via gh CLI. O servidor OpenCode lê e edita o workspace do projeto; o CLI guarda um SQLite por Run. Os dois filhos usam o gateway de inferência com a chave que só existe no ambiente.</desc>
+                  <defs>
+                    <marker id="m-arch" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.8 8 5l-6.5 3.2" fill="none" stroke="#8b9db0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+                    <marker id="m-arch-blue" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.8 8 5l-6.5 3.2" fill="none" stroke="#7fb2ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+                    <marker id="m-arch-amber" viewBox="0 0 10 10" refX="8.2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.8 8 5l-6.5 3.2" fill="none" stroke="#ffb14a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+                  </defs>
+
+                  <!-- Navegador -->
+                  <rect class="dg-box" x="24" y="22" width="500" height="56" rx="12"/>
+                  <text class="svg-box-title" x="42" y="46">Operador / revisor</text>
+                  <text class="svg-small" x="42" y="64">navegador · desktop e mobile · clique, arraste e decisão humana</text>
+                  <line class="dg-line" x1="120" y1="78" x2="120" y2="104" marker-end="url(#m-arch)"/>
+                  <text class="svg-mono" x="132" y="97">HTTP</text>
+
+                  <!-- Legenda -->
+                  <rect class="dg-box-deep" x="592" y="22" width="472" height="56" rx="12"/>
+                  <line x1="610" y1="53" x2="634" y2="53" stroke="#8b9db0" stroke-width="1.5" marker-end="url(#m-arch)"/>
+                  <text class="svg-small" x="642" y="57">chamada síncrona</text>
+                  <line x1="742" y1="53" x2="764" y2="53" stroke="#7fb2ff" stroke-width="1.5" stroke-dasharray="4 4"/>
+                  <text class="svg-small" x="772" y="57">processo filho</text>
+                  <rect x="884" y="43" width="34" height="20" rx="5" fill="#1c160c" stroke="rgba(255,177,74,.5)"/>
+                  <text x="901" y="56.5" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#ffc678">ENV</text>
+                  <text class="svg-small" x="924" y="57">segredo só no ambiente</text>
+
+                  <!-- Rails -->
+                  <rect class="dg-group" x="24" y="110" width="500" height="470" rx="16"/>
+                  <text x="44" y="139" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="23" letter-spacing="0.03em" fill="#eef3f7">FÁBRICA LAB</text>
+                  <text class="svg-mono" x="504" y="137" text-anchor="end">processo Rails · Puma</text>
+
+                  <!-- Telas + Controllers -->
+                  <rect class="dg-box-blue" x="44" y="152" width="460" height="60" rx="10"/>
+                  <text class="svg-box-title" x="58" y="177">Telas + Controllers</text>
+                  <text class="svg-small" x="58" y="196">ERB · Hotwire/Stimulus · polling dirigido a regiões [data-live]</text>
+
+                  <!-- Serviços -->
+                  <rect class="dg-box" x="44" y="224" width="460" height="144" rx="10"/>
+                  <text class="svg-box-title" x="58" y="247">Serviços</text>
+                  <text class="svg-mono" x="490" y="246" text-anchor="end">app/services · regras fora do controller</text>
+                  <text class="svg-col-head" x="52" y="266">Factory::</text>
+                  <text class="svg-mono-dim" x="52" y="283">TaskPrompt</text>
+                  <text class="svg-mono-dim" x="52" y="299">Proof</text>
+                  <text class="svg-mono-dim" x="52" y="315">Stations</text>
+                  <text class="svg-mono-dim" x="52" y="331">TaskReview</text>
+                  <text class="svg-mono-dim" x="52" y="347">TaskMove</text>
+                  <text class="svg-mono-dim" x="52" y="363">Metrics</text>
+
+                  <text class="svg-col-head" x="178" y="266">Runs:: · Checks::</text>
+                  <text class="svg-mono-dim" x="178" y="283">Dispatcher</text>
+                  <text class="svg-mono-dim" x="178" y="299">Finalizer</text>
+                  <text class="svg-mono-dim" x="178" y="315">Interrupter</text>
+                  <text class="svg-mono-dim" x="178" y="331">Recovery</text>
+                  <text class="svg-mono-dim" x="178" y="347">Runner</text>
+                  <text class="svg-mono-dim" x="178" y="363">Github::IssueImport</text>
+
+                  <text class="svg-col-head" x="336" y="266">OpenCode::</text>
+                  <text class="svg-mono-dim" x="336" y="283">Client</text>
+                  <text class="svg-mono-dim" x="336" y="299">Inference</text>
+                  <text class="svg-mono-dim" x="336" y="315">ServerManager</text>
+                  <text class="svg-mono-dim" x="336" y="331">Permissions</text>
+                  <text class="svg-mono-dim" x="336" y="347">AgentCatalog</text>
+                  <text class="svg-mono-dim" x="336" y="363">Workspace::Browser</text>
+
+                  <!-- Jobs -->
+                  <rect class="dg-box" x="44" y="384" width="222" height="72" rx="10"/>
+                  <text class="svg-box-title" x="58" y="406">Jobs</text>
+                  <text class="svg-small" x="58" y="424">RunJob (start · resume · watch)</text>
+                  <text class="svg-small" x="58" y="440">CheckExecutionJob</text>
+
+                  <!-- ENV -->
+                  <rect class="dg-box-amber" x="282" y="384" width="222" height="72" rx="10"/>
+                  <text x="296" y="406" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="17" fill="#ffd9a6">Segredos só no ENV</text>
+                  <text x="296" y="425" font-family="Geist Mono, monospace" font-size="9.5" fill="#ffc678">OPENCODE_API_KEY_SELF_AGENT</text>
+                  <text class="svg-small" x="296" y="441">lida do ambiente · allowlist de URL</text>
+
+                  <!-- Borda -->
+                  <rect class="dg-box-deep" x="44" y="468" width="460" height="92" rx="10"/>
+                  <text class="svg-box-title" x="58" y="490">Borda e guardas</text>
+                  <text class="svg-small" x="58" y="509">HTTP Basic opcional em toda a interface (FACTORY_AUTH_USER/PASSWORD)</text>
+                  <text class="svg-small" x="58" y="525">CSP sem CDN · scripts com nonce · headers restritivos</text>
+                  <text class="svg-small" x="58" y="541">Factory::ChildEnv: filhos herdam só PATH, HOME, LANG, TMPDIR…</text>
+
+                  <!-- PostgreSQL -->
+                  <rect class="dg-box" x="24" y="630" width="500" height="118" rx="12"/>
+                  <text class="svg-box-title" x="42" y="660" font-size="21">PostgreSQL 17</text>
+                  <text class="svg-mono" x="506" y="658" text-anchor="end">fonte de verdade da UI</text>
+                  <text class="svg-mono-dim" x="42" y="683">projects · agents · tasks · runs</text>
+                  <text class="svg-mono-dim" x="42" y="699">run_agents · events · checks · settings</text>
+                  <text class="svg-small" x="42" y="723">8 tabelas · transações com lock · índices únicos parciais no espelho</text>
+                  <line class="dg-line" x1="120" y1="580" x2="120" y2="624" marker-end="url(#m-arch)"/>
+                  <text class="svg-small" x="132" y="606">ActiveRecord</text>
+
+                  <!-- opencode serve -->
+                  <rect class="dg-box-blue" x="592" y="110" width="472" height="136" rx="12"/>
+                  <text class="svg-box-title" x="610" y="141" font-size="22">opencode serve</text>
+                  <text class="svg-mono" x="1046" y="139" text-anchor="end">processo filho · XDG isolado</text>
+                  <text class="svg-small" x="610" y="162">Servidor OpenCode da fábrica em loopback: porta livre e senha aleatória.</text>
+                  <text class="svg-small" x="610" y="179">XDG em storage/opencode · AgentCatalog copia config/opencode/agents/*.md</text>
+                  <text class="svg-small" x="610" y="196">e linka a skill impeccable por symlink em config/opencode/skills.</text>
+                  <rect class="dg-box-chip-bg" x="610" y="210" width="136" height="20" rx="10"/>
+                  <text class="svg-box-chip" x="678" y="223" text-anchor="middle">agents versionados</text>
+                  <rect class="dg-box-chip-bg" x="754" y="210" width="118" height="20" rx="10"/>
+                  <text class="svg-box-chip" x="813" y="223" text-anchor="middle">skill impeccable</text>
+                  <rect class="dg-box-chip-bg" x="880" y="210" width="158" height="20" rx="10"/>
+                  <text class="svg-box-chip" x="959" y="223" text-anchor="middle">permissões por sessão</text>
+                  <line class="dg-line" x1="524" y1="170" x2="586" y2="170" marker-end="url(#m-arch)"/>
+                  <text x="555" y="162" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" font-weight="500" fill="#8bb9ff" letter-spacing="0.03em">HTTP /api</text>
+
+                  <!-- supervised-agents CLI -->
+                  <rect class="dg-box-blue" x="592" y="264" width="228" height="106" rx="12"/>
+                  <text class="svg-box-title" x="606" y="288">supervised-agents CLI</text>
+                  <text class="svg-mono" x="606" y="304">processo filho</text>
+                  <text class="svg-small" x="606" y="322">Actor Model + SQLite WAL.</text>
+                  <text class="svg-small" x="606" y="337">Um <tspan font-family="Geist Mono, monospace" font-size="10.5">run-N.sqlite3</tspan> por Run,</text>
+                  <text class="svg-small" x="606" y="352">com checkpoint e retomada.</text>
+                  <line class="dg-line" x1="524" y1="317" x2="586" y2="317" marker-end="url(#m-arch)"/>
+                  <text class="svg-small" x="555" y="309" text-anchor="middle">spawn</text>
+
+                  <!-- Workspace -->
+                  <rect class="dg-box" x="836" y="264" width="228" height="106" rx="12"/>
+                  <text class="svg-box-title" x="850" y="288">Workspace do projeto</text>
+                  <text class="svg-mono" x="850" y="304">pasta local · git</text>
+                  <text class="svg-small" x="850" y="322">opencode lê e edita arquivos.</text>
+                  <text class="svg-small" x="850" y="337">Checks rodam <tspan font-family="Geist Mono, monospace" font-size="10.5">bash -lc</tspan> aqui,</text>
+                  <text class="svg-small" x="850" y="352">com ambiente mínimo e timeout.</text>
+                  <line class="dg-line" x1="950" y1="246" x2="950" y2="258" marker-end="url(#m-arch)"/>
+                  <text class="svg-small" x="962" y="256">arquivos</text>
+
+                  <!-- Gateway -->
+                  <rect class="dg-box" x="592" y="460" width="472" height="92" rx="12"/>
+                  <text class="svg-box-title" x="610" y="490">Gateway OpenCode Go / Inference</text>
+                  <text class="svg-mono" x="1046" y="488" text-anchor="end">openai-compatible</text>
+                  <text class="svg-small" x="610" y="510">HTTPS em opencode.ai (allowlist) · inferência para os dois filhos</text>
+                  <text class="svg-small" x="610" y="527">A chave do ENV vira <tspan font-family="Geist Mono, monospace" font-size="10.5">OPENAI_API_KEY</tspan> no CLI e <tspan font-family="Geist Mono, monospace" font-size="10.5">OPENCODE_API_KEY</tspan> no servidor.</text>
+                  <line class="dg-line" x1="706" y1="370" x2="706" y2="454" marker-end="url(#m-arch)"/>
+                  <text class="svg-small" x="718" y="411">inferência</text>
+                  <text x="718" y="426" font-family="Geist Mono, monospace" font-size="9.5" fill="#ffc678">OPENAI_API_KEY</text>
+                  <path class="dg-line-dim" d="M1064 180H1088V506H1068" marker-end="url(#m-arch)"/>
+
+                  <!-- GitHub -->
+                  <rect class="dg-box" x="592" y="580" width="472" height="88" rx="12"/>
+                  <text class="svg-box-title" x="610" y="608">GitHub · issues e pull requests</text>
+                  <text class="svg-mono" x="1046" y="606" text-anchor="end">via gh CLI</text>
+                  <text class="svg-small" x="610" y="627">Sem OAuth: gh issue list/create e gh pr view usando o gh autenticado.</text>
+                  <text class="svg-small" x="610" y="643">Issues viram tarefas por (projeto, número); o PR é contexto opcional.</text>
+                  <path class="dg-line" d="M500 580V624H586" marker-end="url(#m-arch)"/>
+                  <text class="svg-small" x="548" y="616" text-anchor="middle">gh CLI</text>
+
+                  <!-- Três verdades -->
+                  <rect class="dg-box-deep" x="592" y="690" width="472" height="44" rx="10"/>
+                  <text x="828" y="716" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="500" letter-spacing="0.04em" fill="#b8c6d2">TRÊS VERDADES · PostgreSQL = UI · SQLite = execução · Git = código</text>
+                </svg>
+              </div>
+              <p class="scroll-hint">Deslize o diagrama na horizontal para ver tudo →</p>
+            </div>
+            <figcaption class="fig-cap" id="fig-arq-cap"><span class="fig-tag">Fig. 6</span><span><strong>Containers e fronteiras.</strong> O que está dentro do processo Rails compartilha transações e lock; o que está à direita vive em outros processos, com estado próprio, e pode falhar sem derrubar a interface. A chave de IA atravessa uma única porta: a variável de ambiente, injetada só no filho que precisa dela.</span></figcaption>
+          </figure>
+
+          <div class="triple">
+            <div class="triple-col">
+              <h3>Processo Rails: orquestra e mostra</h3>
+              <p>Controllers finos, serviços de domínio e jobs. É o único que fala com o PostgreSQL e o único que conhece regras de negócio. Não mantém IA em memória nem espera um modelo responder para servir uma página.</p>
+            </div>
+            <div class="triple-col">
+              <h3>Processos filhos: executam e falham sozinhos</h3>
+              <p>O CLI supervisionado, o servidor OpenCode e os checks. Recebem ambiente mínimo montado por <code>Factory::ChildEnv</code>, têm grupo de processos próprio e podem ser interrompidos sem levar o Puma junto.</p>
+            </div>
+            <div class="triple-col">
+              <h3>Três verdades: cada uma responde por algo</h3>
+              <p>PostgreSQL é a verdade da interface; o SQLite de cada Run é a verdade durável da execução; o workspace Git é a verdade do código. O Rails só lê o SQLite e espelha o que importa de forma idempotente.</p>
+            </div>
+          </div>
+
+          <div class="table-wrap" role="region" aria-label="Tabela: o que roda onde" tabindex="0">
+            <table class="data min">
+              <thead>
+                <tr><th>Componente</th><th>Onde roda</th><th>Estado durável</th><th>Credencial que recebe</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Fábrica Lab (Rails 8.1)</td><td>Processo Puma</td><td>PostgreSQL 17</td><td>Lê o ENV; nunca persiste a chave</td></tr>
+                <tr><td>Equipe supervisionada</td><td>CLI <code>supervised-agents</code> filho, por Run</td><td>SQLite WAL em <code>storage/supervised/runs/</code></td><td><code>OPENAI_API_KEY</code> só quando o provedor é real</td></tr>
+                <tr><td>Sessão OpenCode</td><td><code>opencode serve</code> filho, em loopback</td><td>Sessão no XDG em <code>storage/opencode/</code></td><td><code>OPENCODE_API_KEY</code>, quando definida</td></tr>
+                <tr><td>Checks</td><td><code>bash -lc</code> no workspace do projeto</td><td>Saída, código, duração e revisão no PostgreSQL</td><td>Nenhuma: ambiente mínimo + <code>CI=1</code></td></tr>
+                <tr><td>GitHub</td><td><code>gh</code> CLI via <code>Factory::Command</code></td><td>Vínculo por número da issue/PR no PostgreSQL</td><td>Token do <code>gh</code> na máquina (não é copiado)</td></tr>
+                <tr><td>Inferência</td><td>Gateway HTTPS em <code>opencode.ai</code></td><td>Uso/tokens da sessão OpenCode no PostgreSQL</td><td>Chave do ENV, só no processo filho</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================== 04 · MOTORES E EQUIPE ===================== -->
+        <section class="chapter" id="motores" aria-labelledby="motores-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">04</span>
+            <h2 class="chapter-title" id="motores-titulo">Os dois motores e a equipe de obra</h2>
+            <p class="chapter-dek">Planejar não é editar arquivos. Separar os motores deixou cada um fazer bem a sua parte — e deixou explícito o que cada um não pode fazer.</p>
+          </header>
+
+          <div class="prose">
+            <p class="lead">O mesmo roster de agentes pode executar trabalho de duas formas complementares. A <strong>equipe supervisionada</strong> usa a gem <a href="https://github.com/juuh42dias/supervised-agents" rel="noopener">supervised-agents</a> como processo filho: um líder delega a subagentes, cada passo vira checkpoint em SQLite, falhas e sinais disparam reinícios com orçamento. A <strong>sessão OpenCode</strong> usa um servidor <code>opencode serve</code> dedicado e isolado, com permissões restritas por sessão, para ler e editar arquivos no workspace.</p>
+            <p>Nenhum dos dois tenta ser o outro. Os subagentes do runtime supervisionado não têm shell nem sistema de arquivos: só <code>note</code>, <code>finish</code> e capacidades registradas, como <code>web_search</code>. Por isso o prompt do líder é explícito sobre esse limite; quando o trabalho exige editar código, a execução fica com um agente OpenCode.</p>
+          </div>
+
+          <div class="table-wrap" role="region" aria-label="Tabela comparativa dos dois motores" tabindex="0">
+            <table class="data min">
+              <thead>
+                <tr><th>Dimensão</th><th>Equipe supervisionada</th><th>Sessão OpenCode</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Pergunta que responde</td><td>O que fazer? Como decompor? Qual é o plano, a análise ou a especificação?</td><td>Faça: edite os arquivos do workspace, rode o necessário e entregue a mudança.</td></tr>
+                <tr><td>Processo</td><td>CLI <code>supervised-agents</code>, um por Run</td><td><code>opencode serve</code> da fábrica, uma sessão por Run</td></tr>
+                <tr><td>Estado durável</td><td>SQLite WAL por Run, espelhado em <code>run_agents</code> e <code>events</code></td><td>Sessão no servidor OpenCode; mensagens, ferramentas e uso espelhados em <code>events</code></td></tr>
+                <tr><td>Ferramentas</td><td><code>delegate</code>, <code>finish</code>, <code>note</code> e capacidades registradas. Sem shell, sem arquivos.</td><td>Ler/editar arquivos do workspace. Shell é opt-in; subagente só para o Pedreiro; rede e diretórios externos negados.</td></tr>
+                <tr><td>Papéis no roster</td><td>Líder (Mestre de Obras ou Encarregado) + subagentes criados em execução</td><td>Arquiteto, Engenheiro, Pintor e Pedreiro (primários) + Servente de Pedreiro (subagente)</td></tr>
+                <tr><td>Interromper e retomar</td><td>SIGTERM preserva o checkpoint; <code>resume</code> reabre o mesmo run; <code>watch</code> reconcilia</td><td><code>POST /interrupt</code> ou timeout; <code>watch</code> reacompanha uma sessão existente após restart</td></tr>
+                <tr><td>Uso de IA</td><td>Chama o gateway via <code>OPENAI_API_KEY</code>; a gem não devolve tokens/custo por Run</td><td>Tokens e custo vêm da sessão e alimentam o Painel</td></tr>
+                <tr><td>Combinação recomendada</td><td>Planejar, pesquisar e especificar com o Mestre de Obras</td><td>Implementar com Pedreiro, Pintor, Engenheiro ou Arquiteto</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="lanes">
+            <div class="lane is-sup">
+              <div class="lane-head">
+                <span class="lane-mark" aria-hidden="true">S</span>
+                <h3>Equipe supervisionada</h3>
+              </div>
+              <p class="lane-tag">supervised-agents · Actor Model + SQLite</p>
+              <ol class="lane-steps">
+                <li><span class="lane-step-text"><strong>Dispatcher</strong> valida agente, tarefa e teto de execuções; monta a Run com motor, modelo, orçamentos e prompt.</span></li>
+                <li><span class="lane-step-text"><strong>RunJob(start)</strong> dispara o CLI via <code>Process.spawn</code> com grupo próprio e grava o PID na Run.</span></li>
+                <li><span class="lane-step-text">O CLI cria e evolui <code>run-&lt;id&gt;.sqlite3</code>; o Rails só lê o SQLite, em modo somente leitura.</span></li>
+                <li><span class="lane-step-text">A cada <strong>~0,6 s</strong> o executor espelha agentes e eventos por <code>store_agent_id</code> e <code>store_event_id</code>.</span></li>
+                <li><span class="lane-step-text"><strong>Finalizer</strong> decide com lock: <code>completed</code> → tarefa em <code>in_review</code>; <code>failed</code>/<code>interrupted</code> → volta para <code>open</code>.</span></li>
+                <li><span class="lane-step-text"><code>resume</code> reabre o mesmo run preservando o que já foi commitado; <code>watch</code> reconcilia processo vivo ou órfão.</span></li>
+              </ol>
+            </div>
+            <div class="lane is-oc">
+              <div class="lane-head">
+                <span class="lane-mark" aria-hidden="true">O</span>
+                <h3>Sessão OpenCode</h3>
+              </div>
+              <p class="lane-tag">opencode serve · XDG isolado</p>
+              <ol class="lane-steps">
+                <li><span class="lane-step-text"><strong>Dispatcher</strong> escolhe o agente OpenCode (seu papel e modelo) e o timeout da execução.</span></li>
+                <li><span class="lane-step-text"><strong>ServerManager.client</strong> garante um <code>opencode serve</code> saudável: XDG isolado, porta livre, senha aleatória, health check.</span></li>
+                <li><span class="lane-step-text"><code>create_session</code> envia agente, modelo, diretório = workspace e a política <code>OpenCode::Permissions</code>.</span></li>
+                <li><span class="lane-step-text"><code>prompt</code> envia o objetivo (<code>Factory::TaskPrompt</code>) e a sessão começa a trabalhar no workspace.</span></li>
+                <li><span class="lane-step-text">Polling de <strong>~1 s</strong> espelha mensagens, ferramentas e uso. Pedidos de permissão são negados e registrados.</span></li>
+                <li><span class="lane-step-text">Sessão ociosa → <code>Finalizer.complete!</code>; timeout ou interrupção → <code>interrupt</code>; <code>watch</code> reacompanha.</span></li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="prose">
+            <p><strong>Interromper é diferente de cancelar.</strong> Uma Run na fila é cancelada; uma Run rodando é interrompida — SIGTERM no runtime supervisionado ou <code>POST /interrupt</code> na sessão OpenCode. No caso supervisionado, o checkpoint já gravado em SQLite permanece, e <code>Retomar</code> continua do último passo em vez de recomeçar. Como o job Rails pode se perder num restart, <code>Runs::Recovery.sweep!</code> procura Runs ativas sem atualização há mais de 25 s e enfileira um job de <code>watch</code>: ele reconcilia o estado com o SQLite/sessão ou marca a Run como interrompida, com motivo. Nenhuma execução fica “presa em running” para sempre.</p>
+          </div>
+
+          <!-- Equipe de obra -->
+          <h3 id="equipe-de-obra">A equipe de obra: crachás e limites</h3>
+          <div class="prose">
+            <p>Os títulos são cargos de construção civil, e cada um tem um papel explícito no prompt e no fluxo. Os três primários do OpenCode têm escopos diferentes de propósito; o Pedreiro é o único que pode acionar o subagente de apoio.</p>
+          </div>
+          <div class="table-wrap" role="region" aria-label="Tabela da equipe de obra" tabindex="0">
+            <table class="data roster min">
+              <thead>
+                <tr><th>Papel</th><th>Motor · id</th><th>O que faz</th><th>Limite que importa</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="role-name">Mestre de Obras <span style="color:var(--text-3);font-weight:400">/ Encarregado</span></span><span class="role-sub">coordenação</span></td>
+                  <td><span class="chip is-blue">supervised</span><br><code>leader</code></td>
+                  <td>Coordena o plano, delega partes independentes a subagentes e consolida a entrega.</td>
+                  <td>Não edita arquivos: seu resultado é um plano, análise ou especificação estruturada.</td>
+                </tr>
+                <tr>
+                  <td><span class="role-name">Arquiteto</span><span class="role-sub">engenharia ponta a ponta</span></td>
+                  <td><span class="chip">opencode</span><br><code>arquiteto</code></td>
+                  <td>Olha front e back juntos: fronteiras, contratos, dados, estado e trade-offs; implementa mudanças que cruzam camadas.</td>
+                  <td>Não reescreve partes fora da tarefa; registra decisões e pendências.</td>
+                </tr>
+                <tr>
+                  <td><span class="role-name">Engenheiro</span><span class="role-sub">backend</span></td>
+                  <td><span class="chip">opencode</span><br><code>engenheiro</code></td>
+                  <td>APIs, banco e migrações, regras de negócio, jobs, integrações e testes de backend.</td>
+                  <td>Se a tarefa é essencialmente de interface, aponta o Pintor em vez de alterar a UI sem necessidade.</td>
+                </tr>
+                <tr>
+                  <td><span class="role-name">Pintor</span><span class="role-sub">frontend e design</span></td>
+                  <td><span class="chip is-amber">opencode</span><br><code>pintor</code></td>
+                  <td>Interface, tipografia, cor, estados e responsividade. Usa <strong>sempre</strong> a skill <code>impeccable</code> e verifica o resultado renderizado.</td>
+                  <td>Não diz que verificou sem ter verificado; se não puder renderizar, diz o que ficou pendente.</td>
+                </tr>
+                <tr>
+                  <td><span class="role-name">Pedreiro</span><span class="role-sub">full-stack sênior</span></td>
+                  <td><span class="chip is-amber">opencode</span><br><code>pedreiro</code></td>
+                  <td>Implementa de ponta a ponta — front, back, testes, documentação — e pode delegar apoio ao Servente de Pedreiro.</td>
+                  <td>É o único agente com permissão de acionar subagente; ainda assim, arquitetura e validação final são dele.</td>
+                </tr>
+                <tr>
+                  <td><span class="role-name">Servente de Pedreiro</span><span class="role-sub">apoio</span></td>
+                  <td><span class="chip">subagente</span><br><code>servente-de-pedreiro</code></td>
+                  <td>Localiza arquivos e símbolos, resume módulos, roda testes pontuais e executa tarefas mecânicas dentro do escopo recebido.</td>
+                  <td>Não decide arquitetura nem altera contratos; devolve evidências curtas ao Pedreiro.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">Os prompts versionados vivem em <code>config/opencode/agents/*.md</code>. O <code>OpenCode::AgentCatalog</code> os copia para o XDG isolado do servidor a cada subida e linka a skill <code>impeccable</code> por symlink somente leitura — sem herdar o restante da configuração pessoal do OpenCode.</p>
+
+          <!-- Anatomia do prompt -->
+          <h3 id="prompt">O que entra em todo prompt</h3>
+          <div class="prose">
+            <p>O <code>Factory::TaskPrompt</code> monta o objetivo a partir de camadas previsíveis. O que muda entre uma execução e outra é o pedido, o feedback e as instruções extras; o que <em>nunca</em> falta são os três acordos do projeto. O bloco abaixo usa trechos reais do prompt da Run #8 (tarefa #7 do mini-café), encurtados para caber.</p>
+          </div>
+          <div class="prompt-map" role="group" aria-label="Camadas do prompt enviado ao agente">
+            <div class="prompt-row">
+              <div class="prompt-side"><span class="prompt-tag">Pedido</span><span class="prompt-who">task · sempre</span></div>
+              <pre class="prompt-snippet"><span class="b">Tarefa: Botão de pedido no WhatsApp com mensagem pré-preenchida</span>
+Queremos facilitar o pedido: um botão "Pedir no WhatsApp" que abre a conversa com uma mensagem pronta. …</pre>
+            </div>
+            <div class="prompt-row">
+              <div class="prompt-side"><span class="prompt-tag">Critérios</span><span class="prompt-who">task · se houver</span></div>
+              <pre class="prompt-snippet">Critérios de aceite:
+- Botão/CTA visível na página apontando para https://wa.me/…
+- Mensagem pré-preenchida: "Olá! Quero pedir um café gelado."
+- node --test passando</pre>
+            </div>
+            <div class="prompt-row">
+              <div class="prompt-side"><span class="prompt-tag">Feedback</span><span class="prompt-who">review · se devolvida</span></div>
+              <pre class="prompt-snippet"><span class="c"># entra só quando o status é changes_requested ou rejected</span>
+Feedback da última revisão humana (incorpore ou explique por que não se aplica):
+…</pre>
+            </div>
+            <div class="prompt-row is-key">
+              <div class="prompt-side"><span class="prompt-tag">Acordos da obra</span><span class="prompt-who">project · sempre</span></div>
+              <pre class="prompt-snippet"><span class="k">Acordos da obra (siga sempre):</span>
+<span class="k">Princípios de design:</span>
+Menos passos vencem mais configurações. Preserve o sistema visual existente… (até 1.500 caracteres)
+<span class="k">Metas do projeto:</span>
+Os critérios de aceite da tarefa são o contrato: nada está pronto sem evidência…
+<span class="k">Pesquisa empírica:</span>
+Teste ideias contra dados reais (testes, medições, screenshots) em vez de debater…</pre>
+            </div>
+            <div class="prompt-row">
+              <div class="prompt-side"><span class="prompt-tag">Contexto</span><span class="prompt-who">task · sempre</span></div>
+              <pre class="prompt-snippet">Contexto: projeto Café Gelado (workspace: ~/projects/mini-cafe-gelado).</pre>
+            </div>
+            <div class="prompt-row">
+              <div class="prompt-side"><span class="prompt-tag">Papel</span><span class="prompt-who">engine · sempre</span></div>
+              <pre class="prompt-snippet">Orientações:
+- Você está no workspace do projeto e pode ler/editar arquivos e rodar comandos.
+- Siga o papel do agente desta execução: Engenheiro (…), Arquiteto (…), Pintor (frontend/design; use a skill impeccable) ou Pedreiro (…).
+- Entregue um resultado objetivo, citando o que foi feito e as evidências. Não invente resultados.</pre>
+            </div>
+            <div class="prompt-row">
+              <div class="prompt-side"><span class="prompt-tag">Extras</span><span class="prompt-who">dispatcher · se houver</span></div>
+              <pre class="prompt-snippet">Instruções adicionais:
+…</pre>
+            </div>
+          </div>
+          <p class="table-note">Cada acordo é truncado em 1.500 caracteres no prompt. A ordem das camadas é fixa; o motor só troca o bloco “Papel”: o líder supervisionado é avisado de que seus subagentes não têm shell nem arquivos; o agente OpenCode recebe o papel do crachá escolhido.</p>
+        </section>
+
+        <!-- ===================== 05 · DADOS ===================== -->
+        <section class="chapter" id="dados" aria-labelledby="dados-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">05</span>
+            <h2 class="chapter-title" id="dados-titulo">Modelo de dados e as duas verdades</h2>
+            <p class="chapter-dek">Oito tabelas no PostgreSQL para a interface; um SQLite por execução para o runtime. O espelho entre os dois é idempotente por construção.</p>
+          </header>
+
+          <div class="prose">
+            <p class="lead">A pergunta “onde fica o estado?” tem duas respostas de propósito. O <strong>PostgreSQL</strong> é a fonte de verdade da interface: projetos, roster, tarefas, execuções, checks, eventos e ajustes. O <strong>SQLite de cada Run</strong> é a fonte durável da execução supervisionada, escrita pelo runtime a cada passo. O Rails nunca escreve nesse SQLite; ele lê snapshots em WAL e espelha o que interessa.</p>
+          </div>
+
+          <figure class="diagram" aria-labelledby="fig-er-cap">
+            <div class="diagram-frame">
+              <div class="diagram-scroll">
+                <svg viewBox="0 0 1080 800" role="img" aria-labelledby="er-titulo er-desc" xmlns="http://www.w3.org/2000/svg">
+                  <title id="er-titulo">Diagrama entidade-relacionamento das oito tabelas do PostgreSQL</title>
+                  <desc id="er-desc">projects tem muitos agents, tasks, runs e events. tasks tem muitos runs, checks e events. runs tem muitos run_agents e events. agents têm muitos runs e run_agents. run_agents tem muitos events. settings é uma tabela chave-valor isolada.</desc>
+                  <defs>
+                    <marker id="er-crow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M1 6h8M9 6 6 3.5M9 6 6 8.5" fill="none" stroke="#5d7287" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+                  </defs>
+
+                  <!-- projects -->
+                  <g>
+                    <rect class="er-box" x="402" y="20" width="280" height="180" rx="10"/>
+                    <rect class="er-head" x="402" y="20" width="280" height="34" rx="10"/>
+                    <rect class="er-head" x="402" y="40" width="280" height="14"/>
+                    <text class="er-table" x="416" y="43">projects</text>
+                    <text class="er-tag" x="670" y="42" text-anchor="end">colunas-chave</text>
+                    <text class="er-row" x="416" y="72">id</text><text class="er-tag er-tag-pk" x="670" y="71" text-anchor="end">pk</text>
+                    <text class="er-row" x="416" y="89">name</text>
+                    <text class="er-row" x="416" y="106">slug</text>
+                    <text class="er-row" x="416" y="123">workspace_path</text>
+                    <text class="er-row" x="416" y="140">repo_url</text>
+                    <text class="er-row" x="416" y="157">design_principles</text>
+                    <text class="er-row" x="416" y="174">project_goals</text>
+                    <text class="er-row" x="416" y="191">empirical_research</text>
+                  </g>
+
+                  <!-- agents -->
+                  <g>
+                    <rect class="er-box" x="40" y="46" width="256" height="163" rx="10"/>
+                    <rect class="er-head" x="40" y="46" width="256" height="34" rx="10"/>
+                    <rect class="er-head" x="40" y="66" width="256" height="14"/>
+                    <text class="er-table" x="54" y="69">agents</text>
+                    <text class="er-tag" x="284" y="68" text-anchor="end">colunas-chave</text>
+                    <text class="er-row" x="54" y="98">id</text><text class="er-tag er-tag-pk" x="284" y="97" text-anchor="end">pk</text>
+                    <text class="er-row" x="54" y="115">project_id</text><text class="er-tag er-tag-fk" x="284" y="114" text-anchor="end">fk</text>
+                    <text class="er-row" x="54" y="132">name</text>
+                    <text class="er-row" x="54" y="149">role</text>
+                    <text class="er-row" x="54" y="166">engine</text>
+                    <text class="er-row" x="54" y="183">opencode_agent</text>
+                    <text class="er-row" x="54" y="200">status</text>
+                  </g>
+
+                  <!-- tasks -->
+                  <g>
+                    <rect class="er-box" x="784" y="36" width="268" height="214" rx="10"/>
+                    <rect class="er-head" x="784" y="36" width="268" height="34" rx="10"/>
+                    <rect class="er-head" x="784" y="56" width="268" height="14"/>
+                    <text class="er-table" x="798" y="59">tasks</text>
+                    <text class="er-tag" x="1040" y="58" text-anchor="end">colunas-chave</text>
+                    <text class="er-row" x="798" y="88">id</text><text class="er-tag er-tag-pk" x="1040" y="87" text-anchor="end">pk</text>
+                    <text class="er-row" x="798" y="105">project_id</text><text class="er-tag er-tag-fk" x="1040" y="104" text-anchor="end">fk</text>
+                    <text class="er-row" x="798" y="122">agent_id</text><text class="er-tag er-tag-fk" x="1040" y="121" text-anchor="end">fk</text>
+                    <text class="er-row" x="798" y="139">title</text>
+                    <text class="er-row" x="798" y="156">status</text>
+                    <text class="er-row" x="798" y="173">priority</text>
+                    <text class="er-row" x="798" y="190">acceptance_criteria</text>
+                    <text class="er-row" x="798" y="207">review_notes</text>
+                    <text class="er-row" x="798" y="224">github_issue_number</text>
+                    <text class="er-row" x="798" y="241">pr_url</text>
+                  </g>
+
+                  <!-- runs -->
+                  <g>
+                    <rect class="er-box" x="392" y="270" width="300" height="248" rx="10"/>
+                    <rect class="er-head" x="392" y="270" width="300" height="34" rx="10"/>
+                    <rect class="er-head" x="392" y="290" width="300" height="14"/>
+                    <text class="er-table" x="406" y="293">runs</text>
+                    <text class="er-tag" x="680" y="292" text-anchor="end">colunas-chave</text>
+                    <text class="er-row" x="406" y="322">id</text><text class="er-tag er-tag-pk" x="680" y="321" text-anchor="end">pk</text>
+                    <text class="er-row" x="406" y="339">task_id</text><text class="er-tag er-tag-fk" x="680" y="338" text-anchor="end">fk</text>
+                    <text class="er-row" x="406" y="356">project_id</text><text class="er-tag er-tag-fk" x="680" y="355" text-anchor="end">fk</text>
+                    <text class="er-row" x="406" y="373">agent_id</text><text class="er-tag er-tag-fk" x="680" y="372" text-anchor="end">fk</text>
+                    <text class="er-row" x="406" y="390">engine</text>
+                    <text class="er-row" x="406" y="407">status</text>
+                    <text class="er-row" x="406" y="424">provider · model</text>
+                    <text class="er-row" x="406" y="441">store_path</text>
+                    <text class="er-row" x="406" y="458">opencode_session_id</text>
+                    <text class="er-row" x="406" y="475">result · error</text>
+                    <text class="er-row" x="406" y="492">usage</text>
+                    <text class="er-row" x="406" y="509">duration_ms</text>
+                  </g>
+
+                  <!-- checks -->
+                  <g>
+                    <rect class="er-box" x="784" y="322" width="268" height="214" rx="10"/>
+                    <rect class="er-head" x="784" y="322" width="268" height="34" rx="10"/>
+                    <rect class="er-head" x="784" y="342" width="268" height="14"/>
+                    <text class="er-table" x="798" y="345">checks</text>
+                    <text class="er-tag" x="1040" y="344" text-anchor="end">colunas-chave</text>
+                    <text class="er-row" x="798" y="374">id</text><text class="er-tag er-tag-pk" x="1040" y="373" text-anchor="end">pk</text>
+                    <text class="er-row" x="798" y="391">task_id</text><text class="er-tag er-tag-fk" x="1040" y="390" text-anchor="end">fk</text>
+                    <text class="er-row" x="798" y="408">name</text>
+                    <text class="er-row" x="798" y="425">command</text>
+                    <text class="er-row" x="798" y="442">status</text>
+                    <text class="er-row" x="798" y="459">exit_code</text>
+                    <text class="er-row" x="798" y="476">output</text>
+                    <text class="er-row" x="798" y="493">revision</text>
+                    <text class="er-row" x="798" y="510">duration_ms</text>
+                    <text class="er-row" x="798" y="527">ran_at</text>
+                  </g>
+
+                  <!-- run_agents -->
+                  <g>
+                    <rect class="er-box" x="40" y="282" width="256" height="214" rx="10"/>
+                    <rect class="er-head" x="40" y="282" width="256" height="34" rx="10"/>
+                    <rect class="er-head" x="40" y="302" width="256" height="14"/>
+                    <text class="er-table" x="54" y="305">run_agents</text>
+                    <text class="er-tag" x="284" y="304" text-anchor="end">colunas-chave</text>
+                    <text class="er-row" x="54" y="334">id</text><text class="er-tag er-tag-pk" x="284" y="333" text-anchor="end">pk</text>
+                    <text class="er-row" x="54" y="351">run_id</text><text class="er-tag er-tag-fk" x="284" y="350" text-anchor="end">fk</text>
+                    <text class="er-row" x="54" y="368">agent_id</text><text class="er-tag er-tag-fk" x="284" y="367" text-anchor="end">fk</text>
+                    <text class="er-row" x="54" y="385">store_agent_id</text>
+                    <text class="er-row" x="54" y="402">name</text>
+                    <text class="er-row" x="54" y="419">role</text>
+                    <text class="er-row" x="54" y="436">status</text>
+                    <text class="er-row" x="54" y="453">generation</text>
+                    <text class="er-row" x="54" y="470">restart_count</text>
+                    <text class="er-row" x="54" y="487">step</text>
+                  </g>
+
+                  <!-- events -->
+                  <g>
+                    <rect class="er-box" x="392" y="580" width="300" height="188" rx="10"/>
+                    <rect class="er-head" x="392" y="580" width="300" height="34" rx="10"/>
+                    <rect class="er-head" x="392" y="600" width="300" height="14"/>
+                    <text class="er-table" x="406" y="603">events</text>
+                    <text class="er-tag" x="680" y="602" text-anchor="end">colunas-chave</text>
+                    <text class="er-row" x="406" y="632">id</text><text class="er-tag er-tag-pk" x="680" y="631" text-anchor="end">pk</text>
+                    <text class="er-row" x="406" y="649">task_id</text><text class="er-tag er-tag-fk" x="680" y="648" text-anchor="end">fk</text>
+                    <text class="er-row" x="406" y="666">run_id</text><text class="er-tag er-tag-fk" x="680" y="665" text-anchor="end">fk</text>
+                    <text class="er-row" x="406" y="683">run_agent_id</text><text class="er-tag er-tag-fk" x="680" y="682" text-anchor="end">fk</text>
+                    <text class="er-row" x="406" y="700">event_type</text>
+                    <text class="er-row" x="406" y="717">source · store_event_id</text>
+                    <text class="er-row" x="406" y="734">summary · payload</text>
+                    <text class="er-row" x="406" y="751">occurred_at</text>
+                  </g>
+
+                  <!-- settings -->
+                  <g>
+                    <rect class="er-box" x="784" y="590" width="268" height="84" rx="10"/>
+                    <rect class="er-head" x="784" y="590" width="268" height="34" rx="10"/>
+                    <rect class="er-head" x="784" y="610" width="268" height="14"/>
+                    <text class="er-table" x="798" y="613">settings</text>
+                    <text class="er-tag" x="1040" y="612" text-anchor="end">chave-valor</text>
+                    <text class="er-row" x="798" y="642">key</text><text class="er-tag er-tag-pk" x="1040" y="641" text-anchor="end">pk</text>
+                    <text class="er-row" x="798" y="659">value</text>
+                  </g>
+
+                  <!-- relações -->
+                  <line x1="296" y1="112" x2="402" y2="112" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="332" y="94" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="349" y="106.5" text-anchor="middle">1 : N</text>
+
+                  <line x1="682" y1="104" x2="784" y2="104" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="716" y="86" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="733" y="98.5" text-anchor="middle">1 : N</text>
+
+                  <line x1="542" y1="200" x2="542" y2="270" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="525" y="225" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="542" y="237.5" text-anchor="middle">1 : N</text>
+
+                  <line x1="150" y1="209" x2="150" y2="282" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="133" y="237" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="150" y="249.5" text-anchor="middle">1 : N</text>
+
+                  <path d="M296 180H350V330H392" fill="none" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="333" y="247" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="350" y="259.5" text-anchor="middle">1 : N</text>
+
+                  <path d="M784 214H740V316H692" fill="none" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="723" y="256" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="740" y="268.5" text-anchor="middle">1 : N</text>
+
+                  <line x1="918" y1="250" x2="918" y2="322" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="901" y="277" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="918" y="289.5" text-anchor="middle">1 : N</text>
+
+                  <line x1="392" y1="420" x2="296" y2="420" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="327" y="403" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="344" y="415.5" text-anchor="middle">1 : N</text>
+
+                  <line x1="542" y1="518" x2="542" y2="580" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="525" y="540" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="542" y="552.5" text-anchor="middle">1 : N</text>
+
+                  <path d="M168 496V650H392" fill="none" stroke="#5d7287" stroke-width="1.4" marker-start="url(#er-crow)"/>
+                  <rect class="er-label-bg" x="263" y="636" width="34" height="17" rx="8.5"/>
+                  <text class="er-label" x="280" y="648.5" text-anchor="middle">1 : N</text>
+                </svg>
+              </div>
+              <p class="scroll-hint">Deslize o diagrama na horizontal para ver tudo →</p>
+            </div>
+            <figcaption class="fig-cap" id="fig-er-cap"><span class="fig-tag">Fig. 7</span><span><strong>Oito tabelas, duas verdades.</strong> <code>events</code> referencia projeto, tarefa, run e agente de forma opcional, por isso é a linha do tempo de tudo. <code>settings</code> é chave-valor global. As chaves estrangeiras são declarativas (<code>belongs_to</code>); as unicidades que protegem o espelho e a importação têm índice no banco.</span></figcaption>
+          </figure>
+
+          <div class="mirror" aria-label="Espelho idempotente entre SQLite e PostgreSQL">
+            <div class="mirror-box">
+              <h3>SQLite do runtime · <code>run-N.sqlite3</code></h3>
+              <p>Escrito pelo CLI <code>supervised-agents</code> em WAL com <code>synchronous=FULL</code>. Guarda runs, agentes, contextos e eventos de uma única execução.</p>
+            </div>
+            <div class="mirror-arrow" aria-hidden="true">
+              <svg class="ico"><use href="#i-arrow"/></svg>
+              <span>leitura em snapshot<br><code>store_agent_id</code> · <code>store_event_id</code></span>
+            </div>
+            <div class="mirror-box">
+              <h3>PostgreSQL · <code>run_agents</code> e <code>events</code></h3>
+              <p>Espelho idempotente para a interface. Índices únicos parciais em <code>(run_id, store_agent_id)</code> e <code>(run_id, store_event_id)</code> fazem o upsert repetido nunca duplicar linha.</p>
+            </div>
+          </div>
+
+          <div class="prose">
+            <p>O espelhamento roda a cada ciclo de polling. Agentes e eventos do runtime chegam com identificadores estáveis; o Rails faz <code>find_or_initialize_by</code> e atualiza. Eventos de ciclo de vida do próprio runtime (<code>run_created</code>, <code>run_completed</code>, <code>run_failed</code>…) são registrados só pela fábrica, para não duplicar a linha do tempo. Já os eventos de fábrica — <code>run_queued</code>, <code>run_started</code>, <code>check_passed</code>, <code>review_approved</code>, <code>task_reopened</code> — nascem no PostgreSQL com <code>source: "factory"</code>.</p>
+            <p>Quando a sessão OpenCode termina, o uso da sessão (tokens e custo) entra no campo <code>usage</code> da Run; o Painel soma esse campo para mostrar “Uso de IA”. A equipe supervisionada não devolve uso por Run — por isso o total de tokens no Painel é sempre o das sessões OpenCode.</p>
+          </div>
+
+          <h3 id="invariantes">Invariantes que o schema protege</h3>
+          <ul class="kv">
+            <li><span><code>tasks.github_issue_number</code></span><span>Único por projeto: importar issues duas vezes atualiza a mesma tarefa, nunca duplica. O status local não muda quando a issue fecha no GitHub — quem decide o aceite é uma pessoa.</span></li>
+            <li><span><code>tasks.pr_url</code></span><span>Precisa ser uma URL de pull request do GitHub (<code>https://github.com/dono/repo/pull/123</code>), validada no modelo.</span></li>
+            <li><span><code>tasks.agent_id</code></span><span>Se preenchido, o agente precisa pertencer ao mesmo projeto da tarefa. Título limitado a 140 caracteres.</span></li>
+            <li><span><code>projects.slug</code> · <code>workspace_path</code></span><span>Slug único e em kebab-case; workspace, se informado, precisa ser um caminho absoluto. Os três acordos aceitam até 4.000 caracteres cada.</span></li>
+            <li><span><code>run_agents.store_agent_id</code> · <code>events.store_event_id</code></span><span>Únicos dentro da Run (índice parcial, só quando não nulo): é o que permite ao polling repetir sem medo de duplicar o espelho.</span></li>
+          </ul>
+        </section>

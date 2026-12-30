@@ -72,4 +72,5 @@ Semântica de tom: **azul = acontecendo agora** (trabalhando/em execução); **�
 - `app/helpers/icon_helper.rb` — biblioteca de ícones SVG (um conjunto, traço 1,75).
 - `app/helpers/markdown_helper.rb` — Markdown mínimo e seguro para descrições/resultados.
 - `app/views/` — ERB + Hotwire (Turbo/Stimulus), sem build step.
-- `app/javascript/controllers/` — `poll`, `search`, `collapse`.
+- `app/javascript/controllers/` — `poll`, `search`, `collapse`, `board`, `dispatch-form`, `directory-picker`.
+- `docs/manual/` + `public/docs/arquitetura.html` — fonte e saída do **Manual do projeto** (HTML único, offline): herda os tokens, fontes e a semântica de cor do produto, com diagramas SVG autorais e capturas reais; gerado por `ruby docs/manual/build.rb`.

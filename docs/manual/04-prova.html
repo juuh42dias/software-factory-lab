@@ -1,0 +1,436 @@
+        <!-- ===================== 08 · PROVA REAL ===================== -->
+        <section class="chapter" id="prova-real" aria-labelledby="prova-real-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">08</span>
+            <h2 class="chapter-title" id="prova-real-titulo">Prova real no mini-café</h2>
+            <p class="chapter-dek">A esteira não é maquete: o Pintor executou uma tarefa real, os checks da fábrica passaram e a entrega parou onde deveria — em Precisa de você.</p>
+          </header>
+
+          <div class="prose">
+            <p class="lead">Para exercitar a fábrica de ponta a ponta existe o mini projeto público <a href="https://github.com/juuh42dias/mini-cafe-gelado" rel="noopener">mini-cafe-gelado</a> — um site estático com testes em <code>node --test</code>. As issues do repositório viraram backlog na Fábrica Lab. A issue #4, tarefa #7 no banco local, foi executada pelo <strong>Pintor</strong> já com os Acordos da obra no prompt e a esteira de cinco estações em vigor.</p>
+          </div>
+
+          <div class="case-grid">
+            <div class="receipt" aria-label="Ordem de execução da Run 8">
+              <span class="stamp" aria-label="Carimbo: prova verificada">Prova verificada<small>1/1 check ok · execução ok</small></span>
+              <div class="receipt-head">
+                <strong>Ordem de execução</strong>
+                <span>Run #8 · Café Gelado · 30 dez 2026</span>
+              </div>
+              <dl>
+                <div class="receipt-row"><dt>Tarefa</dt><dd><strong>#7 · Botão de pedido no WhatsApp com mensagem pré-preenchida</strong></dd></div>
+                <div class="receipt-row"><dt>Origem</dt><dd>Issue <strong>#4</strong> do <code>mini-cafe-gelado</code>, importada do GitHub</dd></div>
+                <div class="receipt-row"><dt>Agente</dt><dd><strong>Pintor</strong> <span class="chip is-amber">OpenCode</span> · frontend/design + skill <code>impeccable</code></dd></div>
+                <div class="receipt-row"><dt>Modelo</dt><dd><code>opencode-go/deepseek-v4.1-flash</code></dd></div>
+                <div class="receipt-row"><dt>Execução</dt><dd>Concluída em <strong>44,4 s</strong> · 1 geração · 0 reinícios</dd></div>
+                <div class="receipt-row"><dt>Trocas</dt><dd><strong>30.743 tokens</strong> de entrada + saída (26.416 entrada · 4.327 saída · 2.401 de raciocínio à parte) · 180.224 tokens de cache lidos</dd></div>
+                <div class="receipt-row"><dt>Diff</dt><dd><strong>6 arquivos</strong> no workspace · <strong>+118 / −4</strong> linhas</dd></div>
+                <div class="receipt-row"><dt>Check</dt><dd><code>node --test</code> → <strong>11 passaram</strong> · 0 falharam · código de saída 0</dd></div>
+                <div class="receipt-row"><dt>Estado</dt><dd><span class="chip is-amber">Precisa de você</span> prova pronta · aguardando aceite humano</dd></div>
+              </dl>
+            </div>
+
+            <div class="case-side prose">
+              <p class="case-kicker"><svg class="ico" aria-hidden="true"><use href="#i-flask"/></svg> O que essa execução demonstra</p>
+              <p>O Pintor recebeu o pedido com os três acordos do projeto, os critérios de aceite e a orientação de usar a skill <code>impeccable</code>. Editou <code>menu.js</code>, <code>index.html</code>, <code>app.js</code>, <code>styles.css</code> e os testes; o resultado cita arquivos e evidências, sem inventar comandos.</p>
+              <p>A Run terminou em 44,4 s. O check <strong>“Testes do mini-café”</strong> rodou <code>node --test</code>, viu 11 testes passarem e guardou saída, código e revisão. A prova fechou: execução com resultado + 1/1 check ok.</p>
+              <p>E a tarefa <strong>não</strong> foi para Entregue. Ela está em Precisa de você, e o diff segue no workspace, não commitado, esperando uma pessoa. Esse é o desenho funcionando: a fábrica levou até a prova; a decisão continua humana.</p>
+              <div class="callout is-amber" style="margin-bottom:0">
+                <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+                <p><strong>O que essa prova não diz:</strong> uma execução real não é garantia de qualidade. O diff pode ter um problema que os 11 testes não cobrem. Por isso o estado é <em>Precisa de você</em> — e não <em>Entregue</em>.</p>
+              </div>
+            </div>
+          </div>
+
+          <h3 id="casos-anteriores">O que já tinha acontecido antes</h3>
+          <div class="table-wrap" role="region" aria-label="Tabela de execuções reais anteriores no mini-café" tabindex="0">
+            <table class="data min">
+              <thead>
+                <tr><th>Issue</th><th>Motor e agente</th><th>O que aconteceu</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>#1 Busca por nome no cardápio</td>
+                  <td><span class="chip">opencode</span> Pedreiro</td>
+                  <td><div class="td-prose">Importada do GitHub → checks configurados (<code>node --test</code>, sintaxe JS) → agente editou <code>menu.js</code>, <code>app.js</code>, <code>index.html</code>, <code>styles.css</code> e testes em 15 chamadas de ferramenta → 7 testes passando → checks ok → <strong>aprovada</strong> por revisão humana → commit e merge manuais fecharam a issue.</div></td>
+                </tr>
+                <tr>
+                  <td>#2 Selo “mais pedido”</td>
+                  <td><span class="chip">opencode</span> Pedreiro</td>
+                  <td><div class="td-prose">Executada em uma branch → checks + revisão humana → PR <a href="https://github.com/juuh42dias/mini-cafe-gelado/pull/5" rel="noopener">#5</a> aberto e sincronizado na tarefa (<code>pr_state: open → merged</code>) → merge manual → a importação seguinte marcou a issue como fechada sem alterar o aceite.</div></td>
+                </tr>
+                <tr>
+                  <td>#3 Seção de depoimentos</td>
+                  <td><span class="chip is-blue">supervised</span> Encarregado</td>
+                  <td><div class="td-prose">O mestre de obras delegou a Arquiteto, Engenheiro e Pintor; entregou a especificação e os textos finais da seção; <strong>aprovada</strong> como especificação para implementação posterior.</div></td>
+                </tr>
+                <tr>
+                  <td>#4 Botão de pedido no WhatsApp <span class="chip is-amber">tarefa #7</span></td>
+                  <td><span class="chip is-amber">opencode</span> Pintor</td>
+                  <td><div class="td-prose">A Run #8 descrita acima: com os Acordos da obra no prompt e a prova fechada, parou em <strong>Precisa de você</strong> aguardando aceite humano.</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">Os registros dessas execuções (issues, PR, commits e diffs) estão no repositório do mini projeto. O banco local da fábrica é descartável: <code>bin/rails db:seed -- --demo</code> recria o demo. Na primeira bateria o shell estava liberado na sessão (o agente rodou <code>node --test</code> por conta própria); hoje o padrão é sem shell — os testes rodam pelos Checks, e o shell pode ser reativado conscientemente em Ajustes.</p>
+
+          <div class="fig-grid">
+            <figure class="fig">
+              <div class="fig-frame">
+                <button class="shot-btn" type="button" aria-label="Ampliar a captura do Painel">
+                  <img class="shot-img" src="{{IMG:painel}}" width="1440" height="900" alt="Tela Painel: funil da fábrica nas cinco estações, cartão Precisa de você com uma entrega pronta, ritmo e verificação com taxa de conclusão de 88% e uso de IA." loading="lazy">
+                </button>
+              </div>
+              <figcaption class="figcaption"><span class="fig-tag">Fig. 8</span><strong>Painel.</strong> O mesmo funil de cinco estações, “Precisa de você” só com prova pronta, métricas de ritmo e verificação e uso de IA medido nas sessões OpenCode.</figcaption>
+            </figure>
+            <figure class="fig">
+              <div class="fig-frame">
+                <button class="shot-btn" type="button" aria-label="Ampliar a captura da tela Equipe">
+                  <img class="shot-img" src="{{IMG:equipe}}" width="1440" height="900" alt="Tela Equipe: árvore de agentes por projeto com líder coroado e equipe de obra, e trilho Agora na fábrica e Últimas entregas." loading="lazy">
+                </button>
+              </div>
+              <figcaption class="figcaption"><span class="fig-tag">Fig. 9</span><strong>Equipe.</strong> A árvore de agentes por projeto, com líder coroado, equipe de obra e trilho de execuções e últimas entregas. Capturas reais em 1440×900; toque ou clique para ampliar.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== 09 · QUALIDADE ===================== -->
+        <section class="chapter" id="qualidade" aria-labelledby="qualidade-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">09</span>
+            <h2 class="chapter-title" id="qualidade-titulo">Como sabemos que funciona</h2>
+            <p class="chapter-dek">O que foi verificado, com qual comando e o que ficou fora. A mesma regra da esteira vale para o projeto: afirmação sem evidência não entra.</p>
+          </header>
+
+          <div class="table-wrap" role="region" aria-label="Tabela de verificações executadas" tabindex="0">
+            <table class="data min">
+              <thead>
+                <tr><th>Verificação</th><th>Comando</th><th>Resultado em 30 dez 2026</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>117 execuções</strong> · 1.144 asserções · 0 falhas · 0 erros · 26 arquivos de teste</td></tr>
+                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>105 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
+                <tr><td>Análise estática de segurança</td><td><code>bin/brakeman --no-pager -q</code></td><td><strong>0 avisos</strong> de segurança</td></tr>
+                <tr><td>Dependências</td><td><code>bin/bundler-audit</code> · <code>bin/importmap audit</code></td><td>Rodam no CI e no <code>bin/ci</code>; a gem <code>supervised_agents</code> está fixada em um commit exato</td></tr>
+                <tr><td>Interface renderizada</td><td>Playwright / Chromium</td><td><div class="td-prose">1440×900 e 390×844 sem rolagem lateral da página; arrastar de “Precisa de você” para Entregue e para Planejado (diálogo com notas) verificado; campo Modo só aparece para a coordenação; limite de 6 cartões por estação com “+N nesta estação”</div></td></tr>
+                <tr><td>Este manual</td><td>Playwright / Chromium + detector do Impeccable</td><td>Documento único, sem CDN; renderização verificada em desktop e mobile; achados do detector revisados</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="prose">
+            <p><strong>A suíte cobre o quê?</strong> Modelos e configurações (incluindo os Acordos da obra); os dois executores — inclusive o CLI real do <code>supervised-agents</code> em modo mock e o ciclo <em>interromper → retomar → concluir</em> com SIGTERM; o dispatcher (teto de concorrência e allowlist de gateway); prova e estações (separação Provando × Precisa de você); revisão humana e movimentação pelo Trabalho; o catálogo de agentes OpenCode e a skill <code>impeccable</code>; importação, exportação e publicação de issues; o seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes); comandos externos sem shell e sem herdar segredos; clone e pull com fallback <code>gh</code>/<code>git</code> e status do workspace; checks (sucesso, falha, timeout, revisão git); recuperação de execuções órfãs; permissões do OpenCode; allowlist de inferência; cabeçalhos de segurança e gate HTTP Basic; e fluxos completos de integração.</p>
+            <p>Tudo isso roda <strong>sem exigir rede, <code>gh</code> autenticado, chave de IA ou servidor OpenCode</strong>. O workflow em <code>.github/workflows/ci.yml</code> repete a verificação a cada push com o mesmo <code>bin/ci</code>: setup, estilo, auditoria de gems e importmap, Brakeman, testes Rails e seed no ambiente de teste.</p>
+          </div>
+
+          <div class="callout is-blue">
+            <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+            <p><strong>O que a verificação não cobre.</strong> Testes de interface com navegador real estão fora da suíte automatizada; a verificação visual foi manual e assistida por Playwright durante o desenvolvimento. Qualidade de decisões (o que aprovar ou rejeitar) e custo real de IA não são automatizáveis — e continuam humanas de propósito.</p>
+          </div>
+        </section>
+
+        <!-- ===================== 10 · OPERAÇÃO ===================== -->
+        <section class="chapter" id="operacao" aria-labelledby="operacao-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">10</span>
+            <h2 class="chapter-title" id="operacao-titulo">Rodar, operar e cuidar</h2>
+            <p class="chapter-dek">Como subir, o que configurar e onde olhar quando algo não anda.</p>
+          </header>
+
+          <div class="prose">
+            <p class="lead">Pré-requisitos: Ruby 4.0 e Bundler, PostgreSQL local, <code>git</code>; opcionalmente <code>opencode</code> (para sessões OpenCode reais) e <code>gh</code> autenticado (issues, PRs e clone de repositórios privados). Sem a chave de IA, a equipe supervisionada funciona em modo Simulação e as sessões OpenCode podem usar modelos gratuitos.</p>
+          </div>
+
+          <div class="cmd" aria-label="Comandos para subir a Fábrica Lab">
+<pre><span class="p">$</span> git clone https://github.com/juuh42dias/software-factory-lab.git
+<span class="p">$</span> cd software-factory-lab
+<span class="p">$</span> bin/setup --skip-server                      <span class="c"># bundle install + db:prepare</span>
+<span class="p">$</span> bin/rails db:seed -- --demo                  <span class="c"># equipe de obra + projetos e execuções de exemplo (mock)</span>
+<span class="p">$</span> export OPENCODE_API_KEY_SELF_AGENT="…"       <span class="c"># opcional, só no seu shell; nunca no repositório</span>
+<span class="p">$</span> bin/dev                                       <span class="c"># http://localhost:3000</span></pre>
+          </div>
+
+          <div class="prose">
+            <p>O seed sempre cria o projeto “Geral” com a equipe de obra; com <code>--demo</code> (ou <code>SEED_DEMO=1</code>) cria também Café Gelado e Portal do Cliente e roda execuções de simulação. Em produção, rode <code>bin/jobs</code> (Solid Queue) junto do Puma, com <code>force_ssl</code> e <code>FACTORY_ALLOWED_HOSTS</code> definidos.</p>
+          </div>
+
+          <h3 id="variaveis">Variáveis de ambiente que importam</h3>
+          <div class="table-wrap" role="region" aria-label="Tabela de variáveis de ambiente" tabindex="0">
+            <table class="data min">
+              <thead>
+                <tr><th>Variável</th><th>Para que serve</th><th>Padrão ou observação</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>OPENCODE_API_KEY_SELF_AGENT</code></td><td>Chave de IA: gateway da equipe supervisionada, servidor OpenCode e teste de conexão.</td><td>Lida só do ENV; nunca persiste nem aparece na tela. Sem ela: Simulação e modelos <code>opencode/*-free</code>.</td></tr>
+                <tr><td><code>OPENCODE_BIN</code></td><td>Caminho do binário <code>opencode</code>.</td><td><code>opencode</code> no PATH ou <code>~/.opencode/bin/opencode</code>.</td></tr>
+                <tr><td><code>OPENCODE_FACTORY_HOME</code></td><td>XDG isolado do servidor OpenCode da fábrica.</td><td><code>storage/opencode</code>.</td></tr>
+                <tr><td><code>FACTORY_WORKSPACES_ROOT</code></td><td>Raiz dos workspaces padrão dos projetos.</td><td><code>~/fabrica-lab-workspaces</code>, fora do repositório.</td></tr>
+                <tr><td><code>FACTORY_BROWSE_ROOTS</code></td><td>Raízes navegáveis pelo seletor de pastas (separadas por <code>:</code>).</td><td><code>~/projects</code>, <code>~/code</code>, <code>~/src</code>, <code>~/Developer</code>, <code>~/workspace</code> (ou a home).</td></tr>
+                <tr><td><code>FACTORY_AUTH_USER</code> · <code>FACTORY_AUTH_PASSWORD</code></td><td>Exigem HTTP Basic em toda a interface quando ambas estão definidas.</td><td>Desligado por padrão (uso local). Recomendado fora de <code>localhost</code>.</td></tr>
+                <tr><td><code>FACTORY_OPENCODE_SKILLS_DIR</code></td><td>Pasta de skills locais para o symlink somente leitura.</td><td><code>~/.config/opencode/skills</code>; a skill <code>impeccable</code> é a disponibilizada.</td></tr>
+                <tr><td><code>FACTORY_ALLOWED_INFERENCE_HOSTS</code></td><td>Hosts extras permitidos como URL base do gateway.</td><td><code>opencode.ai</code> por HTTPS já é permitido.</td></tr>
+                <tr><td><code>FACTORY_ALLOWED_HOSTS</code></td><td>Hosts aceitos no Host Authorization do Rails, em produção.</td><td>Lista separada por vírgula.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="diretorios">Onde ficam as coisas</h3>
+          <ul class="kv">
+            <li><span><code>storage/supervised/runs/</code></span><span><code>run-&lt;id&gt;.sqlite3</code> (+ <code>-wal</code>/<code>-shm</code>) e <code>.log</code> de cada execução supervisionada. Pasta <code>0700</code>, arquivos <code>0600</code>, ignorados pelo Git.</span></li>
+            <li><span><code>storage/opencode/</code></span><span>XDG do servidor OpenCode: <code>server.json</code> (porta e senha), <code>server.log</code> e os diretórios <code>config/data/state/cache</code> com agentes e skills instalados. <code>0700</code>/<code>0600</code>, ignorado pelo Git.</span></li>
+            <li><span>Workspace do projeto</span><span><code>~/fabrica-lab-workspaces/&lt;slug&gt;</code> ou o <code>workspace_path</code> escolhido (absoluto). É onde o OpenCode edita e onde os Checks rodam. Fica sempre fora do repositório da fábrica.</span></li>
+            <li><span>PostgreSQL</span><span>Fonte de verdade da interface. O banco local é descartável: o seed recria o demo quando necessário.</span></li>
+          </ul>
+
+          <h3 id="troubleshooting">Se algo travar, olhe aqui primeiro</h3>
+          <div class="prose">
+            <ul>
+              <li><strong>Servidor OpenCode:</strong> <code>storage/opencode/server.log</code>; em Ajustes, inicie, reinicie ou pare o servidor. O cartão lateral mostra “OpenCode conectado” quando o health check responde.</li>
+              <li><strong>Run supervisionada:</strong> <code>storage/supervised/runs/run-&lt;id&gt;.log</code> e a página da execução (status, eventos, agentes, interromper, retomar, executar novamente). A varredura de recuperação reenfileira um <code>watch</code> para Runs paradas há mais de 25 s.</li>
+              <li><strong>Checks:</strong> cada check guarda comando, saída, código, duração e revisão git. Rode de novo pela própria tarefa depois de corrigir o ambiente.</li>
+              <li><strong>Chave ou gateway:</strong> em Ajustes, “Testar conexão” consulta <code>/models</code> sem exibir a chave. Erro de URL base aponta para a allowlist (<code>FACTORY_ALLOWED_INFERENCE_HOSTS</code>).</li>
+              <li><strong>Jobs em produção:</strong> confirme que <code>bin/jobs</code> está rodando junto do Puma; sem ele, nada sai de <code>queued</code>.</li>
+            </ul>
+          </div>
+
+          <div class="cmd" aria-label="Comandos de verificação">
+<pre><span class="p">$</span> bin/rails test          <span class="c"># 117 testes, sem rede, sem chave, sem gh</span>
+<span class="p">$</span> bin/rubocop             <span class="c"># estilo Ruby</span>
+<span class="p">$</span> bin/brakeman            <span class="c"># análise estática de segurança</span>
+<span class="p">$</span> bin/ci                  <span class="c"># pipeline completo: setup, estilo, auditorias, testes e seed</span></pre>
+          </div>
+        </section>
+
+        <!-- ===================== 11 · REFERÊNCIAS ===================== -->
+        <section class="chapter" id="referencias" aria-labelledby="referencias-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">11</span>
+            <h2 class="chapter-title" id="referencias-titulo">Referências e colofão</h2>
+            <p class="chapter-dek">De onde vieram as ideias, onde está o código e como este documento foi feito.</p>
+          </header>
+
+          <ul class="refs">
+            <li>
+              <span class="ref-kind">Artigo · referência</span>
+              <span><a href="https://encore.dev/articles/what-is-an-ai-software-factory" rel="noopener">What Is an AI Software Factory?</a> — Ivan Cernja, Encore.<small>A esteira ao redor do agente: intake, escopo, permissões, verificação, aceite e recuperação.</small></span>
+            </li>
+            <li>
+              <span class="ref-kind">Artigo · referência</span>
+              <span><a href="https://vercel.com/i/what-is-an-ai-software-factory" rel="noopener">What is an AI software factory?</a> — Ben Sabic, Vercel.<small>Issues como fila de trabalho e o papel humano na aprovação.</small></span>
+            </li>
+            <li>
+              <span class="ref-kind">Ideias · UX</span>
+              <span><a href="https://www.superbash.ai/articles/lauren-tan-software-factory-3-skills/" rel="noopener">Lauren Tan — software factory e as três skills</a> (Superbash) e a palestra <a href="https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine" rel="noopener">All Code Is Slop (Except Mine)</a> (AI Engineer).<small>Uma esteira e um olhar em “Needs you”; sem prova, sem entrega; três acordos em texto por projeto.</small></span>
+            </li>
+            <li>
+              <span class="ref-kind">Runtime</span>
+              <span><a href="https://github.com/juuh42dias/supervised-agents" rel="noopener">supervised-agents</a> — orquestrador agêntico supervisionado em Ruby (Actor Model + SQLite), fixado por commit.<small>Delegação, supervisão hierárquica, orçamento de reinícios, checkpoints e retomada.</small></span>
+            </li>
+            <li>
+              <span class="ref-kind">Ferramenta</span>
+              <span><a href="https://opencode.ai/docs/" rel="noopener">OpenCode — documentação</a>.<small>CLI, servidor <code>opencode serve</code>, API de sessões, permissões e agentes.</small></span>
+            </li>
+            <li>
+              <span class="ref-kind">Código</span>
+              <span><a href="https://github.com/juuh42dias/software-factory-lab" rel="noopener">Fábrica Lab</a> · <a href="https://github.com/juuh42dias/mini-cafe-gelado" rel="noopener">mini-cafe-gelado</a>.<small>Este estudo e o mini projeto usado nas execuções reais. No repositório: <code>README.md</code>, <code>PRODUCT.md</code>, <code>DESIGN.md</code>, <code>SECURITY.md</code> e <code>docs/screenshots/</code>.</small></span>
+            </li>
+          </ul>
+        </section>
+
+        <footer class="doc-footer" id="colofao">
+          <div>
+            <p><strong>Fábrica Lab</strong> é um projeto experimental para estudo, sem garantias de produção. Este manual descreve o código e as decisões em 30 de dezembro de 2026; números de execução vêm do banco local de desenvolvimento na data.</p>
+            <p class="colophon">Manual do projeto · v2 · documento único e offline: CSS, JavaScript, fontes (Geist, Geist Mono, Barlow Condensed) e capturas (WebP) embutidos; nenhum recurso externo. Fonte editável em <code>docs/manual/</code>, montada por <code>ruby docs/manual/build.rb</code>.</p>
+          </div>
+          <a class="to-top" href="#inicio"><svg class="ico" aria-hidden="true"><use href="#i-arrow-up"/></svg> Voltar ao topo</a>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- Visualização ampliada das capturas -->
+  <dialog class="zoom" id="zoom" aria-label="Captura ampliada">
+    <div class="zoom-inner">
+      <form method="dialog"><button class="zoom-close" type="submit" aria-label="Fechar imagem ampliada"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      <img id="zoom-img" src="" alt="">
+      <p class="zoom-cap" id="zoom-cap"></p>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+      /* 1. Progresso de leitura e sumário ativo */
+      const sections = $$('main section.chapter');
+      const navLinks = $$('.toc-link');
+      const progressFill = $('#progress-fill');
+      const progressLabel = $('#progress-label');
+      let ticking = false;
+
+      function updateReading() {
+        ticking = false;
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - window.innerHeight;
+        const pct = max > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100))) : 0;
+        if (progressFill) progressFill.style.width = pct + '%';
+        if (progressLabel) progressLabel.textContent = pct + '%';
+
+        const threshold = window.scrollY + Math.min(window.innerHeight * 0.35, 260);
+        let currentId = '';
+        for (const section of sections) {
+          if (section.offsetTop <= threshold) currentId = section.id;
+        }
+        if (!currentId && sections.length) currentId = sections[0].id;
+
+        navLinks.forEach((link) => {
+          const active = link.getAttribute('href') === '#' + currentId;
+          link.classList.toggle('is-active', active);
+          if (active) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        });
+      }
+
+      function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(updateReading);
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      updateReading();
+
+      /* 2. Sumário no mobile fecha ao escolher um destino */
+      const tocMobile = $('.toc-mobile');
+      if (tocMobile) {
+        $$('a', tocMobile).forEach((link) => link.addEventListener('click', () => tocMobile.removeAttribute('open')));
+        document.addEventListener('click', (event) => {
+          if (tocMobile.hasAttribute('open') && !tocMobile.contains(event.target)) tocMobile.removeAttribute('open');
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && tocMobile.hasAttribute('open')) tocMobile.removeAttribute('open');
+        });
+      }
+
+      /* 3. Ampliar capturas em dialog nativo */
+      const zoom = $('#zoom');
+      const zoomImg = $('#zoom-img');
+      const zoomCap = $('#zoom-cap');
+      if (zoom && typeof zoom.showModal === 'function') {
+        $$('.shot-btn').forEach((button) => {
+          button.addEventListener('click', () => {
+            const image = $('.shot-img', button);
+            if (!image) return;
+            zoomImg.src = image.src;
+            zoomImg.alt = image.alt;
+            zoomCap.textContent = image.alt;
+            zoom.showModal();
+            document.documentElement.style.overflow = 'hidden';
+          });
+        });
+        zoom.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
+        zoom.addEventListener('click', (event) => { if (event.target === zoom) zoom.close(); });
+      }
+
+      /* 4. Laboratório da prova: reproduz a mesma decisão de Factory::Proof */
+      const lab = $('[data-proof-lab]');
+      if (lab) {
+        const stationEl = $('[data-lab-station]', lab);
+        const outEl = $('[data-lab-out]', lab);
+        const itemsEl = $('[data-lab-items]', lab);
+        const summaryEl = $('[data-lab-summary]', lab);
+        const dragEl = $('[data-lab-drag]', lab);
+        const countEl = $('[data-lab-count]', lab);
+        const icons = { ok: 'i-check', pending: 'i-clock', failed: 'i-x', missing: 'i-dash', info: 'i-info' };
+
+        function state() {
+          return {
+            exec: (lab.querySelector('input[name="lab-exec"]:checked') || {}).value || 'completed',
+            checks: (lab.querySelector('input[name="lab-checks"]:checked') || {}).value || 'pending',
+            pr: (lab.querySelector('input[name="lab-pr"]:checked') || {}).value || 'none'
+          };
+        }
+
+        function executionItem(exec) {
+          switch (exec) {
+            case 'none': return { key: 'execution', label: 'Execução', status: 'missing', detail: 'Nenhuma execução registrada' };
+            case 'running': return { key: 'execution', label: 'Execução', status: 'pending', detail: 'Execução #8 em andamento' };
+            case 'noresult': return { key: 'execution', label: 'Execução', status: 'missing', detail: 'Execução #8 terminou sem resultado' };
+            case 'failed': return { key: 'execution', label: 'Execução', status: 'failed', detail: 'Execução #8 terminou como falhou' };
+            default: return { key: 'execution', label: 'Execução', status: 'ok', detail: 'Execução #8 concluída com resultado' };
+          }
+        }
+
+        function checksItem(checks) {
+          switch (checks) {
+            case 'none': return { key: 'checks', label: 'Checks', status: 'missing', detail: 'Nenhum check definido' };
+            case 'running': return { key: 'checks', label: 'Checks', status: 'pending', detail: '1 de 2 check(s) rodando' };
+            case 'failed': return { key: 'checks', label: 'Checks', status: 'failed', detail: '1 de 2 check(s) com falha' };
+            case 'passed': return { key: 'checks', label: 'Checks', status: 'ok', detail: '2/2 checks ok' };
+            default: return { key: 'checks', label: 'Checks', status: 'pending', detail: '1 de 2 check(s) não rodados' };
+          }
+        }
+
+        function prItem(pr) {
+          if (pr === 'open') return { key: 'pull_request', label: 'Pull request', status: 'info', detail: 'PR open' };
+          if (pr === 'merged') return { key: 'pull_request', label: 'Pull request', status: 'ok', detail: 'PR merged' };
+          return null;
+        }
+
+        function render() {
+          const current = state();
+          const items = [executionItem(current.exec), checksItem(current.checks), prItem(current.pr)].filter(Boolean);
+          const executionOk = items.some((item) => item.key === 'execution' && item.status === 'ok');
+          const checksOk = items.some((item) => item.key === 'checks' && item.status === 'ok');
+          const ready = executionOk && checksOk;
+          const blocking = items.find((item) => ['execution', 'checks'].includes(item.key) && item.status !== 'ok');
+          const checksRef = items.find((item) => item.key === 'checks');
+          const summary = ready ? checksRef.detail + ' · execução ok' : (blocking ? blocking.detail : 'Sem prova');
+
+          stationEl.textContent = ready ? 'Precisa de você' : 'Provando';
+          stationEl.classList.toggle('is-ready', ready);
+          stationEl.classList.toggle('is-proving', !ready);
+          outEl.classList.toggle('is-ready', ready);
+
+          itemsEl.innerHTML = '';
+          items.forEach((item) => {
+            const row = document.createElement('li');
+            row.className = 'is-st-' + item.status;
+
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'ico');
+            svg.setAttribute('aria-hidden', 'true');
+            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+            use.setAttribute('href', '#' + (icons[item.status] || 'i-info'));
+            svg.appendChild(use);
+            row.appendChild(svg);
+
+            const label = document.createElement('span');
+            label.className = 'lab-item-label';
+            label.textContent = item.label;
+            row.appendChild(label);
+
+            const detail = document.createElement('span');
+            detail.className = 'lab-item-detail';
+            detail.textContent = item.detail;
+            row.appendChild(detail);
+
+            itemsEl.appendChild(row);
+          });
+
+          summaryEl.textContent = summary;
+          dragEl.innerHTML = ready
+            ? '<b>Pode arrastar.</b> Em Precisa de você, o cartão vai para Entregue (aprovar) ou volta para Planejado (devolver com notas).'
+            : '<b>Não arrasta.</b> Sem prova completa, o cartão fica em Provando e só oferece “Ver prova”.';
+          countEl.textContent = items.length + (items.length === 1 ? ' item' : ' itens');
+        }
+
+        lab.addEventListener('change', render);
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>

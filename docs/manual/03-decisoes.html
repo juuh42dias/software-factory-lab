@@ -1,0 +1,261 @@
+        <!-- ===================== 06 · DECISÕES ===================== -->
+        <section class="chapter" id="decisoes" aria-labelledby="decisoes-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">06</span>
+            <h2 class="chapter-title" id="decisoes-titulo">Decisões de arquitetura e os porquês</h2>
+            <p class="chapter-dek">Dezesseis decisões registradas como registro de engenharia: o motivo, o que foi feito e o que custou. Sem decisão sem trade-off.</p>
+          </header>
+
+          <div class="prose">
+            <p class="lead">As decisões abaixo foram tomadas para um objetivo de estudo: tornar visível e operável o ciclo completo de uma tarefa, sem esconder os trade-offs. Cada registro tem três colunas: <strong>por quê</strong> (o problema e o motivo), <strong>decisão</strong> (o que existe no código hoje) e <strong>custo / limite</strong> (o que se perde ou precisa ser lembrado).</p>
+          </div>
+
+          <nav class="adr-index" aria-label="Índice de decisões de arquitetura">
+            <a href="#adr-01"><span>ADR-01</span>PostgreSQL para a interface, SQLite para a execução</a>
+            <a href="#adr-02"><span>ADR-02</span>Runtime supervisionado como processo filho</a>
+            <a href="#adr-03"><span>ADR-03</span>Dois motores com papéis explícitos</a>
+            <a href="#adr-04"><span>ADR-04</span>Aceite e merge sempre humanos</a>
+            <a href="#adr-05"><span>ADR-05</span>Chave de IA só no ambiente, com allowlist</a>
+            <a href="#adr-06"><span>ADR-06</span>Servidor OpenCode dedicado e isolado por XDG</a>
+            <a href="#adr-07"><span>ADR-07</span>Permissões de sessão: negar por padrão</a>
+            <a href="#adr-08"><span>ADR-08</span>Prova antes da decisão</a>
+            <a href="#adr-09"><span>ADR-09</span>Cinco estações, um olhar</a>
+            <a href="#adr-10"><span>ADR-10</span>Três acordos da obra em todo prompt</a>
+            <a href="#adr-11"><span>ADR-11</span>Polling dirigido a regiões</a>
+            <a href="#adr-12"><span>ADR-12</span>Recuperação por varredura e watch</a>
+            <a href="#adr-13"><span>ADR-13</span>GitHub via gh CLI, sem OAuth próprio</a>
+            <a href="#adr-14"><span>ADR-14</span>Front-end sem build step, mobile-first</a>
+            <a href="#adr-15"><span>ADR-15</span>Comandos sem shell e ambiente mínimo</a>
+            <a href="#adr-16"><span>ADR-16</span>Raízes permitidas no workspace local</a>
+          </nav>
+
+          <article class="adr" id="adr-01">
+            <header class="adr-head"><span class="adr-id">ADR-01</span><h3 class="adr-title">PostgreSQL para a interface, SQLite por Run para a execução</h3><span class="adr-theme">Fronteiras · dados</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">O runtime <code>supervised-agents</code> já persiste runs, agentes, contextos e eventos em SQLite com WAL e <code>synchronous=FULL</code>. A interface precisa do contrário: consultas relacionais, joins e agregações que um banco por execução não responde bem. Misturar os papéis faria a UI depender do formato interno do runtime.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text">O SQLite de cada Run é a fonte durável da execução; o Rails só o lê (<code>readonly: true</code>) e espelha snapshots em <code>run_agents</code> e <code>events</code>. Índices únicos parciais em <code>(run_id, store_agent_id)</code> e <code>(run_id, store_event_id)</code> tornam o espelho idempotente. O PostgreSQL guarda o resto: projetos, roster, tarefas, runs, checks, eventos e ajustes.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">São duas bases para manter coerentes. O espelho precisa ser idempotente e tolerante a eventos fora de ordem; a UI pode ficar um ciclo de polling atrás do runtime.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-02">
+            <header class="adr-head"><span class="adr-id">ADR-02</span><h3 class="adr-title">Runtime supervisionado como processo filho, não embutido no Puma</h3><span class="adr-theme">Fronteiras · processos</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">A gem usa atores em threads, sinais Unix e SQLite. Embuti-la no processo web misturaria o ciclo de vida do servidor HTTP com o do runtime, e uma falha de execução poderia derrubar a interface inteira.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>Runs::SupervisedExecutor</code> dispara o CLI (<code>ruby -rbundler/setup … supervised-agents run|resume --db run-N.sqlite3 --json</code>) via <code>Process.spawn</code> com <code>pgroup: true</code>, grava o PID na Run e faz polling do SQLite a cada ~0,6 s. Interromper envia SIGTERM ao grupo; <code>resume</code> reabre o mesmo run.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">O job Rails vira um <em>watchdog</em>: se ele se perder num restart, o processo pode continuar sem ninguém olhando — por isso existem a varredura de recuperação e o modo <code>watch</code>. Um SQLite por Run evita disputa entre execuções, mas gera mais arquivos para administrar.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-03">
+            <header class="adr-head"><span class="adr-id">ADR-03</span><h3 class="adr-title">Dois motores com papéis explícitos</h3><span class="adr-theme">Motores · equipe</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Planejar, decompor e pesquisar é diferente de editar arquivos e rodar comandos. O runtime supervisionado oferece supervisão durável — delegação, reinício, gerações —, mas seus subagentes não têm shell nem sistema de arquivos. Fingir que um líder “implementa” seria mentira de interface.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text">Equipe supervisionada (líder + subagentes) e sessão OpenCode (execução no workspace) coexistem no mesmo roster e na mesma árvore. O prompt muda conforme o motor: o líder é avisado de que seu resultado é um plano ou análise e que edição de código fica com um agente OpenCode. O formulário Executar agrupa os papéis e só mostra <em>Modo</em> para a coordenação supervisionada.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">O usuário precisa escolher o motor certo para cada tarefa: por isso o formulário mostra o papel de cada agente e cada um tem um escopo declarado. Não há transferência automática de plano para execução — uma pessoa despacha a próxima etapa.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-04">
+            <header class="adr-head"><span class="adr-id">ADR-04</span><h3 class="adr-title">Aceite e merge sempre humanos — agora com porteira de prova</h3><span class="adr-theme">Confiança · decisão</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">A autoridade sobre a entrega não pode ficar com quem produziu a entrega. Os artigos que inspiraram o projeto são explícitos: o agente abre a proposta, o merge é de uma pessoa. A esteira acrescenta uma ideia: o aceite também é uma etapa com prova, não um clique solto.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text">Uma execução concluída move a tarefa para <code>in_review</code>, nunca para <code>approved</code>. Só uma ação humana, via <code>Factory::TaskReview</code>, muda para <code>approved</code>, <code>changes_requested</code> ou <code>rejected</code>, com revisor, notas (obrigatórias ao devolver ou rejeitar) e evento. O board só arrasta cartões de “Precisa de você”; a fábrica não faz merge nem push.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Alguém precisa decidir — é de propósito. O gargalo humano é o ponto de controle. Por isso o esforço de UX foi concentrado em uma única coluna e na página de revisão: para que resolver o gargalo seja barato.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-05">
+            <header class="adr-head"><span class="adr-id">ADR-05</span><h3 class="adr-title">Chave de IA somente no ambiente, com allowlist de destino</h3><span class="adr-theme">Segredos</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Credenciais em banco, log ou repositório são risco desnecessário — e o projeto é público. Além da chave, a URL do gateway é editável pela interface; sem uma allowlist, trocá-la seria uma porta de SSRF para vazar a chave.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>OPENCODE_API_KEY_SELF_AGENT</code> é lida só de <code>ENV[]</code>. Em Ajustes a chave nunca aparece, nem parcial; “Testar conexão” consulta <code>/models</code>. Em <code>OpenCode::Inference.allowed_base_url?</code>, a URL precisa ser HTTPS em <code>opencode.ai</code> (ou subdomínio) ou um host listado em <code>FACTORY_ALLOWED_INFERENCE_HOSTS</code>; loopback só se liberado. Cada filho recebe a chave sob o nome que entende (<code>OPENAI_API_KEY</code> no CLI, <code>OPENCODE_API_KEY</code> no servidor).</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Sem a chave, a IA real não funciona; restam o modo Simulação e os modelos gratuitos <code>opencode/*-free</code>. Em produção, a chave precisa estar no ambiente do serviço, nunca no banco.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-06">
+            <header class="adr-head"><span class="adr-id">ADR-06</span><h3 class="adr-title">Servidor OpenCode dedicado, XDG isolado e catálogo versionado</h3><span class="adr-theme">Motores · isolamento</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">O OpenCode pessoal do usuário tem sessões, plugins e configurações próprias; a fábrica não deve poluí-lo nem depender dele. E os agentes da equipe de obra precisam existir dentro do servidor, sem virar configuração solta na máquina.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>OpenCode::ServerManager</code> sobe <code>opencode serve</code> sob demanda em <code>storage/opencode/{config,data,state,cache}</code> via variáveis XDG, com porta livre, senha aleatória (Basic Auth, usuário <code>opencode</code>), log próprio e health check. Antes de subir, <code>OpenCode::AgentCatalog</code> copia <code>config/opencode/agents/*.md</code> e cria um symlink somente leitura da skill <code>impeccable</code>.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">O servidor é um processo filho longevo, com estado em disco — <code>storage/</code> é ignorado pelo Git e restrito a 0700/0600. Pode ser iniciado, reiniciado ou parado em Ajustes; sem o binário <code>opencode</code>, o motor fica indisponível e o erro aparece na interface.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-07">
+            <header class="adr-head"><span class="adr-id">ADR-07</span><h3 class="adr-title">Permissões de sessão: negar por padrão, com exceções estreitas</h3><span class="adr-theme">Segurança · agente</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Um agente que edita arquivos reais precisa de limites que não dependam da boa vontade do modelo. O OpenCode avalia regras em ordem e a última que casa vence; vale escrever a política em vez de confiar no padrão.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>OpenCode::Permissions</code> parte de uma base para ler e editar dentro do workspace e acrescenta negações explícitas: <code>external_directory</code>, <code>execute</code>, <code>webfetch</code>, <code>websearch</code>, <code>question</code>, <code>generate_image</code>, <code>subagent</code>; leitura de <code>.env*</code>, <code>.ssh</code>/<code>.aws</code>, credenciais, <code>master.key</code> e <code>.git/config</code> (com exceção para <code>.env.example</code>); edição de <code>.git/*</code> e traversal. Shell é opt-in em Ajustes e bloqueia comandos destrutivos ou de publicação. Pedidos de permissão são negados automaticamente e viram evento.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">No padrão, o agente não instala dependências, não baixa documentação e não roda comandos — os testes rodam pelos Checks. As regras são padrões textuais (glob), não um sandbox de SO: padrões novos precisam ser adicionados; por isso o shell opt-in carrega uma deny-list conservadora.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-08">
+            <header class="adr-head"><span class="adr-id">ADR-08</span><h3 class="adr-title">Prova antes da decisão: “sem prova, sem entrega”</h3><span class="adr-theme">Confiança · prova</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Em revisão, a pergunta prática é “o que já foi demonstrado?”. Sem uma definição única, cada tela responde de um jeito: o cartão diz que está pronto, a tarefa não mostra o check, o arrasto aprova sem querer. E “o agente terminou” não é evidência de que funciona.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>Factory::Proof</code> transforma a resposta em três itens: <strong>Execução</strong> (última Run <code>completed</code> com resultado não vazio), <strong>Checks</strong> (pelo menos um, nenhum pendente ou rodando, todos <code>passed</code>) e <strong>Pull request</strong> (opcional, nunca bloqueia). Só com execução e checks ok a tarefa em revisão sai de Provando para Precisa de você. O resumo é o primeiro bloqueio (“1 de 2 check(s) não rodados”) ou “1/1 checks ok · execução ok”.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Um agente que fez um bom trabalho sem checks fica em Provando até alguém adicionar e rodar um check. É atrito deliberado: a prova é do fluxo, não do agente. Na página da tarefa, a decisão humana continua possível mesmo sem prova, com aviso explícito; no board, o arrasto exige prova pronta.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-09">
+            <header class="adr-head"><span class="adr-id">ADR-09</span><h3 class="adr-title">Uma esteira, um olhar: cinco estações em vez de seis status</h3><span class="adr-theme">Experiência · esteira</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Status são linguagem do banco; estações são linguagem de quem olha. Seis status distribuídos em colunas iguais dão ao humano o mesmo peso de trabalho que ele não precisa fazer. A atenção é o recurso escasso.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>Factory::Stations</code> agrupa tarefas em <strong>Planejado</strong> (<code>open</code>, <code>changes_requested</code>, <code>rejected</code>), <strong>Construindo</strong> (<code>running</code>), <strong>Provando</strong> (<code>in_review</code> sem prova), <strong>Precisa de você</strong> (<code>in_review</code> com prova) e <strong>Entregue</strong> (<code>approved</code>). “Precisa de você” é a única coluna destacada em âmbar; no mobile, tem ordem visual primeiro; o cabeçalho resume em uma frase; cada estação tem legenda própria e limite de cartões.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">A ordem da esteira não é a ordem visual no mobile (a coluna âmbar é promovida), e o board esconde parte do backlog atrás de “+N nesta estação · ver na lista”. Quem quer o inventário completo usa <strong>Entregas</strong>.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-10">
+            <header class="adr-head"><span class="adr-id">ADR-10</span><h3 class="adr-title">Três acordos em texto por projeto, em todo prompt</h3><span class="adr-theme">Experiência · contexto</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Agentes decidem melhor com critérios estáveis do que com instruções repetidas a cada tarefa. A ideia de Lauren Tan é dar ao projeto três “skills” em texto — princípios de design, metas e pesquisa empírica — que toda execução lê antes de agir.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>Project</code> guarda <code>design_principles</code>, <code>project_goals</code> e <code>empirical_research</code> — com padrões sensatos, editáveis em <em>Editar projeto</em>. <code>Project#crew_rules</code> devolve os três textos efetivos; <code>Factory::TaskPrompt</code> injeta o bloco “Acordos da obra (siga sempre)” em todo objetivo, truncando cada um em 1.500 caracteres. A página do projeto mostra os acordos; a tarefa avisa que eles entram no prompt.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">O prompt fica maior e os acordos entram sempre, mesmo quando não têm relação direta com a tarefa. O limite de 1.500 caracteres força texto curto e operacional. Alterar um acordo muda o comportamento de todas as próximas execuções do projeto.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-11">
+            <header class="adr-head"><span class="adr-id">ADR-11</span><h3 class="adr-title">Atualização ao vivo por polling dirigido a regiões</h3><span class="adr-theme">Interface · tempo real</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Runs geram eventos a cada segundo; a interface precisa refletir isso sem recarregar formulários em edição e sem exigir Action Cable/WebSocket e mais um processo para um estudo local.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text">O Stimulus <code>poll</code> busca um fragmento HTML — painel da Run, região viva da tarefa, árvore da Equipe — apenas enquanto existir <code>[data-live="true"]</code> na região. Pausa enquanto o usuário edita campos, para sozinho quando não há nada ativo e atualiza a cada 1,5–3 s (1,8 s na tarefa). Ações humanas continuam requisições normais com redirect.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Sem push real: há latência de até um intervalo e uma requisição pequena recorrente durante execuções. Em troca, zero infraestrutura de tempo real e menos superfície de falha.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-12">
+            <header class="adr-head"><span class="adr-id">ADR-12</span><h3 class="adr-title">Recuperação por varredura + job de acompanhamento</h3><span class="adr-theme">Operação · recuperação</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Em desenvolvimento os jobs rodam no processo async; em produção, no Solid Queue. Um restart pode matar o job que monitorava uma Run — mas o processo filho ou o SQLite podem ter continuado ou já ter terminado. Sem reconciliação, a Run ficaria “em running” para sempre.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>Runs::Recovery.sweep!</code> roda antes dos requests (fora de testes), no máximo a cada 10 s: Runs <code>queued</code>/<code>running</code> sem atualização há mais de 25 s ganham <code>RunJob(run.id, "watch")</code> e têm o timestamp renovado. O modo <code>watch</code> verifica processo ou sessão viva e lê o SQLite/sessão para reconciliar; se não houver mais nada vivo, marca interrompida com motivo. Interromper e cancelar são coisas distintas.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Um processo legítimo que não atualiza o registro por 25 s pode ganhar um <code>watch</code> extra — idempotente. O throttle é por processo, não distribuído; suficiente para uma instância Rails de estudo.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-13">
+            <header class="adr-head"><span class="adr-id">ADR-13</span><h3 class="adr-title">GitHub como intake e contexto, via gh CLI, sem OAuth próprio</h3><span class="adr-theme">Integrações</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Times já vivem em issues e pull requests. Embutir OAuth, armazenar tokens e manter um cliente HTTP do GitHub seria complexidade e superfície de segurança desnecessárias para um estudo local.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>Github::IssueImport</code> usa <code>gh issue list</code> para importar issues abertas como tarefas, idempotente por <code>(projeto, github_issue_number)</code>, com prioridade derivada de label e critérios extraídos do corpo; tarefas em andamento ou em revisão não têm título nem corpo sobrescritos, e issues fechadas atualizam <code>github_issue_state</code> sem mudar o aceite. <code>IssueExport</code> baixa todas as issues (<code>--state all --json</code>); <code>IssuePublish</code> cria uma issue; <code>PullRequestSync</code> lê o estado do PR. Tudo via <code>Factory::Command</code>, sem shell.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Depende do <code>gh</code> autenticado na máquina; erros de rede ou autenticação viram flash na interface. Não há webhooks: a sincronização é sob demanda e um PR não aparece sozinho até sincronizar.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-14">
+            <header class="adr-head"><span class="adr-id">ADR-14</span><h3 class="adr-title">Front-end sem build step, mobile-first</h3><span class="adr-theme">Interface · entrega</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">O projeto é um estudo; simplicidade operacional vale mais que um pipeline de JS/CSS. E a tela precisa funcionar em 1440 px e em 390 px sem duas interfaces.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text">Importmap + Stimulus + ERB; CSS autoral com tokens em um arquivo; Barlow Condensed, Geist e Geist Mono self-hosted via Propshaft; ícones SVG autorais; Markdown renderizado por helper seguro. Navegação inferior flutuante abaixo de 1024 px; na tarefa em revisão, o painel de decisão vem antes do pedido por ordem de renderização, não por CSS escondido.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Sem framework de componentes, cada tela é ERB e CSS escritos à mão; ordem e responsividade precisam ser verificadas no navegador. Em compensação, o deploy é só Rails + PostgreSQL, sem etapa de build.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-15">
+            <header class="adr-head"><span class="adr-id">ADR-15</span><h3 class="adr-title">Comandos externos sem shell e ambiente mínimo para os filhos</h3><span class="adr-theme">Segurança · processos</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">Toda vez que um comando externo herda o ambiente do Rails, segredos como a chave de IA, tokens do <code>gh</code> e credenciais do banco viajam para onde não deviam. E interpolar strings num shell é a porta clássica de injeção.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>Factory::Command</code> executa por <em>argv</em>, com <code>unsetenv_others</code> e apenas o PASSTHROUGH de <code>Factory::ChildEnv</code> (PATH, HOME, LANG, TMPDIR…), grupo de processos próprio, timeout com TERM→KILL e saída truncada em 32 KB. SupervisedExecutor, ServerManager, GitSync e os serviços GitHub usam esse caminho. <code>Checks::Runner</code> usa <code>bash -lc</code> no workspace, mas com o mesmo ambiente mínimo e timeout.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Alguns comandos precisam de variáveis extras explícitas (ex.: <code>git_env</code> para <code>gh</code>/<code>git</code>); não há herança implícita. O truncamento esconde linhas além de 32–40 KB — suficiente para diagnóstico, não para logs completos.</p></div>
+            </div>
+          </article>
+
+          <article class="adr" id="adr-16">
+            <header class="adr-head"><span class="adr-id">ADR-16</span><h3 class="adr-title">Workspace local com raízes permitidas e symlinks bloqueados</h3><span class="adr-theme">Segurança · workspace</span></header>
+            <div class="adr-body">
+              <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">O seletor de pastas poderia virar um navegador de arquivos do computador inteiro, e um symlink dentro de uma raiz permitida poderia escapar dela. O projeto precisa abrir pastas existentes sem oferecer leitura arbitrária.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text"><code>Workspace::Browser</code> lista apenas diretórios dentro de <code>FACTORY_BROWSE_ROOTS</code> (ou <code>~/projects</code>, <code>~/code</code>, <code>~/src</code>… quando nada é configurado): sem arquivos, sem pastas ocultas; resolve <code>realpath</code> e bloqueia caminho ou symlink que saia da raiz. <code>Workspace::GitSync</code> usa <code>gh repo clone</code> com fallback <code>git clone</code> e <code>git pull --ff-only</code> via <code>Factory::Command</code>, recusando destino não vazio no clone.</p></div>
+              <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">Se o projeto vive fora das raízes padrão, é preciso configurar <code>FACTORY_BROWSE_ROOTS</code>; o seletor não abre pastas ocultas nem mostra arquivos. O clone usa o <code>gh</code>/<code>git</code> da máquina — nenhuma credencial embutida no app.</p></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ===================== 07 · SEGURANÇA ===================== -->
+        <section class="chapter" id="seguranca" aria-labelledby="seguranca-titulo">
+          <header class="chapter-head">
+            <span class="chapter-num" aria-hidden="true">07</span>
+            <h2 class="chapter-title" id="seguranca-titulo">Segurança, limites e não-objetivos</h2>
+            <p class="chapter-dek">O que protege, o que não protege e o que ficou deliberadamente de fora. O que não está coberto está escrito — não escondido.</p>
+          </header>
+
+          <div class="prose">
+            <p class="lead">A Fábrica Lab não é um ambiente multiusuário nem um sandbox de sistema operacional. A segurança foi desenhada para um estudo local — ou uma instância protegida por HTTP Basic — com camadas explícitas que reduzem o dano de um agente ou comando mal comportado. Cada camada assume que a anterior pode falhar.</p>
+          </div>
+
+          <div class="layers" role="list" aria-label="Camadas de defesa">
+            <div class="layer" role="listitem">
+              <span class="layer-idx">01</span>
+              <span class="layer-name">Porta<small>quem entra</small></span>
+              <div class="layer-desc">Por padrão, a interface é local e sem senha. Com <code>FACTORY_AUTH_USER</code> e <code>FACTORY_AUTH_PASSWORD</code> definidos, toda requisição exige HTTP Basic; a comparação é feita em tempo constante sobre digests SHA-256, para não vazar tamanho nem conteúdo. Em produção, <code>force_ssl</code> e <code>FACTORY_ALLOWED_HOSTS</code> completam a borda.</div>
+            </div>
+            <div class="layer" role="listitem">
+              <span class="layer-idx">02</span>
+              <span class="layer-name">Navegador<small>o que a página pode carregar</small></span>
+              <div class="layer-desc">CSP sem CDN e sem recurso externo: <code>default-src 'self'</code>, scripts com nonce por requisição, <code>frame-ancestors 'none'</code>, <code>object-src 'none'</code>. Fontes e ícones são locais; <code>Permissions-Policy</code> desliga câmera, microfone, geolocalização, pagamento e USB. Markdown de descrições e resultados passa por um helper seguro — nada de HTML cru.</div>
+            </div>
+            <div class="layer" role="listitem">
+              <span class="layer-idx">03</span>
+              <span class="layer-name">Dispatcher<small>o que pode virar execução</small></span>
+              <div class="layer-desc">Valida que o agente e a tarefa pertencem ao mesmo projeto; agente <em>worker</em> não abre Run própria (a execução pertence ao líder); uma tarefa não pode ter duas Runs ativas; um teto global (<code>max_active_runs</code>) limita execuções simultâneas para conter consumo. A URL do gateway passa pela allowlist e a chave só é aceita do ambiente.</div>
+            </div>
+            <div class="layer" role="listitem">
+              <span class="layer-idx">04</span>
+              <span class="layer-name">Processos filhos<small>o que eles herdam</small></span>
+              <div class="layer-desc"><code>Factory::ChildEnv</code> monta um ambiente mínimo (PATH, HOME, LANG, TMPDIR…); <code>Factory::Command</code> executa por <em>argv</em>, sem shell, em grupo próprio, com timeout e saída truncada. O CLI supervisionado só recebe <code>OPENAI_API_KEY</code> quando o provedor é real; o servidor OpenCode só recebe <code>OPENCODE_API_KEY</code>; checks e git/gh não recebem chave de IA nenhuma.</div>
+            </div>
+            <div class="layer" role="listitem">
+              <span class="layer-idx">05</span>
+              <span class="layer-name">Sessão OpenCode<small>o que o agente pode tocar</small></span>
+              <div class="layer-desc"><code>OpenCode::Permissions</code> aplica negação por padrão: sem rede, sem diretórios externos ao workspace, sem subagentes (exceto o Servente para o Pedreiro), sem leitura de segredos e sem escrita em <code>.git</code>. Shell é opt-in e, quando ligado, bloqueia comandos destrutivos ou de publicação. Pedidos de permissão fora da política são negados e registrados na linha do tempo.</div>
+            </div>
+            <div class="layer" role="listitem">
+              <span class="layer-idx">06</span>
+              <span class="layer-name">Workspace e checks<small>onde o código é tocado</small></span>
+              <div class="layer-desc"><code>Workspace::Browser</code> só navega dentro das raízes permitidas e resolve <code>realpath</code> para impedir escape por symlink. <code>Checks::Runner</code> roda <code>bash -lc</code> no workspace com ambiente mínimo, timeout configurável (1–3600 s), grupo de processos e saída truncada em 40 KB — o comando é escolhido por uma pessoa, não pelo agente.</div>
+            </div>
+          </div>
+
+          <h3 id="permissoes">O que a sessão OpenCode pode e não pode</h3>
+          <div class="perm-grid">
+            <div class="perm-panel is-allow">
+              <p class="perm-title"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> Permitido por padrão</p>
+              <ul class="perm-list">
+                <li><b>Ler e editar arquivos dentro do workspace</b> do projeto (o diretório da sessão).</li>
+                <li><b>Ler <code>.env.example</code></b> — exceção intencional depois das negações: exemplos de ambiente são seguros.</li>
+                <li><b>Acionar <code>servente-de-pedreiro</code></b> — somente quando o agente da Run é o Pedreiro; nenhum outro subagente é liberado.</li>
+                <li><b>Shell, somente se ligado em Ajustes</b> (<code>opencode_allow_shell</code>), e ainda assim sem comandos na deny-list.</li>
+              </ul>
+            </div>
+            <div class="perm-panel is-deny">
+              <p class="perm-title"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg> Negado por padrão</p>
+              <ul class="perm-list">
+                <li><b>Shell e execução</b> (<code>execute</code>, <code>shell</code>) — o agente edita; quem roda testes são os Checks.</li>
+                <li><b>Rede e geração</b>: <code>webfetch</code>, <code>websearch</code>, <code>generate_image</code>.</li>
+                <li><b>Fora do workspace</b>: <code>external_directory</code>, traversal (<code>..</code>) e diretórios externos.</li>
+                <li><b>Segredos</b>: <code>.env*</code>, <code>.ssh</code>, <code>.aws</code>, <code>.config/gcloud</code>, <code>.docker/config.json</code>, <code>.git/config</code>, <code>.git-credentials</code>, <code>.netrc</code>, <code>.npmrc</code>, <code>.pypirc</code>, <code>master.key</code>.</li>
+                <li><b>Histórico e escrita em <code>.git/*</code></b>, além de <code>subagent</code> (exceto o caso do Pedreiro) e <code>question</code>.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="perm-foot">Com o shell opt-in ligado, a deny-list bloqueia <code>sudo</code>, <code>su</code>, <code>git push</code>, <code>git commit</code>, <code>git reset --hard</code>, <code>git clean -fd</code>, <code>rm -rf</code>, <code>dd if=</code>, <code>chmod 777</code>, <code>mkfs*</code>, desligamento, <code>kill</code>/<code>pkill</code> e clientes de rede (<code>curl</code>, <code>wget</code>, <code>nc</code>, <code>ssh</code>, <code>scp</code>, <code>rsync</code>). É uma rede de contenção textual, não uma garantia de sandbox.</p>
+
+          <div class="callout is-red">
+            <svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>
+            <div>
+              <p><strong>Escopo de estudo, com limites explícitos.</strong> Não há sandbox de SO nem containers: com shell opt-in ligado, o agente executa com a autoridade do seu usuário; os Checks rodam comandos que uma pessoa configurou; as permissões do OpenCode são regras textuais avaliadas pelo servidor. A autenticação é HTTP Basic de usuário único — o revisor é um campo de texto, sem papéis nem trilha por conta. Não exponha a instância na internet sem TLS e proteção adicional.</p>
+            </div>
+          </div>
+
+          <h3 id="nao-objetivos">Não-objetivos (por enquanto)</h3>
+          <ul class="checklist" style="max-width:68ch">
+            <li><svg class="ico" aria-hidden="true" style="color:var(--text-3)"><use href="#i-x"/></svg><span><strong>Auto-merge, auto-deploy ou aprovação automática de PRs.</strong> Nenhum agente aprova a própria entrega; a fábrica não faz merge nem push.</span></li>
+            <li><svg class="ico" aria-hidden="true" style="color:var(--text-3)"><use href="#i-x"/></svg><span><strong>Sandbox de containers ou isolamento forte</strong> entre projetos e máquinas. Isolar execuções por container é o próximo passo natural, ainda não implementado.</span></li>
+            <li><svg class="ico" aria-hidden="true" style="color:var(--text-3)"><use href="#i-x"/></svg><span><strong>Multiusuário, papéis e auditoria por conta.</strong> O gate é HTTP Basic; quem revisou é texto livre com valor padrão configurável.</span></li>
+            <li><svg class="ico" aria-hidden="true" style="color:var(--text-3)"><use href="#i-x"/></svg><span><strong>Execução distribuída ou <em>exactly-once</em></strong> para efeitos externos. Há um runtime ativo por banco SQLite e garantia <em>at-least-once</em> para chamadas de LLM em voo.</span></li>
+            <li><svg class="ico" aria-hidden="true" style="color:var(--text-3)"><use href="#i-x"/></svg><span><strong>Métricas de custo da equipe supervisionada.</strong> Tokens e custo só são medidos nas sessões OpenCode; a gem não devolve uso por Run.</span></li>
+          </ul>
+        </section>
