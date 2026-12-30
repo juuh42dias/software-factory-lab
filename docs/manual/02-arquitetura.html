@@ -195,7 +195,7 @@
               </thead>
               <tbody>
                 <tr><td>Fábrica Lab (Rails 8.1)</td><td>Processo Puma</td><td>PostgreSQL 17</td><td>Lê o ENV; nunca persiste a chave</td></tr>
-                <tr><td>Equipe supervisionada</td><td>CLI <code>supervised-agents</code> filho, por Run</td><td>SQLite WAL em <code>storage/supervised/runs/</code></td><td><code>OPENAI_API_KEY</code> só quando o provedor é real</td></tr>
+                <tr><td>Equipe supervisionada</td><td>CLI <code>supervised-agents</code> 0.2 filho, por Run</td><td>SQLite WAL em <code>storage/supervised/runs/</code> (tabelas <code>supervised_agents_*</code>)</td><td><code>OPENAI_API_KEY</code> só quando o provedor é real</td></tr>
                 <tr><td>Sessão OpenCode</td><td><code>opencode serve</code> filho, em loopback</td><td>Sessão no XDG em <code>storage/opencode/</code></td><td><code>OPENCODE_API_KEY</code>, quando definida</td></tr>
                 <tr><td>Checks</td><td><code>bash -lc</code> no workspace do projeto</td><td>Saída, código, duração e revisão no PostgreSQL</td><td>Nenhuma: ambiente mínimo + <code>CI=1</code></td></tr>
                 <tr><td>GitHub</td><td><code>gh</code> CLI via <code>Factory::Command</code></td><td>Vínculo por número da issue/PR no PostgreSQL</td><td>Token do <code>gh</code> na máquina (não é copiado)</td></tr>
@@ -246,7 +246,7 @@
               <ol class="lane-steps">
                 <li><span class="lane-step-text"><strong>Dispatcher</strong> valida agente, tarefa e teto de execuções; monta a Run com motor, modelo, orçamentos e prompt.</span></li>
                 <li><span class="lane-step-text"><strong>RunJob(start)</strong> dispara o CLI via <code>Process.spawn</code> com grupo próprio e grava o PID na Run.</span></li>
-                <li><span class="lane-step-text">O CLI cria e evolui <code>run-&lt;id&gt;.sqlite3</code>; o Rails só lê o SQLite, em modo somente leitura.</span></li>
+                <li><span class="lane-step-text">O CLI 0.2 cria e evolui <code>run-&lt;id&gt;.sqlite3</code> com as tabelas <code>supervised_agents_*</code>; o Rails só lê o SQLite, em modo somente leitura. Checkpoints legados da v0.1 são migrados antes de um <code>Resume</code>.</span></li>
                 <li><span class="lane-step-text">A cada <strong>~0,6 s</strong> o executor espelha agentes e eventos por <code>store_agent_id</code> e <code>store_event_id</code>.</span></li>
                 <li><span class="lane-step-text"><strong>Finalizer</strong> decide com lock: <code>completed</code> → tarefa em <code>in_review</code>; <code>failed</code>/<code>interrupted</code> → volta para <code>open</code>.</span></li>
                 <li><span class="lane-step-text"><code>resume</code> reabre o mesmo run preservando o que já foi commitado; <code>watch</code> reconcilia processo vivo ou órfão.</span></li>
@@ -270,7 +270,7 @@
           </div>
 
           <div class="prose">
-            <p><strong>Interromper é diferente de cancelar.</strong> Uma Run na fila é cancelada; uma Run rodando é interrompida — SIGTERM no runtime supervisionado ou <code>POST /interrupt</code> na sessão OpenCode. No caso supervisionado, o checkpoint já gravado em SQLite permanece, e <code>Retomar</code> continua do último passo em vez de recomeçar. Como o job Rails pode se perder num restart, <code>Runs::Recovery.sweep!</code> procura Runs ativas sem atualização há mais de 25 s e enfileira um job de <code>watch</code>: ele reconcilia o estado com o SQLite/sessão ou marca a Run como interrompida, com motivo. Nenhuma execução fica “presa em running” para sempre.</p>
+            <p><strong>Interromper é diferente de cancelar.</strong> Uma Run na fila é cancelada; uma Run rodando é interrompida — SIGTERM no runtime supervisionado ou <code>POST /interrupt</code> na sessão OpenCode. No caso supervisionado, o checkpoint já gravado em SQLite permanece, e <code>Retomar</code> continua do último passo em vez de recomeçar. O runtime 0.2 também expõe <code>halt</code> (pausa cooperativa), <code>cancel</code> (terminal) e <code>cleanup</code>; a Fábrica mapeia <code>halted</code> para <em>interrompida</em> (retomável) e <code>cancelled</code> para <em>cancelada</em>, e passa uma <code>idempotency_key</code> por Run ao CLI. Como o job Rails pode se perder num restart, <code>Runs::Recovery.sweep!</code> procura Runs ativas sem atualização há mais de 25 s e enfileira um job de <code>watch</code>: ele reconcilia o estado com o SQLite/sessão ou marca a Run como interrompida, com motivo. Nenhuma execução fica “presa em running” para sempre.</p>
           </div>
 
           <!-- Equipe de obra -->
@@ -604,7 +604,7 @@ Você é o Pintor: frontend e design; use sempre a skill impeccable…
           <div class="mirror" aria-label="Espelho idempotente entre SQLite e PostgreSQL">
             <div class="mirror-box">
               <h3>SQLite do runtime · <code>run-N.sqlite3</code></h3>
-              <p>Escrito pelo CLI <code>supervised-agents</code> em WAL com <code>synchronous=FULL</code>. Guarda runs, agentes, contextos e eventos de uma única execução.</p>
+              <p>Escrito pelo CLI <code>supervised-agents</code> 0.2 em WAL com <code>synchronous=FULL</code>. Guarda runs, agentes, contextos e eventos (<code>supervised_agents_*</code>) de uma única execução; checkpoints da v0.1 são legíveis e migrados para o schema novo ao retomar.</p>
             </div>
             <div class="mirror-arrow" aria-hidden="true">
               <svg class="ico"><use href="#i-arrow"/></svg>

@@ -71,7 +71,7 @@ O mesmo roster de agentes pode executar trabalho de duas formas complementares:
 
 | Motor | Para que serve | Como funciona |
 | --- | --- | --- |
-| **Equipe supervisionada** (`leader`) | Planejar, analisar, especificar, pesquisar | Usa a gem [supervised-agents](https://github.com/juuh42dias/supervised-agents) como processo filho: um líder delega a subagentes, cada passo vira checkpoint em SQLite, falhas e sinais disparam reinícios com orçamento e gerações. A Fábrica Lab espelha o SQLite no PostgreSQL e mostra a árvore e a linha do tempo ao vivo. |
+| **Equipe supervisionada** (`leader`) | Planejar, analisar, especificar, pesquisar | Usa a gem [supervised-agents](https://github.com/juuh42dias/supervised-agents) como processo filho: um líder delega a subagentes, cada passo vira checkpoint em SQLite, falhas e sinais disparam reinícios com orçamento e gerações. A Fábrica Lab espelha o SQLite no PostgreSQL e mostra a árvore e a linha do tempo ao vivo.  A versão fixada é a **0.2.0** (tabelas `supervised_agents_*`, `idempotency_key`, status `halted`/`cancelled`, `cleanup`; o gem standalone também suporta PostgreSQL e Rails, mas a Fábrica mantém um SQLite por execução como fronteira de processo e migra automaticamente checkpoints legados da v0.1 ao retomar). |
 | **Sessão OpenCode** (`opencode`) | Editar arquivos no workspace, testar/revisar (Q.A.) e, opcionalmente, rodar comandos | Usa um servidor `opencode serve` dedicado e isolado da fábrica (autenticado com a chave do ambiente). Cada execução é uma sessão com um agente da equipe de obra (`pedreiro`, `engenheiro`, `arquiteto`, `pintor`, `fiscal`) ou `build`/`plan`, modelo e a política `OpenCode::Permissions` (sem shell por padrão, sem rede, sem acesso externo ao workspace, sem leitura de `.env`/segredos). Mensagens, ferramentas, tokens e custo são espelhados como eventos. |
 
 Os subagentes do runtime supervisionado **não têm shell nem sistema de arquivos** (apenas `note`, `finish` e capacidades registradas, como `web_search`). Por isso o prompt do líder é explícito sobre esse limite, e a execução no workspace fica com o agente OpenCode. O líder também pode atuar como revisor automático quando o auto-approve está ligado em Ajustes.
@@ -121,7 +121,7 @@ Os registros dessa execução (issues, PR, commits e o diff gerado pelos agentes
 
 ## Arquitetura
 
-📐 **Manual do projeto (HTML único, offline): [`public/docs/arquitetura.html`](public/docs/arquitetura.html)** — 11 capítulos com o problema e a tese, a esteira estação por estação, arquitetura em uma página, os dois motores e a equipe de obra, modelo de dados, 16 decisões de arquitetura (com o porquê e o custo), segurança, a prova real no mini-café, qualidade, operação e referências. Diagramas em SVG, capturas reais e um laboratório interativo da prova; fontes, imagens e estilos embutidos (sem CDN, sem Mermaid, nenhuma requisição externa). Com o servidor no ar, abra [`/docs/arquitetura.html`](http://localhost:3000/docs/arquitetura.html). A fonte editável vive em [`docs/manual/`](docs/manual/) e é montada com `ruby docs/manual/build.rb`.
+📐 **Manual do projeto (HTML único, offline): [`public/docs/arquitetura.html`](public/docs/arquitetura.html)** — 11 capítulos com o problema e a tese, a esteira estação por estação, arquitetura em uma página, os dois motores e a equipe de obra, modelo de dados, 20 decisões de arquitetura (com o porquê e o custo), segurança, a prova real no mini-café, qualidade, operação e referências. Diagramas em SVG, capturas reais e um laboratório interativo da prova; fontes, imagens e estilos embutidos (sem CDN, sem Mermaid, nenhuma requisição externa). Com o servidor no ar, abra [`/docs/arquitetura.html`](http://localhost:3000/docs/arquitetura.html). A fonte editável vive em [`docs/manual/`](docs/manual/) e é montada com `ruby docs/manual/build.rb`.
 
 ```text
 Navegador
@@ -219,7 +219,7 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 5. **Deixe o Q.A. testar e verifique.** Em Testando, o **Fiscal de Obras** lê diff, checks e resultado, pode criar/ajustar testes e responde com veredito + parecer; se aprovar, os checks rodam de novo e a tarefa vai para Revisão quando todos passarem. Adicione checks (ex.: `node --test`, `bin/rails test`, `bin/rubocop`) e rode pelo painel **Verificações**: cada check guarda saída, código de saída, duração e revisão git. Sem Fiscal ou com o Q.A. desligado em Ajustes, a prova sozinha libera a Revisão.
 6. **Revise quando a prova estiver pronta.** Em Revisão, a tarefa mostra a **Decisão humana** com o checklist de prova (execução com resultado + checks verdes; PR é opcional) e o formulário **Aprovar / Solicitar mudanças / Rejeitar** (notas obrigatórias ao devolver ou rejeitar). No **Trabalho**, só cartões de Revisão com prova pronta arrastam: solte em **Deploy** para aprovar ou em **A fazer** para devolver com notas; também é possível devolver para ajustes durante Testando. Se o auto-approve estiver ligado em Ajustes, o **Mestre de Obras** revisa a prova pronta antes de você e só aprova com `VEREDITO: APROVAR`; qualquer outro parecer deixa a decisão com você. Com PR aberto e o merge automático ligado, aprovar também aprova e mergeia o PR pelo `gh`. Antes de decidir, confira **Mudanças no workspace** (`git diff` das alterações não commitadas, com +/− por arquivo e novos arquivos não rastreados).
 7. **Faça o deploy.** Em **Deploy**, clique em **Fazer deploy** no cartão ou na tarefa. Se o projeto tem comando de deploy, ele roda no workspace (ambiente mínimo, `bash -lc`, timeout configurável) e a saída fica guardada; se não tem, o botão registra o deploy manual. Sucesso move a tarefa para **Concluído**; falha mantém em Deploy com a saída e o botão de tentar de novo.
-8. **Recupere quando precisar.** **Interromper** (SIGTERM ou `/interrupt`) preserva o checkpoint; **Retomar** continua do último passo commitado no SQLite. **Executar novamente** cria uma nova tentativa.
+8. **Recupere quando precisar.** **Interromper** (SIGTERM ou `/interrupt`) preserva o checkpoint; **Retomar** continua do último passo commitado no SQLite (checkpoints antigos da v0.1 do runtime são migrados automaticamente para o schema `supervised_agents_*` da v0.2). **Executar novamente** cria uma nova tentativa.
 
 ### Rotas principais
 
@@ -244,14 +244,14 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 ## Testes e qualidade
 
 ```bash
-bin/rails test          # 177 testes, 1.803 asserções (Minitest)
-bin/rubocop             # estilo (rubocop-rails-omakase, 134 arquivos)
+bin/rails test          # 182 testes, 1.868 asserções (Minitest)
+bin/rubocop             # estilo (rubocop-rails-omakase, 135 arquivos)
 bin/brakeman            # análise estática de segurança
 bin/bundler-audit       # vulnerabilidades em gems
 bin/importmap audit     # vulnerabilidades em pacotes JS
 ```
 
-A suíte cobre modelos e configurações (incluindo os Acordos da obra, Q.A., auto-approve e deploy), os dois executores (incluindo o CLI real do `supervised-agents` em modo mock e o ciclo **interromper → retomar → concluir** com SIGTERM), dispatcher (teto de concorrência, allowlist de gateway, Q.A. e revisão automática), prova e as seis estações do fluxo, Q.A. (agendamento, veredictos, reexecução de checks, envio manual para Revisão, falha e capacidade), revisão automática pelo Mestre de Obras, deploy (comando, timeout, falha, retry e registro manual), revisão humana e movimentação pelo Trabalho, merge de PR pelo `gh`, catálogo de agentes OpenCode (incluindo `AGENTS.md` global/por agente e skill `impeccable`), importação/exportação/publicação de issues, seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes), comandos externos sem shell e sem herdar segredos, clone/pull com fallback `gh`/`git` e status do workspace, checks (sucesso, falha, timeout, revisão git), recuperação de execuções órfãs, política de permissões do OpenCode, allowlist de inferência, cabeçalhos de segurança, gate HTTP Basic e fluxos completos de integração — sem exigir rede, `gh` autenticado, chave de IA ou servidor OpenCode.
+A suíte cobre modelos e configurações (incluindo os Acordos da obra, Q.A., auto-approve e deploy), os dois executores (incluindo o CLI real do `supervised-agents` 0.2 em modo mock, o ciclo **interromper → retomar → concluir** com SIGTERM, `halt`/`cancel` cooperativos e a migração de checkpoints SQLite legados da v0.1), dispatcher (teto de concorrência, allowlist de gateway, Q.A. e revisão automática), prova e as seis estações do fluxo, Q.A. (agendamento, veredictos, reexecução de checks, envio manual para Revisão, falha e capacidade), revisão automática pelo Mestre de Obras, deploy (comando, timeout, falha, retry e registro manual), revisão humana e movimentação pelo Trabalho, merge de PR pelo `gh`, catálogo de agentes OpenCode (incluindo `AGENTS.md` global/por agente e skill `impeccable`), importação/exportação/publicação de issues, seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes), comandos externos sem shell e sem herdar segredos, clone/pull com fallback `gh`/`git` e status do workspace, checks (sucesso, falha, timeout, revisão git), recuperação de execuções órfãs, política de permissões do OpenCode, allowlist de inferência, cabeçalhos de segurança, gate HTTP Basic e fluxos completos de integração — sem exigir rede, `gh` autenticado, chave de IA ou servidor OpenCode.
 
 ## Segurança, limites e não-objetivos
 
@@ -277,7 +277,7 @@ Próximos passos possíveis: isolamento por container/worktree por execução, a
 - [`DESIGN.md`](DESIGN.md) — sistema visual, tokens e componentes.
 - [What Is an AI Software Factory? — Encore](https://encore.dev/articles/what-is-an-ai-software-factory)
 - [What is an AI software factory? — Vercel](https://vercel.com/i/what-is-an-ai-software-factory)
-- [supervised-agents](https://github.com/juuh42dias/supervised-agents) — runtime de supervisão usado como base.
+- [supervised-agents](https://github.com/juuh42dias/supervised-agents) — runtime de supervisão usado como base (fixado em `6d13a5e`, v0.2.0: SQLite/PostgreSQL, Rails, idempotência, halt/cancel/cleanup).
 - [mini-cafe-gelado](https://github.com/juuh42dias/mini-cafe-gelado) — mini projeto usado no teste de ponta a ponta.
 
 ## Licença

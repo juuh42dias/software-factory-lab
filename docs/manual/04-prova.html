@@ -108,8 +108,8 @@
                 <tr><th>Verificação</th><th>Comando</th><th>Resultado em 30 dez 2026</th></tr>
               </thead>
               <tbody>
-                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>177 execuções</strong> · 1.803 asserções · 0 falhas · 0 erros · 35 arquivos de teste</td></tr>
-                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>134 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
+                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>182 execuções</strong> · 1.868 asserções · 0 falhas · 0 erros · 36 arquivos de teste</td></tr>
+                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>135 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
                 <tr><td>Análise estática de segurança</td><td><code>bin/brakeman --no-pager -q</code></td><td><strong>0 avisos</strong> de segurança</td></tr>
                 <tr><td>Dependências</td><td><code>bin/bundler-audit</code> · <code>bin/importmap audit</code></td><td>Rodam no CI e no <code>bin/ci</code>; a gem <code>supervised_agents</code> está fixada em um commit exato</td></tr>
                 <tr><td>Interface renderizada</td><td>Playwright / Chromium</td><td><div class="td-prose">1440×900, 1000×700 e 390×844 sem rolagem lateral da página; seis colunas com Revisão em primeiro na rolagem horizontal; arrastar de Revisão para Deploy e para A fazer (diálogo com notas) verificado; painéis de Testando (Q.A.), Deploy e Ajustes de Q.A./auto-approve revisados; campo Modo só aparece para a coordenação; limite de 6 cartões por estação</div></td></tr>
@@ -119,7 +119,7 @@
           </div>
 
           <div class="prose">
-            <p><strong>A suíte cobre o quê?</strong> Modelos e configurações (incluindo os Acordos da obra, Q.A., auto-approve e deploy); os dois executores — inclusive o CLI real do <code>supervised-agents</code> em modo mock e o ciclo <em>interromper → retomar → concluir</em> com SIGTERM; o dispatcher (teto de concorrência, allowlist de gateway e Runs de Q.A./revisão); prova e as seis estações do fluxo; Q.A. (agendamento, vereditos, reexecução de checks, envio manual para Revisão, falha e capacidade); revisão automática pelo Mestre de Obras; deploy (comando, timeout, falha, retry e registro manual); revisão humana e movimentação pelo Trabalho; merge de PR pelo <code>gh</code>; o catálogo de agentes OpenCode (incluindo <code>AGENTS.md</code> global/por agente e a skill <code>impeccable</code>); importação, exportação e publicação de issues; o seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes); comandos externos sem shell e sem herdar segredos; clone e pull com fallback <code>gh</code>/<code>git</code> e status do workspace; checks (sucesso, falha, timeout, revisão git); recuperação de execuções órfãs; permissões do OpenCode; allowlist de inferência; cabeçalhos de segurança e gate HTTP Basic; e fluxos completos de integração.</p>
+            <p><strong>A suíte cobre o quê?</strong> Modelos e configurações (incluindo os Acordos da obra, Q.A., auto-approve e deploy); os dois executores — inclusive o CLI real do <code>supervised-agents</code> em modo mock e o ciclo <em>interromper → retomar → concluir</em> com SIGTERM, <code>halt</code>/<code>cancel</code> cooperativos no runtime 0.2 e a migração de checkpoints SQLite legados da v0.1; o dispatcher (teto de concorrência, allowlist de gateway e Runs de Q.A./revisão); prova e as seis estações do fluxo; Q.A. (agendamento, vereditos, reexecução de checks, envio manual para Revisão, falha e capacidade); revisão automática pelo Mestre de Obras; deploy (comando, timeout, falha, retry e registro manual); revisão humana e movimentação pelo Trabalho; merge de PR pelo <code>gh</code>; o catálogo de agentes OpenCode (incluindo <code>AGENTS.md</code> global/por agente e a skill <code>impeccable</code>); importação, exportação e publicação de issues; o seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes); comandos externos sem shell e sem herdar segredos; clone e pull com fallback <code>gh</code>/<code>git</code> e status do workspace; checks (sucesso, falha, timeout, revisão git); recuperação de execuções órfãs; permissões do OpenCode; allowlist de inferência; cabeçalhos de segurança e gate HTTP Basic; e fluxos completos de integração.</p>
             <p>Tudo isso roda <strong>sem exigir rede, <code>gh</code> autenticado, chave de IA ou servidor OpenCode</strong>. O workflow em <code>.github/workflows/ci.yml</code> repete a verificação a cada push com o mesmo <code>bin/ci</code>: setup, estilo, auditoria de gems e importmap, Brakeman, testes Rails e seed no ambiente de teste.</p>
           </div>
 
@@ -194,7 +194,7 @@
           </div>
 
           <div class="cmd" aria-label="Comandos de verificação">
-<pre><span class="p">$</span> bin/rails test          <span class="c"># 177 testes, sem rede, sem chave, sem gh</span>
+<pre><span class="p">$</span> bin/rails test          <span class="c"># 182 testes, sem rede, sem chave, sem gh</span>
 <span class="p">$</span> bin/rubocop             <span class="c"># estilo Ruby</span>
 <span class="p">$</span> bin/brakeman            <span class="c"># análise estática de segurança</span>
 <span class="p">$</span> bin/ci                  <span class="c"># pipeline completo: setup, estilo, auditorias, testes e seed</span></pre>
@@ -224,7 +224,7 @@
             </li>
             <li>
               <span class="ref-kind">Runtime</span>
-              <span><a href="https://github.com/juuh42dias/supervised-agents" rel="noopener">supervised-agents</a> — orquestrador agêntico supervisionado em Ruby (Actor Model + SQLite), fixado por commit.<small>Delegação, supervisão hierárquica, orçamento de reinícios, checkpoints e retomada.</small></span>
+              <span><a href="https://github.com/juuh42dias/supervised-agents" rel="noopener">supervised-agents</a> — orquestrador agêntico supervisionado em Ruby (Actor Model + SQLite/PostgreSQL, Rails, v0.2.0), fixado por commit.<small>Delegação, supervisão hierárquica, orçamento de reinícios, checkpoints e retomada.</small></span>
             </li>
             <li>
               <span class="ref-kind">Ferramenta</span>

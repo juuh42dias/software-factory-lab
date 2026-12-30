@@ -864,7 +864,7 @@
             <div class="tb-cell"><dt>Objeto</dt><dd>Fábrica Lab — software factory experimental</dd></div>
             <div class="tb-cell"><dt>Base</dt><dd>Ruby 4.0 · Rails 8.1 · PostgreSQL 17 · Hotwire</dd></div>
             <div class="tb-cell"><dt>Fluxo</dt><dd>6 estações · 2 motores · 7 papéis</dd></div>
-            <div class="tb-cell"><dt>Verificação</dt><dd>177 testes · 1.803 asserções · 0 falhas</dd></div>
+            <div class="tb-cell"><dt>Verificação</dt><dd>182 testes · 1.868 asserções · 0 falhas</dd></div>
             <div class="tb-cell"><dt>Revisão</dt><dd>humana por padrão · auto-approve opcional</dd></div>
             <div class="tb-cell"><dt>Deploy</dt><dd>comando por projeto · clique humano</dd></div>
             <div class="tb-cell"><dt>Natureza</dt><dd>Estudo público · licença MIT</dd></div>
@@ -1432,7 +1432,7 @@
               </thead>
               <tbody>
                 <tr><td>Fábrica Lab (Rails 8.1)</td><td>Processo Puma</td><td>PostgreSQL 17</td><td>Lê o ENV; nunca persiste a chave</td></tr>
-                <tr><td>Equipe supervisionada</td><td>CLI <code>supervised-agents</code> filho, por Run</td><td>SQLite WAL em <code>storage/supervised/runs/</code></td><td><code>OPENAI_API_KEY</code> só quando o provedor é real</td></tr>
+                <tr><td>Equipe supervisionada</td><td>CLI <code>supervised-agents</code> 0.2 filho, por Run</td><td>SQLite WAL em <code>storage/supervised/runs/</code> (tabelas <code>supervised_agents_*</code>)</td><td><code>OPENAI_API_KEY</code> só quando o provedor é real</td></tr>
                 <tr><td>Sessão OpenCode</td><td><code>opencode serve</code> filho, em loopback</td><td>Sessão no XDG em <code>storage/opencode/</code></td><td><code>OPENCODE_API_KEY</code>, quando definida</td></tr>
                 <tr><td>Checks</td><td><code>bash -lc</code> no workspace do projeto</td><td>Saída, código, duração e revisão no PostgreSQL</td><td>Nenhuma: ambiente mínimo + <code>CI=1</code></td></tr>
                 <tr><td>GitHub</td><td><code>gh</code> CLI via <code>Factory::Command</code></td><td>Vínculo por número da issue/PR no PostgreSQL</td><td>Token do <code>gh</code> na máquina (não é copiado)</td></tr>
@@ -1483,7 +1483,7 @@
               <ol class="lane-steps">
                 <li><span class="lane-step-text"><strong>Dispatcher</strong> valida agente, tarefa e teto de execuções; monta a Run com motor, modelo, orçamentos e prompt.</span></li>
                 <li><span class="lane-step-text"><strong>RunJob(start)</strong> dispara o CLI via <code>Process.spawn</code> com grupo próprio e grava o PID na Run.</span></li>
-                <li><span class="lane-step-text">O CLI cria e evolui <code>run-&lt;id&gt;.sqlite3</code>; o Rails só lê o SQLite, em modo somente leitura.</span></li>
+                <li><span class="lane-step-text">O CLI 0.2 cria e evolui <code>run-&lt;id&gt;.sqlite3</code> com as tabelas <code>supervised_agents_*</code>; o Rails só lê o SQLite, em modo somente leitura. Checkpoints legados da v0.1 são migrados antes de um <code>Resume</code>.</span></li>
                 <li><span class="lane-step-text">A cada <strong>~0,6 s</strong> o executor espelha agentes e eventos por <code>store_agent_id</code> e <code>store_event_id</code>.</span></li>
                 <li><span class="lane-step-text"><strong>Finalizer</strong> decide com lock: <code>completed</code> → tarefa em <code>in_review</code>; <code>failed</code>/<code>interrupted</code> → volta para <code>open</code>.</span></li>
                 <li><span class="lane-step-text"><code>resume</code> reabre o mesmo run preservando o que já foi commitado; <code>watch</code> reconcilia processo vivo ou órfão.</span></li>
@@ -1507,7 +1507,7 @@
           </div>
 
           <div class="prose">
-            <p><strong>Interromper é diferente de cancelar.</strong> Uma Run na fila é cancelada; uma Run rodando é interrompida — SIGTERM no runtime supervisionado ou <code>POST /interrupt</code> na sessão OpenCode. No caso supervisionado, o checkpoint já gravado em SQLite permanece, e <code>Retomar</code> continua do último passo em vez de recomeçar. Como o job Rails pode se perder num restart, <code>Runs::Recovery.sweep!</code> procura Runs ativas sem atualização há mais de 25 s e enfileira um job de <code>watch</code>: ele reconcilia o estado com o SQLite/sessão ou marca a Run como interrompida, com motivo. Nenhuma execução fica “presa em running” para sempre.</p>
+            <p><strong>Interromper é diferente de cancelar.</strong> Uma Run na fila é cancelada; uma Run rodando é interrompida — SIGTERM no runtime supervisionado ou <code>POST /interrupt</code> na sessão OpenCode. No caso supervisionado, o checkpoint já gravado em SQLite permanece, e <code>Retomar</code> continua do último passo em vez de recomeçar. O runtime 0.2 também expõe <code>halt</code> (pausa cooperativa), <code>cancel</code> (terminal) e <code>cleanup</code>; a Fábrica mapeia <code>halted</code> para <em>interrompida</em> (retomável) e <code>cancelled</code> para <em>cancelada</em>, e passa uma <code>idempotency_key</code> por Run ao CLI. Como o job Rails pode se perder num restart, <code>Runs::Recovery.sweep!</code> procura Runs ativas sem atualização há mais de 25 s e enfileira um job de <code>watch</code>: ele reconcilia o estado com o SQLite/sessão ou marca a Run como interrompida, com motivo. Nenhuma execução fica “presa em running” para sempre.</p>
           </div>
 
           <!-- Equipe de obra -->
@@ -1841,7 +1841,7 @@ Você é o Pintor: frontend e design; use sempre a skill impeccable…
           <div class="mirror" aria-label="Espelho idempotente entre SQLite e PostgreSQL">
             <div class="mirror-box">
               <h3>SQLite do runtime · <code>run-N.sqlite3</code></h3>
-              <p>Escrito pelo CLI <code>supervised-agents</code> em WAL com <code>synchronous=FULL</code>. Guarda runs, agentes, contextos e eventos de uma única execução.</p>
+              <p>Escrito pelo CLI <code>supervised-agents</code> 0.2 em WAL com <code>synchronous=FULL</code>. Guarda runs, agentes, contextos e eventos (<code>supervised_agents_*</code>) de uma única execução; checkpoints da v0.1 são legíveis e migrados para o schema novo ao retomar.</p>
             </div>
             <div class="mirror-arrow" aria-hidden="true">
               <svg class="ico"><use href="#i-arrow"/></svg>
@@ -1910,7 +1910,7 @@ Você é o Pintor: frontend e design; use sempre a skill impeccable…
             <header class="adr-head"><span class="adr-id">ADR-01</span><h3 class="adr-title">PostgreSQL para a interface, SQLite por Run para a execução</h3><span class="adr-theme">Fronteiras · dados</span></header>
             <div class="adr-body">
               <div class="adr-col is-why"><span class="adr-label">Por quê</span><p class="adr-text">O runtime <code>supervised-agents</code> já persiste runs, agentes, contextos e eventos em SQLite com WAL e <code>synchronous=FULL</code>. A interface precisa do contrário: consultas relacionais, joins e agregações que um banco por execução não responde bem. Misturar os papéis faria a UI depender do formato interno do runtime.</p></div>
-              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text">O SQLite de cada Run é a fonte durável da execução; o Rails só o lê (<code>readonly: true</code>) e espelha snapshots em <code>run_agents</code> e <code>events</code>. Índices únicos parciais em <code>(run_id, store_agent_id)</code> e <code>(run_id, store_event_id)</code> tornam o espelho idempotente. O PostgreSQL guarda o resto: projetos, roster, tarefas, runs, checks, eventos e ajustes.</p></div>
+              <div class="adr-col"><span class="adr-label">Decisão</span><p class="adr-text">O SQLite de cada Run é a fonte durável da execução (schema <code>supervised_agents_*</code> da v0.2); o Rails só o lê (<code>readonly: true</code>) e espelha snapshots em <code>run_agents</code> e <code>events</code>. Arquivos legados da v0.1 são lidos em fallback e migrados antes de um resume. Índices únicos parciais em <code>(run_id, store_agent_id)</code> e <code>(run_id, store_event_id)</code> tornam o espelho idempotente. O PostgreSQL guarda o resto: projetos, roster, tarefas, runs, checks, eventos e ajustes.</p></div>
               <div class="adr-col"><span class="adr-label">Custo · limite</span><p class="adr-text">São duas bases para manter coerentes. O espelho precisa ser idempotente e tolerante a eventos fora de ordem; a UI pode ficar um ciclo de polling atrás do runtime.</p></div>
             </div>
           </article>
@@ -2282,8 +2282,8 @@ Você é o Pintor: frontend e design; use sempre a skill impeccable…
                 <tr><th>Verificação</th><th>Comando</th><th>Resultado em 30 dez 2026</th></tr>
               </thead>
               <tbody>
-                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>177 execuções</strong> · 1.803 asserções · 0 falhas · 0 erros · 35 arquivos de teste</td></tr>
-                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>134 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
+                <tr><td>Suíte Minitest</td><td><code>bin/rails test</code></td><td><strong>182 execuções</strong> · 1.868 asserções · 0 falhas · 0 erros · 36 arquivos de teste</td></tr>
+                <tr><td>Estilo Ruby</td><td><code>bin/rubocop --format simple</code></td><td><strong>135 arquivos</strong> inspecionados · 0 ofensas (RuboCop Rails Omakase)</td></tr>
                 <tr><td>Análise estática de segurança</td><td><code>bin/brakeman --no-pager -q</code></td><td><strong>0 avisos</strong> de segurança</td></tr>
                 <tr><td>Dependências</td><td><code>bin/bundler-audit</code> · <code>bin/importmap audit</code></td><td>Rodam no CI e no <code>bin/ci</code>; a gem <code>supervised_agents</code> está fixada em um commit exato</td></tr>
                 <tr><td>Interface renderizada</td><td>Playwright / Chromium</td><td><div class="td-prose">1440×900, 1000×700 e 390×844 sem rolagem lateral da página; seis colunas com Revisão em primeiro na rolagem horizontal; arrastar de Revisão para Deploy e para A fazer (diálogo com notas) verificado; painéis de Testando (Q.A.), Deploy e Ajustes de Q.A./auto-approve revisados; campo Modo só aparece para a coordenação; limite de 6 cartões por estação</div></td></tr>
@@ -2293,7 +2293,7 @@ Você é o Pintor: frontend e design; use sempre a skill impeccable…
           </div>
 
           <div class="prose">
-            <p><strong>A suíte cobre o quê?</strong> Modelos e configurações (incluindo os Acordos da obra, Q.A., auto-approve e deploy); os dois executores — inclusive o CLI real do <code>supervised-agents</code> em modo mock e o ciclo <em>interromper → retomar → concluir</em> com SIGTERM; o dispatcher (teto de concorrência, allowlist de gateway e Runs de Q.A./revisão); prova e as seis estações do fluxo; Q.A. (agendamento, vereditos, reexecução de checks, envio manual para Revisão, falha e capacidade); revisão automática pelo Mestre de Obras; deploy (comando, timeout, falha, retry e registro manual); revisão humana e movimentação pelo Trabalho; merge de PR pelo <code>gh</code>; o catálogo de agentes OpenCode (incluindo <code>AGENTS.md</code> global/por agente e a skill <code>impeccable</code>); importação, exportação e publicação de issues; o seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes); comandos externos sem shell e sem herdar segredos; clone e pull com fallback <code>gh</code>/<code>git</code> e status do workspace; checks (sucesso, falha, timeout, revisão git); recuperação de execuções órfãs; permissões do OpenCode; allowlist de inferência; cabeçalhos de segurança e gate HTTP Basic; e fluxos completos de integração.</p>
+            <p><strong>A suíte cobre o quê?</strong> Modelos e configurações (incluindo os Acordos da obra, Q.A., auto-approve e deploy); os dois executores — inclusive o CLI real do <code>supervised-agents</code> em modo mock e o ciclo <em>interromper → retomar → concluir</em> com SIGTERM, <code>halt</code>/<code>cancel</code> cooperativos no runtime 0.2 e a migração de checkpoints SQLite legados da v0.1; o dispatcher (teto de concorrência, allowlist de gateway e Runs de Q.A./revisão); prova e as seis estações do fluxo; Q.A. (agendamento, vereditos, reexecução de checks, envio manual para Revisão, falha e capacidade); revisão automática pelo Mestre de Obras; deploy (comando, timeout, falha, retry e registro manual); revisão humana e movimentação pelo Trabalho; merge de PR pelo <code>gh</code>; o catálogo de agentes OpenCode (incluindo <code>AGENTS.md</code> global/por agente e a skill <code>impeccable</code>); importação, exportação e publicação de issues; o seletor de pastas (raízes permitidas, symlinks, bloqueio fora das raízes); comandos externos sem shell e sem herdar segredos; clone e pull com fallback <code>gh</code>/<code>git</code> e status do workspace; checks (sucesso, falha, timeout, revisão git); recuperação de execuções órfãs; permissões do OpenCode; allowlist de inferência; cabeçalhos de segurança e gate HTTP Basic; e fluxos completos de integração.</p>
             <p>Tudo isso roda <strong>sem exigir rede, <code>gh</code> autenticado, chave de IA ou servidor OpenCode</strong>. O workflow em <code>.github/workflows/ci.yml</code> repete a verificação a cada push com o mesmo <code>bin/ci</code>: setup, estilo, auditoria de gems e importmap, Brakeman, testes Rails e seed no ambiente de teste.</p>
           </div>
 
@@ -2368,7 +2368,7 @@ Você é o Pintor: frontend e design; use sempre a skill impeccable…
           </div>
 
           <div class="cmd" aria-label="Comandos de verificação">
-<pre><span class="p">$</span> bin/rails test          <span class="c"># 177 testes, sem rede, sem chave, sem gh</span>
+<pre><span class="p">$</span> bin/rails test          <span class="c"># 182 testes, sem rede, sem chave, sem gh</span>
 <span class="p">$</span> bin/rubocop             <span class="c"># estilo Ruby</span>
 <span class="p">$</span> bin/brakeman            <span class="c"># análise estática de segurança</span>
 <span class="p">$</span> bin/ci                  <span class="c"># pipeline completo: setup, estilo, auditorias, testes e seed</span></pre>
@@ -2398,7 +2398,7 @@ Você é o Pintor: frontend e design; use sempre a skill impeccable…
             </li>
             <li>
               <span class="ref-kind">Runtime</span>
-              <span><a href="https://github.com/juuh42dias/supervised-agents" rel="noopener">supervised-agents</a> — orquestrador agêntico supervisionado em Ruby (Actor Model + SQLite), fixado por commit.<small>Delegação, supervisão hierárquica, orçamento de reinícios, checkpoints e retomada.</small></span>
+              <span><a href="https://github.com/juuh42dias/supervised-agents" rel="noopener">supervised-agents</a> — orquestrador agêntico supervisionado em Ruby (Actor Model + SQLite/PostgreSQL, Rails, v0.2.0), fixado por commit.<small>Delegação, supervisão hierárquica, orçamento de reinícios, checkpoints e retomada.</small></span>
             </li>
             <li>
               <span class="ref-kind">Ferramenta</span>

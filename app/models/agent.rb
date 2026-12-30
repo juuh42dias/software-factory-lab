@@ -49,7 +49,8 @@ class Agent < ApplicationRecord
     "waiting" => "waiting",
     "completed" => "done",
     "failed" => "failed",
-    "interrupted" => "interrupted"
+    "interrupted" => "interrupted",
+    "cancelled" => "interrupted"
   }.freeze
 
   belongs_to :project

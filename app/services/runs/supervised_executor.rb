@@ -6,7 +6,9 @@ module Runs
   # (gem externa, Actor Model + SQLite) como processo filho.
   #
   # O Rails nunca escreve no SQLite do runtime: ele apenas lê snapshots (WAL)
-  # e espelha agentes/eventos no PostgreSQL para a interface.
+  # e espelha agentes/eventos no PostgreSQL para a interface. Arquivos legados
+  # da v0.1 são migrados para o schema v0.2 (`supervised_agents_*`) antes de
+  # um resume pelo CLI novo.
   class SupervisedExecutor
     POLL_INTERVAL = (ENV["FACTORY_POLL_INTERVAL"] || 0.6).to_f
     BASE_DIR = Rails.root.join("storage", "supervised", "runs")
@@ -63,6 +65,13 @@ module Runs
       @run.agent.update_columns(status: "working", last_active_at: @now.call)
       @run.task.update_columns(status: "running", updated_at: @now.call)
 
+      begin
+        SupervisedStore.migrate_legacy!(@run.store_path)
+      rescue SupervisedStore::MigrationError => e
+        Finalizer.fail!(@run, error: "Não foi possível atualizar o checkpoint SQLite legado da execução: #{e.message}")
+        return @run.reload
+      end
+
       # Enquanto o CLI reabre o run no SQLite, o store ainda pode reportar "interrupted"
       # do encerramento anterior; não podemos confundir isso com uma nova interrupção.
       @resuming = true
@@ -89,7 +98,8 @@ module Runs
         if store_status.present? || @run.store_run_id.present?
           reason = case store_status
           when "interrupted" then "Execução interrompida (progresso preservado no SQLite). Use Retomar para continuar do último checkpoint."
-          when "completed", "failed" then "Estado final encontrado no runtime."
+          when "halted" then "Execução pausada (halted) no runtime supervisionado. Use Retomar para continuar do último checkpoint."
+          when "completed", "failed", "cancelled" then "Estado final encontrado no runtime."
           else "O processo do runtime encerrou inesperadamente. Use Retomar para continuar do último checkpoint."
           end
           Finalizer.interrupt!(@run, reason: reason)
@@ -135,6 +145,15 @@ module Runs
         true
       when "interrupted"
         Finalizer.interrupt!(@run, reason: @pending_interrupt_reason || "Execução interrompida (progresso preservado no SQLite). Use Retomar para continuar do último checkpoint.")
+        true
+      when "halted"
+        reason = store_run["halt_reason"].presence ||
+                 @pending_interrupt_reason ||
+                 "Execução pausada (halted) no runtime supervisionado. Use Retomar para continuar do último checkpoint."
+        Finalizer.interrupt!(@run, reason: reason)
+        true
+      when "cancelled"
+        Finalizer.cancel!(@run, reason: cancel_reason(data[:events]))
         true
       else
         false
@@ -255,7 +274,8 @@ module Runs
                     "--model", @run.model.presence || Setting.get("supervised_model") ]
         end
         args += [ "--max-restarts", max_restarts.to_s, "--max-steps", max_steps.to_s,
-                  "--base-backoff-ms", "200", "--max-backoff-ms", "1500" ]
+                  "--base-backoff-ms", "200", "--max-backoff-ms", "1500",
+                  "--idempotency-key", "factory-run-#{@run.id}", "--on-conflict", "skip" ]
         Array(@run.config["capabilities"]).each { |capability| args += [ "--capability", capability.to_s ] }
       end
       args
@@ -267,7 +287,10 @@ module Runs
         roster = is_root ? @run.agent : Agent.find_or_create_worker!(project: @run.project, name: store_agent["name"])
         next unless roster
 
-        status = store_agent["status"].to_s
+        # O runtime v0.2 tem status "cancelled" para agentes; o espelho da
+        # fábrica usa "interrupted" (RunAgent não tem status cancelled).
+        raw_status = store_agent["status"].to_s
+        status = raw_status == "cancelled" ? "interrupted" : raw_status
         finished_at = %w[completed failed].include?(status) ? parse_time(store_agent["updated_at"]) : nil
 
         ra = RunAgent.find_or_initialize_by(run_id: @run.id, store_agent_id: store_agent["id"])
@@ -302,8 +325,10 @@ module Runs
         id = store_event["id"].to_i
         next if id <= last_id
 
-        # Eventos de ciclo de vida já são registrados pela própria fábrica (Finalizer).
-        if %w[run_created agent_created run_completed run_failed].include?(store_event["type"].to_s)
+        # Eventos de ciclo de vida já são registrados pela própria fábrica
+        # (Finalizer); halt/cancel do runtime viram run_interrupted
+        # ou run_cancelled da fábrica com o motivo preservado.
+        if %w[run_created agent_created run_completed run_failed run_cancelled run_halted].include?(store_event["type"].to_s)
           @last_event_id = id
           next
         end
@@ -335,6 +360,12 @@ module Runs
 
     def read_store
       SupervisedStore.new(store_path).read
+    end
+
+    def cancel_reason(store_events)
+      event = Array(store_events).reverse.find { |item| item["type"].to_s == "run_cancelled" }
+      payload = parse_payload(event && event["payload"])
+      payload["reason"].to_s.presence || "Execução cancelada no runtime supervisionado."
     end
 
     def store_path

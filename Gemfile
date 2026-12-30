@@ -27,7 +27,7 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 # para gerenciar os agentes da fábrica: https://github.com/juuh42dias/supervised-agents
 # Fixado em um commit exato (em vez de branch) para builds reproduzíveis e cadeia de suprimentos previsível.
 gem "supervised_agents", git: "https://github.com/juuh42dias/supervised-agents.git",
-    ref: "e33455deaa708dcc48108f2a528e72f9739f18b6"
+    ref: "6d13a5e0855e9dccfc7c2df1ff3182dc896a1e72"
 
 # Use the database-backed adapters for Rails.cache and Active Job
 gem "solid_cache"

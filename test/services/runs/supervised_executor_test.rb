@@ -117,4 +117,119 @@ class Runs::SupervisedExecutorTest < ActiveSupport::TestCase
       assert_equal "open", @task.reload.status
     end
   end
+
+  test "halt cooperativo no runtime vira execução interrompida retomável" do
+    with_temp_dir do |dir|
+      run = create_run(
+        @task, @leader,
+        provider: "mock", model: "simulação", store_path: File.join(dir, "run.sqlite3"),
+        config: { "latency_ms" => 650, "timeout" => 90, "max_restarts" => 3, "max_steps" => 8 }
+      )
+      executor = Runs::SupervisedExecutor.new(run, poll_interval: 0.08)
+      thread = Thread.new { executor.start! }
+
+      60.times do
+        break if run.reload.store_run_id.present? && run.events.where(event_type: "llm_requested").exists?
+
+        sleep 0.1
+      end
+      SupervisedAgents::Store.open(run.store_path, migrate: false) do |store|
+        stored = store.list_runs.first
+        store.halt_run!(stored[:id], reason: "pausa de teste")
+      end
+      thread.join(30)
+      assert_not thread.alive?, "executor deveria encerrar após o halt"
+
+      run.reload
+      assert_equal "interrupted", run.status, "halt é mapeado para interrompida (retomável)"
+      assert_includes run.error, "pausa de teste"
+      assert_equal "open", @task.reload.status
+      assert run.resumable?
+      assert_includes run.events.pluck(:event_type), "run_interrupted"
+      assert_not_includes run.events.pluck(:event_type), "run_halted", "evento de ciclo de vida do runtime não é duplicado"
+
+      resumed = Runs::SupervisedExecutor.new(run, poll_interval: 0.08).resume!.reload
+      assert_equal "completed", resumed.status
+      assert_equal "testing", @task.reload.status
+    end
+  end
+
+  test "cancel cooperativo no runtime vira execução cancelada terminal e espelha agentes sem erro" do
+    with_temp_dir do |dir|
+      run = create_run(
+        @task, @leader,
+        provider: "mock", model: "simulação", store_path: File.join(dir, "run.sqlite3"),
+        config: { "latency_ms" => 650, "timeout" => 90, "max_restarts" => 3, "max_steps" => 8 }
+      )
+      executor = Runs::SupervisedExecutor.new(run, poll_interval: 0.08)
+      thread = Thread.new { executor.start! }
+
+      60.times do
+        break if run.reload.store_run_id.present? && run.events.where(event_type: "llm_requested").exists?
+
+        sleep 0.1
+      end
+      SupervisedAgents::Store.open(run.store_path, migrate: false) do |store|
+        stored = store.list_runs.first
+        store.cancel_run!(stored[:id], reason: "cancelada de teste")
+      end
+      thread.join(30)
+      assert_not thread.alive?, "executor deveria encerrar após o cancel"
+
+      run.reload
+      assert_equal "cancelled", run.status
+      assert_includes run.error, "cancelada de teste"
+      assert_equal "open", @task.reload.status
+      assert_not run.resumable?
+      assert_includes run.events.pluck(:event_type), "run_cancelled"
+      assert_not_includes run.events.pluck(:event_type), "run_halted"
+      assert run.run_agents.exists?, "agentes do runtime devem ser espelhados no cancelamento"
+      assert_not_includes run.run_agents.pluck(:status), "cancelled", "RunAgent não tem status cancelled"
+      assert_includes run.run_agents.pluck(:status), "interrupted"
+    end
+  end
+
+  test "migra banco SQLite legado da v0.1 antes de retomar um checkpoint" do
+    with_temp_dir do |dir|
+      run = create_run(
+        @task, @leader,
+        provider: "mock", model: "simulação", store_path: File.join(dir, "run.sqlite3"),
+        config: { "latency_ms" => 650, "timeout" => 90, "max_restarts" => 3, "max_steps" => 8 }
+      )
+      executor = Runs::SupervisedExecutor.new(run, poll_interval: 0.08)
+      thread = Thread.new { executor.start! }
+      40.times do
+        break if run.reload.pid.present? && run.events.where(event_type: "llm_requested").exists?
+
+        sleep 0.1
+      end
+      Runs::Interrupter.new(run).call
+      thread.join(30)
+      assert_equal "interrupted", run.reload.status
+
+      # Emula um arquivo criado pela v0.1 (tabelas sem prefixo).
+      db = SQLite3::Database.new(run.store_path)
+      db.execute("DROP INDEX IF EXISTS idx_supervised_agents_runs_idempotency_live")
+      db.execute("DROP INDEX IF EXISTS idx_supervised_agents_events_run")
+      db.execute("DROP INDEX IF EXISTS idx_supervised_agents_agents_run")
+      db.execute("DROP INDEX IF EXISTS idx_supervised_agents_runs_status")
+      db.execute("ALTER TABLE supervised_agents_runs RENAME TO runs")
+      db.execute("ALTER TABLE supervised_agents_agents RENAME TO agents")
+      db.execute("ALTER TABLE supervised_agents_contexts RENAME TO contexts")
+      db.execute("ALTER TABLE supervised_agents_events RENAME TO events")
+      db.close
+
+      legacy = Runs::SupervisedStore.new(run.store_path).read
+      assert legacy && legacy[:run]["id"] == run.store_run_id, "leitor deve entender o schema legado antes da migração"
+
+      resumed = Runs::SupervisedExecutor.new(run, poll_interval: 0.08).resume!.reload
+      assert_equal "completed", resumed.status
+      assert_equal "testing", @task.reload.status
+
+      table_names = SQLite3::Database.new(run.store_path).execute("SELECT name FROM sqlite_master WHERE type = 'table'").flatten
+      assert_includes table_names, "supervised_agents_runs"
+      assert_not_includes table_names, "runs"
+      assert_equal false, Runs::SupervisedStore.migrate_legacy!(run.store_path), "migração legada deve ser idempotente"
+    end
+  end
 end

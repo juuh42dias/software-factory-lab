@@ -10,6 +10,7 @@ class Event < ApplicationRecord
     "run_started" => "Execução iniciada",
     "run_resumed" => "Execução retomada",
     "run_interrupted" => "Execução interrompida",
+    "run_halted" => "Execução pausada",
     "run_cancelled" => "Execução cancelada",
     "run_completed" => "Execução concluída",
     "run_failed" => "Execução falhou",
@@ -100,7 +101,7 @@ class Event < ApplicationRecord
   def tone
     case event_type
     when /failed|error|crashed|rejected|exhausted|not_approved/ then "danger"
-    when /restart|interrupt|shutdown|signal|changes_requested|inconclusive|skipped/ then "warning"
+    when /restart|interrupt|shutdown|signal|halt|changes_requested|inconclusive|skipped/ then "warning"
     when /completed|passed|approved|resolved|executed|cloned|pulled|succeeded/ then "success"
     when /llm|tool|prompt|assistant|spawned|started|created|queued/ then "info"
     else "neutral"
