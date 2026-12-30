@@ -58,7 +58,9 @@ module Workspace
 
     def git_line(*args)
       result = run_git(args)
-      result.success? ? result.stdout.strip.presence : nil
+      return nil unless result.success?
+
+      result.stdout.to_s.dup.force_encoding(Encoding::UTF_8).scrub("?").strip.presence
     end
 
     def git_success(*args)

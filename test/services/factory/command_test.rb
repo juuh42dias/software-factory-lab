@@ -1,4 +1,5 @@
 require "test_helper"
+require "rbconfig"
 
 class Factory::CommandTest < ActiveSupport::TestCase
   test "executa argv sem shell e captura saída e código" do
@@ -34,5 +35,16 @@ class Factory::CommandTest < ActiveSupport::TestCase
     missing = Factory::Command.run("comando-que-nao-existe-factory")
     assert_not missing.success?
     assert_includes missing.error, "Comando não encontrado"
+  end
+
+  test "devolve stdout e stderr como UTF-8 para preservar acentos" do
+    result = Factory::Command.run(RbConfig.ruby, "-e", "STDOUT.write('Corrige o rodapé — ação'); STDERR.write('erro: café')")
+
+    assert result.success?
+    assert_equal Encoding::UTF_8, result.stdout.encoding
+    assert_equal Encoding::UTF_8, result.stderr.encoding
+    assert_equal "Corrige o rodapé — ação", result.stdout
+    assert_equal "erro: café", result.stderr
+    assert_equal "Commit: Corrige o rodapé — ação", "Commit: #{result.stdout}"
   end
 end

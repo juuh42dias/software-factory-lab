@@ -65,7 +65,7 @@ module Factory
         err_reader.join(1)
       end
 
-      Result.new(stdout: stdout.scrub("?"), stderr: stderr.scrub("?"), exit_code: status&.exitstatus, timed_out: timed_out)
+      Result.new(stdout: utf8(stdout), stderr: utf8(stderr), exit_code: status&.exitstatus, timed_out: timed_out)
     rescue Errno::ENOENT
       failure("Comando não encontrado: #{@argv.first}")
     rescue SystemCallError => e
@@ -76,6 +76,13 @@ module Factory
 
     def failure(message)
       Result.new(stdout: "", stderr: "", error: message)
+    end
+
+    # A saída dos filhos chega em bytes (ASCII-8BIT). Convertemos para UTF-8 com
+    # substituição para que acentos (ex.: assunto de commit, nomes de arquivo)
+    # possam ser combinados com strings UTF-8 das views sem CompatibilityError.
+    def utf8(buffer)
+      buffer.force_encoding(Encoding::UTF_8).scrub("?")
     end
 
     def drain(io, buffer)

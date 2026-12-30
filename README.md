@@ -228,7 +228,7 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 ## Testes e qualidade
 
 ```bash
-bin/rails test          # 117 testes (Minitest)
+bin/rails test          # 120 testes (Minitest)
 bin/rubocop             # estilo (rubocop-rails-omakase)
 bin/brakeman            # análise estática de segurança
 bin/bundler-audit       # vulnerabilidades em gems

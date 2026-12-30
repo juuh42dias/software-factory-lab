@@ -55,4 +55,23 @@ class Workspace::InspectorTest < ActiveSupport::TestCase
       assert_not status.clonable?
     end
   end
+
+  test "normaliza assunto de commit com acentos vindo em bytes para UTF-8" do
+    with_temp_dir do |dir|
+      FileUtils.mkdir_p(File.join(dir, ".git"))
+      project = create_project(workspace_path: dir)
+      runner = lambda do |args|
+        case args.first
+        when "rev-parse" then result(stdout: args.include?("--short") ? "abc1234\n" : "main\n")
+        when "log" then result(stdout: "Corrige o rodapé — ação\n".b)
+        else result(stdout: "")
+        end
+      end
+
+      status = Workspace::Inspector.call(project, runner: runner)
+      assert_equal Encoding::UTF_8, status.commit_subject.encoding
+      assert_equal "Corrige o rodapé — ação", status.commit_subject
+      assert_includes "Último commit: #{status.commit_subject}", "rodapé"
+    end
+  end
 end

@@ -249,4 +249,22 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     assert_select ".task-proof-pill.is-ready"
     assert_operator response.body.index("Decisão humana"), :<, response.body.index("Pedido")
   end
+
+  test "página do projeto lê commit real com acentos sem erro de encoding" do
+    with_temp_dir do |dir|
+      git = ->(*args, env: {}) { system(env, "git", "-C", dir, *args, out: File::NULL, err: File::NULL) }
+      assert git.call("init", "-q")
+      File.write(File.join(dir, "README.md"), "oi\n")
+      assert git.call("add", "README.md")
+      identity = { "GIT_AUTHOR_NAME" => "Teste", "GIT_AUTHOR_EMAIL" => "teste@example.com",
+                   "GIT_COMMITTER_NAME" => "Teste", "GIT_COMMITTER_EMAIL" => "teste@example.com" }
+      assert git.call("commit", "-q", "-m", "Corrige o rodapé e a ação", env: identity)
+      project = create_project(name: "Café com acento", workspace_path: dir)
+
+      get project_path(project)
+      assert_response :success
+      assert_includes response.body, "Corrige o rodapé e a ação"
+      assert_includes response.body, "main"
+    end
+  end
 end
