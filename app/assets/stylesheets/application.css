@@ -797,10 +797,10 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
 .flow-layout { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 14px; align-items: start; }
 .flow-panel { padding-bottom: 14px; }
 .flow-returns { color: var(--amber); }
-.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .flow-col { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.016); }
 .flow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px 8px; border-bottom: 1px solid var(--line); }
-.flow-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; color: var(--text-2); font-size: 11.5px; font-weight: 650; letter-spacing: 0.035em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-2); font-size: 10.5px; font-weight: 650; letter-spacing: 0.025em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-count { flex-shrink: 0; color: var(--tone, var(--text)); font-family: var(--display); font-size: 25px; font-weight: 600; line-height: 0.9; font-variant-numeric: tabular-nums; }
 .flow-body { display: flex; flex-direction: column; gap: 7px; padding: 9px; flex: 1; }
 .flow-card { display: flex; flex-direction: column; gap: 5px; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); text-decoration: none; transition: border-color 0.15s ease, background-color 0.15s ease; }
@@ -1063,7 +1063,7 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
   .settings-grid { grid-template-columns: minmax(0, 1fr); }
   .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .flow, .factory-rail { grid-template-columns: minmax(0, 1fr); }
-  .flow { grid-template-columns: repeat(4, minmax(190px, 1fr)); overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+  .flow { grid-template-columns: repeat(5, minmax(170px, 1fr)); overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
   .flow-col { scroll-snap-align: start; }
   .metric-row { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 15px; }
   .metric-item { padding: 0 0 0 14px; }
@@ -1082,7 +1082,7 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
   .task-card-link { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 11px; padding: 12px 13px; }
   .task-card-side { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 8px; }
   .flow-layout { grid-template-columns: minmax(0, 1fr); }
-  .flow { grid-template-columns: repeat(4, minmax(176px, 1fr)); }
+  .flow { grid-template-columns: repeat(5, minmax(164px, 1fr)); }
   .metric-value { font-size: 29px; }
   .factory-rail { grid-template-columns: minmax(0, 1fr); }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1140,6 +1140,12 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
 .is-dragging .board-col[data-droppable="true"] { border-style: dashed; border-color: var(--accent-line); }
 .board-col-caption { margin: 0; padding: 8px 11px 0; color: var(--text-4); font-size: 11px; line-height: 1.4; }
 .board-col-body { padding-top: 8px; }
+.flow-col .flow-card { padding: 8px; }
+.flow-col .flow-card-title { font-size: 12.5px; }
+.flow-head { padding: 9px 6px 8px; gap: 3px; }
+.flow-title { gap: 4px; font-size: 9.5px; letter-spacing: 0; }
+.flow-count { font-size: 19px; }
+.flow-col .status-dot { width: 6px; height: 6px; }
 .board-card-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin: 0; color: var(--text-2); font-size: 11.5px; line-height: 1.45; }
 .board-line-text { min-width: 0; overflow-wrap: anywhere; }
 .board-card-cta { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 4px 9px; border-radius: 7px; background: var(--amber); color: #1b1305; font-size: 11.5px; font-weight: 700; line-height: 1.35; text-decoration: none; white-space: nowrap; transition: background-color 0.15s ease; }
