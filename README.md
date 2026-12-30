@@ -80,9 +80,9 @@ Para exercitar a fábrica de ponta a ponta, foi criado o mini projeto de estudo 
 
 | Issue | Motor usado | O que aconteceu |
 | --- | --- | --- |
-| [#1 Busca por nome no cardápio](https://github.com/juuh42dias/mini-cafe-gelado/issues/1) | OpenCode (`Construtor`) | Importada do GitHub → checks configurados (`node --test`, sintaxe JS) → agente editou `menu.js`, `app.js`, `index.html`, `styles.css` e testes em 15 chamadas de ferramenta → 7 testes passando → checks passaram → **aprovada** por revisão humana → commit/merge manual fechou a issue. |
-| [#2 Selo “mais pedido”](https://github.com/juuh42dias/mini-cafe-gelado/issues/2) | OpenCode (`Construtor`) | Executada em uma branch → checks + revisão humana → PR [#5](https://github.com/juuh42dias/mini-cafe-gelado/pull/5) aberto e sincronizado na tarefa (`pr_state: open → merged`) → merge manual → importação seguinte marcou a issue como fechada sem alterar o aceite. |
-| [#3 Seção de depoimentos](https://github.com/juuh42dias/mini-cafe-gelado/issues/3) | Equipe supervisionada (`Vitrine`) | Líder delegou a `Especificador`, `Redator` e `Revisor`; entregou a especificação e os textos finais da seção; **aprovada** como especificação para implementação posterior. |
+| [#1 Busca por nome no cardápio](https://github.com/juuh42dias/mini-cafe-gelado/issues/1) | OpenCode (`Pedreiro`) | Importada do GitHub → checks configurados (`node --test`, sintaxe JS) → agente editou `menu.js`, `app.js`, `index.html`, `styles.css` e testes em 15 chamadas de ferramenta → 7 testes passando → checks passaram → **aprovada** por revisão humana → commit/merge manual fechou a issue. |
+| [#2 Selo “mais pedido”](https://github.com/juuh42dias/mini-cafe-gelado/issues/2) | OpenCode (`Pedreiro`) | Executada em uma branch → checks + revisão humana → PR [#5](https://github.com/juuh42dias/mini-cafe-gelado/pull/5) aberto e sincronizado na tarefa (`pr_state: open → merged`) → merge manual → importação seguinte marcou a issue como fechada sem alterar o aceite. |
+| [#3 Seção de depoimentos](https://github.com/juuh42dias/mini-cafe-gelado/issues/3) | Equipe supervisionada (`Encarregado`) | O mestre de obras delegou a `Arquiteto`, `Projetista` e `Técnico de Segurança`; entregou a especificação e os textos finais da seção; **aprovada** como especificação para implementação posterior. |
 | [#4 Botão de pedido no WhatsApp](https://github.com/juuh42dias/mini-cafe-gelado/issues/4) | — | Continua no backlog (issue aberta), pronta para despacho. |
 
 Os registros dessa execução (issues, PR, commits e o diff gerado pelos agentes) estão no repositório do mini projeto; o banco local da fábrica é descartável (`bin/rails db:seed` recria o demo). *Nota:* no teste acima o shell estava liberado na sessão (o agente rodou `node --test` por conta própria). Hoje o padrão é **sem shell** — os testes continuam sendo executados pelos Checks da fábrica, e o shell pode ser reativado conscientemente em Ajustes.
@@ -141,7 +141,7 @@ cd software-factory-lab
 bin/setup --skip-server        # bundle install + db:prepare
 
 export OPENCODE_API_KEY_SELF_AGENT="..."   # opcional para IA real; sem ela use o modo Simulação / modelos free
-bin/rails db:seed                          # projeto "Geral" + líder Maestro + agente OpenCode Build
+bin/rails db:seed                          # projeto "Geral" + líder Mestre de Obras + agente OpenCode Pedreiro
 # ou, para dados de exemplo (projetos Café Gelado e Portal do Cliente + execução mock):
 SEED_DEMO=1 bin/rails db:seed
 
@@ -174,8 +174,8 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 1. **Abra um projeto.** Em *Fábrica → Novo projeto*, escolha uma pasta local existente com **Escolher pasta…** (o seletor navega as raízes permitidas e preenche o repositório GitHub se a pasta for um clone) ou informe a URL de um repositório GitHub. Na página do projeto, use **Clonar repositório** (quando a pasta ainda não existe) e **Atualizar (git pull)** para manter o workspace em dia. Sem pasta escolhida, o projeto usa `~/fabrica-lab-workspaces/<slug>`.
 2. **Crie ou importe uma tarefa.** Em *Entregas → Nova tarefa*, no **Quadro** (coluna Aberta), ou configure o repositório GitHub de um projeto e use **Importar issues abertas** (na página do projeto, no Quadro ou *Importar do GitHub* em Entregas). Em *Exportar issues (JSON)* o projeto baixa todas as issues do repositório; na tarefa, **Publicar como issue no GitHub** cria uma issue a partir do pedido local.
 3. **Despache um agente.** Na tarefa, escolha o agente e o modo:
-   - `líder (Equipe supervisionada)` + **IA real (OpenCode Go)** ou **Simulação (mock)**;
-   - `agente OpenCode` (ex.: `Construtor (agente OpenCode)`) para editar o workspace (shell desligado por padrão; ative em Ajustes se quiser que o agente execute comandos).
+   - `Mestre de Obras (Equipe supervisionada)` + **IA real (OpenCode Go)** ou **Simulação (mock)**;
+   - `Pedreiro (agente OpenCode)` para editar o workspace (shell desligado por padrão; ative em Ajustes se quiser que o agente execute comandos).
 4. **Acompanhe ao vivo.** A página da execução atualiza status, agentes, resultado e linha do tempo sozinha. Você pode sair — o estado fica salvo.
 5. **Verifique.** Adicione checks (ex.: `node --test`, `bin/rails test`, `bin/rubocop`) e rode. Cada check guarda saída, código de saída, duração e revisão git.
 6. **Revise.** Com a tarefa *Em revisão*, registre **Aprovar**, **Solicitar mudanças** ou **Rejeitar** com notas na tarefa — ou arraste o cartão no **Quadro** para *Aprovada* ou *Devolvidas* (a devolução pede notas). O aceite é humano; o merge é feito por você no GitHub (a fábrica pode sincronizar o estado do PR via `gh`).

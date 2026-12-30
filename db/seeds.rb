@@ -1,6 +1,6 @@
 # Seeds da Fábrica Lab.
 #
-# Sempre cria o projeto "Geral" com o líder "Maestro" e um agente OpenCode "Build".
+# Sempre cria o projeto "Geral" com o líder "Mestre de Obras" e um agente OpenCode "Pedreiro".
 # Com SEED_DEMO=1 (ou `bin/rails db:seed -- --demo`) também cria projetos e tarefas
 # de exemplo e roda execuções de simulação (mock) para popular a interface.
 #
@@ -49,11 +49,11 @@ geral = seed_project!(
   repo_url: "https://github.com/juuh42dias/software-factory-lab"
 )
 geral.update!(repo_url: "https://github.com/juuh42dias/software-factory-lab") if geral.repo_url.blank?
-maestro = seed_leader!(geral, name: "Maestro", description: "Líder geral: planeja, delega e consolida entregas.")
+mestre = seed_leader!(geral, name: "Mestre de Obras", description: "Mestre de obras geral: planeja, delega e consolida entregas.")
 seed_opencode_agent!(
-  geral, name: "OpenCode Build", opencode_agent: "build",
+  geral, name: "Pedreiro", opencode_agent: "build",
   model: Setting.get("opencode_model"),
-  description: "Agente OpenCode de execução no workspace do projeto."
+  description: "Pedreiro (OpenCode): executa no workspace do projeto."
 )
 
 if demo
@@ -61,20 +61,20 @@ if demo
     slug: "cafe-gelado", name: "Café Gelado", icon: "cart", color: "#ff9f4a", position: 1,
     description: "Landing page e oferta do café gelado artesanal do bairro."
   )
-  vitrine = seed_leader!(cafe, name: "Vitrine", description: "Líder do Café Gelado.")
+  encarregado = seed_leader!(cafe, name: "Encarregado", description: "Encarregado do Café Gelado.")
 
   portal = seed_project!(
     slug: "portal-do-cliente", name: "Portal do Cliente", icon: "layout", color: "#5fe3a1", position: 2,
     description: "Área logada de clientes: pedidos, faturas e suporte."
   )
-  regente = seed_leader!(portal, name: "Regente", description: "Líder do Portal do Cliente.")
+  engenheiro = seed_leader!(portal, name: "Engenheiro Civil", description: "Engenheiro civil do Portal do Cliente.")
 
   landing = seed_task!(
     cafe,
     title: "Landing page do café gelado",
     description: "Criar a página de vendas do café gelado artesanal: promessa, público, oferta e chamada para pedido no WhatsApp.",
     acceptance_criteria: "Promessa clara em uma frase\nPúblico-alvo e dores descritos\nOferta com combo café + pão de queijo\nChamada para ação no fim da página",
-    priority: "high", agent: vitrine, branch: "feat/landing-cafe-gelado",
+    priority: "high", agent: encarregado, branch: "feat/landing-cafe-gelado",
     status: "open"
   )
   if landing.checks.empty?
@@ -83,7 +83,7 @@ if demo
   end
 
   if landing.runs.empty? && Rails.env.development?
-    result = Runs::Dispatcher.dispatch!(agent: vitrine, task: landing, mode: "mock", enqueue: false)
+    result = Runs::Dispatcher.dispatch!(agent: encarregado, task: landing, mode: "mock", enqueue: false)
     RunJob.perform_now(result.run.id, "start")
   end
 
@@ -92,7 +92,7 @@ if demo
     title: "Cardápio digital no portal",
     description: "Exibir o cardápio atualizado do café com preços e disponibilidade, respeitando o design system do portal.",
     acceptance_criteria: "Lista carrega do arquivo JSON do workspace\nPreços formatados em reais\nEstado vazio quando não há itens",
-    priority: "normal", agent: regente, status: "open"
+    priority: "normal", agent: engenheiro, status: "open"
   )
   if cardapio.checks.empty?
     cardapio.checks.create!(name: "Workspace acessível", command: "test -d . && echo 'workspace ok'")

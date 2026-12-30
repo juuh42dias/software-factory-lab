@@ -9,6 +9,17 @@ class Agent < ApplicationRecord
     "opencode" => "Agente OpenCode"
   }.freeze
 
+  # Nomes de subagentes gerados pelo runtime (ex.: cenário mock) traduzidos para
+  # cargos de construção civil. O slug original é preservado para o runtime
+  # reencontrar o mesmo agente entre execuções.
+  CREW_TITLE_ALIASES = {
+    "pesquisador" => "Orçamentista",
+    "redator" => "Projetista",
+    "especificador" => "Arquiteto",
+    "revisor" => "Técnico de Segurança",
+    "construtor" => "Pedreiro"
+  }.freeze
+
   ENGINE_LABELS = {
     "supervised" => "Equipe supervisionada",
     "opencode" => "OpenCode"
@@ -72,18 +83,24 @@ class Agent < ApplicationRecord
   # O slug é normalizado (sem acentos, minúsculo, [a-z0-9_-]) para que o mesmo
   # subagente seja reutilizado entre execuções do projeto.
   def self.find_or_create_worker!(project:, name:)
-    display = name.to_s.strip.gsub(/[_-]+/, " ").gsub(/[^\p{Alnum}\s]+\z/, "")
-    display = display.split.map { |word| word[0] ? word[0].upcase + word[1..] : word }.join(" ")
     normalized = I18n.transliterate(name.to_s.strip.downcase).gsub(/[^a-z0-9_-]+/, "_").gsub(/\A_+|_+\z/, "")
     normalized = "agente" if normalized.empty?
     slug = normalized[0, 48]
     agent = find_by(project: project, slug: slug)
     return agent if agent
 
-    create!(project: project, name: display.presence || slug.tr("_", " ").capitalize, slug: slug, role: "worker", engine: "supervised")
+    display = CREW_TITLE_ALIASES.fetch(slug) { titleize_worker_name(name, slug) }
+    create!(project: project, name: display, slug: slug, role: "worker", engine: "supervised")
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
     find_by(project: project, slug: slug)
   end
+
+  def self.titleize_worker_name(name, slug)
+    display = name.to_s.strip.gsub(/[_-]+/, " ").gsub(/[^\p{Alnum}\s]+\z/, "")
+    display = display.split.map { |word| word[0] ? word[0].upcase + word[1..] : word }.join(" ")
+    display.presence || slug.tr("_", " ").capitalize
+  end
+  private_class_method :titleize_worker_name
 
   private
 

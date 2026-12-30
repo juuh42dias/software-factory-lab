@@ -23,7 +23,7 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
 
     get tree_factory_path(status: "working")
     assert_response :success
-    assert_includes response.body, "Pesquisador"
+    assert_includes response.body, "Orçamentista"
     assert_not_includes response.body, "OpenCode Build"
     assert_includes response.body, 'data-live="true"'
   end
@@ -72,7 +72,7 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_includes response.body, "Resultado entregue"
-    assert_includes response.body, "Pesquisador"
+    assert_includes response.body, "Orçamentista"
 
     get task_path(task)
     assert_response :success

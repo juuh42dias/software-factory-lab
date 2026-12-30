@@ -28,8 +28,8 @@ class Runs::SupervisedExecutorTest < ActiveSupport::TestCase
       agents = finished.run_agents.order(:id).pluck(:name, :role, :status, :generation, :restart_count)
       assert_equal [
         [ "Vitrine", "supervisor", "completed", 1, 0 ],
-        [ "Pesquisador", "subagent", "completed", 2, 1 ],
-        [ "Redator", "subagent", "completed", 1, 0 ]
+        [ "Orçamentista", "subagent", "completed", 2, 1 ],
+        [ "Projetista", "subagent", "completed", 1, 0 ]
       ], agents
 
       types = finished.events.pluck(:event_type)
@@ -52,7 +52,7 @@ class Runs::SupervisedExecutorTest < ActiveSupport::TestCase
       assert store_events.any?
       assert store_events.all? { |event| event.store_event_id.to_s.start_with?("s:") }
       crashed = store_events.find_by(event_type: "subagent_crashed")
-      assert_equal "Pesquisador", crashed.agent_name
+      assert_equal "Orçamentista", crashed.agent_name
       assert crashed.payload["reason"].present?
     end
   end

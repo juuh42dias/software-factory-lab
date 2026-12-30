@@ -774,7 +774,7 @@ stateDiagram-v2
           <thead><tr><th>Comando</th><th>Para que serve</th></tr></thead>
           <tbody>
             <tr><td><code>bin/setup</code></td><td>Instala dependências, prepara o banco e sobe o servidor (ou <code>bin/setup --skip-server</code>).</td></tr>
-            <tr><td><code>bin/rails db:seed</code></td><td>Cria o projeto Geral com líder Maestro e agente OpenCode Build. Com <code>SEED_DEMO=1</code> cria projetos/tarefas de exemplo e roda uma execução mock.</td></tr>
+            <tr><td><code>bin/rails db:seed</code></td><td>Cria o projeto Geral com o líder Mestre de Obras e o agente OpenCode Pedreiro. Com <code>SEED_DEMO=1</code> cria projetos/tarefas de exemplo e roda uma execução mock.</td></tr>
             <tr><td><code>bin/dev</code></td><td>Sobe o servidor Rails em desenvolvimento (em produção, <code>bin/jobs</code> junto do Puma).</td></tr>
             <tr><td><code>bin/rails test</code></td><td>Suíte Minitest: modelos, executores (incluindo o CLI real em modo mock e interrupção + retomada), dispatcher, revisão, checks, importação de issues, recuperação e fluxos de integração.</td></tr>
             <tr><td><code>bin/rubocop</code> · <code>bin/brakeman</code> · <code>bin/bundler-audit</code> · <code>bin/importmap audit</code></td><td>Lint, análise estática de segurança e auditoria de dependências — todos rodam no CI do GitHub Actions.</td></tr>

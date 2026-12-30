@@ -47,6 +47,17 @@ class FactoryModelsTest < ActiveSupport::TestCase
     assert_includes invalid.errors[:opencode_agent].join, "obrigatório"
   end
 
+  test "find_or_create_worker traduz nomes de subagentes para cargos de construção civil" do
+    project = create_project
+    worker = Agent.find_or_create_worker!(project: project, name: "Pesquisador")
+
+    assert_equal "Orçamentista", worker.name
+    assert_equal "pesquisador", worker.slug
+    assert_equal "worker", worker.role
+    assert_equal worker, Agent.find_or_create_worker!(project: project, name: "pesquisador")
+    assert_equal "Técnico de Segurança", Agent.find_or_create_worker!(project: project, name: "Revisor").name
+  end
+
   test "find_or_create_worker normaliza nome e é idempotente" do
     project = create_project
     first = Agent.find_or_create_worker!(project: project, name: "Pesquisador Sênior!")
