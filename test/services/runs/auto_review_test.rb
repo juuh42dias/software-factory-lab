@@ -95,7 +95,7 @@ class Runs::AutoReviewTest < ActiveSupport::TestCase
     # fecha depois de rodar os checks de novo, e aí a revisão é agendada.
     Runs::Finalizer.complete!(work, result: "Implementado")
     assert_equal "testing", task.reload.status
-    assert_equal "pending", task.checks.sole.status
+    assert_equal "queued", task.checks.sole.status, "check antigo é invalidado e reenfileirado"
 
     task.checks.sole.update!(status: "passed", exit_code: 0)
     assert_enqueued_jobs 1, only: AutoReviewJob do

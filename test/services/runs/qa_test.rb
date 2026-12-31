@@ -200,12 +200,12 @@ test "Q.A. que aprovou execução antiga não libera uma execução de trabalho 
     task.checks.create!(name: "Testes", command: "bin/rails test", status: "passed", exit_code: 0, output: "ok", revision: "abc1234")
     run = create_run(task, @autor, engine: "opencode", provider: "opencode", status: "running")
 
-    assert_enqueued_with(job: QaJob, args: [ task.id ]) do
+    assert_enqueued_with(job: CheckExecutionJob, args: [ task.checks.sole.id ]) do
       assert Runs::Finalizer.complete!(run, result: "Nova implementação")
     end
 
     check = task.checks.sole.reload
-    assert_equal "pending", check.status
+    assert_equal "queued", check.status
     assert_nil check.exit_code
     assert_nil check.output
     assert_nil check.revision

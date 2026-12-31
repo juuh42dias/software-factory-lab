@@ -23,13 +23,19 @@ class CheckExecutionJob < ApplicationJob
       duration_ms: result.duration_ms, revision: result.revision, ran_at: Time.current
     )
     record_event!(check, result)
-    moved = Runs::Qa.advance_if_ready!(check.task)
-    Runs::AutoReview.schedule!(check.task) unless moved
+    task = check.task.reload
+    moved = Runs::Qa.advance_if_ready!(task)
+    Runs::AutoReview.schedule!(task) unless moved
+    # Quando todos os checks terminam em Testando, o Q.A. entra em ação com
+    # as evidências já coletadas (inclusive checks que falharam).
+    Runs::Qa.schedule!(task) if task.testing? && !task.checks_live?
   rescue StandardError => e
     Rails.logger.error("[Check #{check_id}] #{e.class}: #{e.message}")
     if check
       check.update_columns(status: "error", output: "Erro interno ao executar o check: #{e.class}: #{e.message}", ran_at: Time.current)
       record_event!(check, Checks::Runner::Output.new(status: "error", exit_code: nil, output: e.message, duration_ms: nil, revision: nil))
+      task = check.task.reload
+      Runs::Qa.schedule!(task) if task.testing? && !task.checks_live?
     end
   end
 

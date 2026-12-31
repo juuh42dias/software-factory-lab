@@ -150,10 +150,27 @@ module Runs
         elsif run.qa?
           run.status == "completed" ? Runs::Qa.apply!(run) : Runs::Qa.failed!(run)
         elsif run.status == "completed"
-          Runs::Qa.schedule!(run.task)
+          after_work_completed!(run)
         end
       rescue StandardError => e
         Rails.logger.warn("[Finalizer] pós-finalização da run ##{run.id}: #{e.class}: #{e.message}")
+      end
+
+      # Execução de trabalho concluída: os checks já foram invalidados dentro do
+      # lock. Se existem checks, eles rodam primeiro; o Q.A. é agendado quando
+      # os checks terminam (CheckExecutionJob), já com a saída deles em mãos.
+      def after_work_completed!(run)
+        task = run.task.reload
+        return unless task.testing?
+
+        checks = task.checks.to_a
+        if checks.any?
+          checks.each do |check|
+            CheckExecutionJob.perform_later(check.id) if check.enqueue!
+          end
+        else
+          Runs::Qa.schedule!(task)
+        end
       end
 
       def revert_task_to_queue!(run)

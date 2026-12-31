@@ -23,6 +23,7 @@ module Runs
         return false unless enabled? && qa_agent(task)
         return false unless task.status == "testing"
         return false if task.active_runs.exists?
+        return false if task.checks_live?
 
         work_run = latest_work_run(task)
         return false unless work_run
