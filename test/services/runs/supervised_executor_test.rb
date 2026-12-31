@@ -249,4 +249,41 @@ test "retomar uma run de revisão não muda o status da tarefa para running" do
       assert_equal "working", @leader.reload.status
     end
   end
+
+  test "watch encerra processo órfão de run terminal (inclusive failed/completed) e não deixa rodando" do
+    with_temp_dir do |dir|
+      alive = true
+      signals = []
+      control = Object.new
+      control.define_singleton_method(:alive?) { |_pid| alive }
+      control.define_singleton_method(:terminate) do |_pid, signal:|
+        signals << signal
+        alive = false if signal == "TERM"
+      end
+      run = create_run(@task, @leader, status: "failed", error: "já falhou", engine: "supervised", provider: "mock",
+                       pid: 999_001, store_path: File.join(dir, "run.sqlite3"), store_run_id: "run_x")
+
+      result = Runs::SupervisedExecutor.new(run, process_control: control).watch!
+
+      assert_equal [ "TERM" ], signals
+      assert_equal "failed", result.reload.status
+    end
+  end
+
+  test "resume processa conclusão do CLI que chega antes do primeiro poll" do
+    task = create_task(@project, title: "Retomada rápida", status: "running")
+    run = create_run(task, @leader, status: "running", engine: "supervised", provider: "mock",
+                     store_path: "/tmp/nao-usado.sqlite3", store_run_id: "run_x")
+    executor = Runs::SupervisedExecutor.new(run)
+    executor.instance_variable_set(:@resuming, true)
+    fake = { run: { "id" => "run_x", "status" => "completed", "result" => "Concluiu rápido" }, agents: [], events: [] }
+    executor.define_singleton_method(:secure_store_files!) { }
+    executor.define_singleton_method(:read_store) { fake }
+    executor.define_singleton_method(:sync_agents!) { |_agents| nil }
+    executor.define_singleton_method(:sync_events!) { |_events| nil }
+
+    assert executor.sync!
+    assert_equal "completed", run.reload.status
+    assert_equal "testing", task.reload.status
+  end
 end

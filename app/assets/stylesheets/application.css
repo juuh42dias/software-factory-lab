@@ -222,7 +222,7 @@ ul, ol { margin: 0; }
 
 /* ---------- Botões ---------- */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px;
   padding: 9px 15px; border-radius: 8px;
   border: 1px solid transparent; background: transparent;
   font-size: 13.5px; font-weight: 600; line-height: 1.2; letter-spacing: -0.005em;
@@ -237,7 +237,7 @@ ul, ol { margin: 0; }
 .btn-ghost:hover { background: var(--surface-3); border-color: var(--accent-line); }
 .btn-danger-ghost { background: transparent; color: var(--red); border-color: rgba(255, 107, 122, 0.32); }
 .btn-danger-ghost:hover { background: var(--red-soft); border-color: rgba(255, 107, 122, 0.55); }
-.btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 7px; }
+.btn-sm { min-height: 40px; padding: 7px 12px; font-size: 12.5px; border-radius: 8px; }
 .btn-block { width: 100%; padding: 11px 16px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
@@ -280,7 +280,7 @@ ul, ol { margin: 0; }
 
 .filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .pill {
-  display: inline-flex; align-items: center; gap: 7px;
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px;
   padding: 8px 12px; border-radius: 8px;
   background: var(--surface); border: 1px solid var(--line-strong);
   color: var(--text-2); font-size: 13px; font-weight: 500;
@@ -328,7 +328,7 @@ ul, ol { margin: 0; }
 .chip-row { display: flex; gap: 7px; overflow-x: auto; padding: 1px 0 5px; margin-bottom: 16px; scrollbar-width: none; }
 .chip-row::-webkit-scrollbar { display: none; }
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 40px;
   padding: 7px 12px; border-radius: 8px;
   background: var(--surface); border: 1px solid var(--line);
   color: var(--text-2); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap;
@@ -357,7 +357,7 @@ ul, ol { margin: 0; }
 .tree-group:hover { background: rgba(255, 255, 255, 0.018); }
 .group-head { display: flex; align-items: center; gap: 4px; padding: 6px 2px; }
 .collapse-btn {
-  width: 30px; height: 30px; border: 0; background: transparent; border-radius: 9px;
+  width: 40px; height: 40px; border: 0; background: transparent; border-radius: 10px;
   display: grid; place-items: center; color: var(--text-3); cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -964,7 +964,7 @@ details.check-output > summary { margin-top: 6px; color: var(--accent-strong); f
 .board-card-meta > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .board-card-meta svg { color: var(--text-4); }
 .board-card-foot { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 11px; }
-#revisao, #execucao, #checks, #executar, #mudancas { scroll-margin-top: 76px; }
+#revisao, #execucao, #checks, #executar, #mudancas, #workspace, #acordos { scroll-margin-top: 76px; }
 .board-card-agent { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board-card-time { flex-shrink: 0; color: var(--text-4); white-space: nowrap; }
 .board-card-action { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 8px; flex-shrink: 0; color: var(--accent-strong); font-size: 11.5px; font-weight: 600; text-decoration: none; white-space: nowrap; border-radius: 8px; }

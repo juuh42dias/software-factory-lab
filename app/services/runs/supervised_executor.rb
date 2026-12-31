@@ -85,11 +85,10 @@ module Runs
     # Usado pela recuperação quando o job original se perdeu (ex.: restart do servidor).
     def watch!
       @run.reload
-      return @run if @run.terminal? && @run.status != "interrupted"
 
       if @run.pid.present? && @process_control.alive?(@run.pid)
-        # Run terminal (ex.: interrompida) com processo ainda vivo: encerra o
-        # processo órfão em vez de deixá-lo rodando sem acompanhamento.
+        # Run terminal (interrompida, falha, cancelada ou concluída) com
+        # processo ainda vivo: encerra o órfão em vez de deixá-lo rodando.
         if @run.terminal?
           terminate_orphan_process!(@run.pid)
           return @run.reload
@@ -98,6 +97,8 @@ module Runs
         Finalizer.start!(@run) unless @run.status == "running"
         @pid = @run.pid
         monitor!
+      elsif @run.terminal? && @run.status != "interrupted"
+        return @run
       else
         sync!
         return @run.reload if @run.terminal?

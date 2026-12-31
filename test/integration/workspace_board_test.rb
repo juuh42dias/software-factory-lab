@@ -471,6 +471,15 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
 
   test "a fase de testes devolve para ajustes com notas e, sem Fiscal, a prova libera a Revisão" do
     task = create_task(@project, title: "Ajustar cupom", status: "testing")
+
+    # Os valores enviados pelo formulário de Testando precisam ser aceitos por TaskReview.
+    get task_path(task)
+    assert_response :success
+    assert_select ".qa-return input[name='decision'][value='request_changes']", count: 1
+    assert_select ".qa-return input[name='decision'][value='reject']", count: 1
+    assert_select ".qa-return input[name='decision'][value='changes_requested']", count: 0
+    assert_select ".qa-return input[name='decision'][value='rejected']", count: 0
+
     post review_task_path(task), params: { decision: "request_changes", reviewer: "Ana", notes: "Falta caso de borda" }
     assert_redirected_to task_path(task)
     assert_equal "changes_requested", task.reload.status
@@ -612,5 +621,18 @@ test "devolver para ajustes em Testando cancela o Q.A. ativo e libera a tarefa" 
     assert_redirected_to task_path(task)
     follow_redirect!
     assert_includes response.body, "não aceita uma nova execução"
+  end
+
+  test "formulário de devolução em Testando envia decisão aceita e rejeitar também funciona" do
+    task = create_task(@project, title: "Rejeitar em testes", status: "testing")
+
+    get task_path(task)
+    assert_response :success
+    assert_select ".qa-return input[name='decision'][value='reject']", count: 1
+
+    post review_task_path(task), params: { decision: "reject", reviewer: "Ana", notes: "Abordagem inadequada" }
+    assert_redirected_to task_path(task)
+    assert_equal "rejected", task.reload.status
+    assert_equal "Abordagem inadequada", task.review_notes
   end
 end

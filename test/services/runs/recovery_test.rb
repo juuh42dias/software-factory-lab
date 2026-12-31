@@ -76,4 +76,19 @@ test "varredura de recuperação marca deploy preso como falho para permitir ret
     assert_equal "approved", task.status
     assert_includes task.deploy_output, "não terminou dentro do tempo esperado"
   end
+
+  test "varredura marca check preso em running como erro e registra evento" do
+    task = create_task(@project, title: "Check preso", status: "testing")
+    check = task.checks.create!(name: "Longo", command: "sleep 999", status: "running")
+    check.update_columns(updated_at: 2.hours.ago)
+
+    assert_equal 1, Runs::Recovery.recover_stale_checks!
+
+    check.reload
+    assert_equal "error", check.status
+    assert_includes check.output, "não concluiu dentro do tempo esperado"
+    event = task.events.order(:id).last
+    assert_equal "check_error", event.event_type
+    assert_equal true, event.payload["stale"]
+  end
 end
