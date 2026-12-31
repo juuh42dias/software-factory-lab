@@ -33,7 +33,7 @@
           <%= icon("rotate", size: 14) %> Retomar
         <% end %>
       <% end %>
-      <% if full && run.terminal? %>
+      <% if full && run.terminal? && run.work? && run.task.accepts_new_work? %>
         <%= button_to retry_run_path(run), method: :post, class: "btn btn-sm btn-ghost" do %>
           <%= icon("refresh", size: 14) %> Executar novamente
         <% end %>

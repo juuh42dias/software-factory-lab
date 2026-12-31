@@ -2,7 +2,7 @@ require "test_helper"
 
 class Runs::AutoReviewTest < ActiveSupport::TestCase
   setup do
-    @project = create_project(name: "Obra")
+    @project = create_project(name: "Obra", repo_url: "https://github.com/org/repo")
     @leader = create_leader(@project, name: "Mestre de Obras")
     @pintor = create_opencode_agent(@project, name: "Pintor", opencode_agent: "pintor", slug: "pintor")
     @task = create_task(@project, title: "Entregar botão", status: "in_review")
@@ -91,8 +91,15 @@ class Runs::AutoReviewTest < ActiveSupport::TestCase
     task.checks.create!(name: "Testes", command: "true", status: "passed", exit_code: 0)
     work = create_run(task, @pintor, status: "running", engine: "opencode", provider: "opencode")
 
+    # Concluir uma execução de trabalho invalida checks antigos; a prova só
+    # fecha depois de rodar os checks de novo, e aí a revisão é agendada.
+    Runs::Finalizer.complete!(work, result: "Implementado")
+    assert_equal "testing", task.reload.status
+    assert_equal "pending", task.checks.sole.status
+
+    task.checks.sole.update!(status: "passed", exit_code: 0)
     assert_enqueued_jobs 1, only: AutoReviewJob do
-      assert Runs::Finalizer.complete!(work, result: "Implementado")
+      assert Runs::Qa.advance_if_ready!(task.reload)
     end
     assert_equal "in_review", task.reload.status
 

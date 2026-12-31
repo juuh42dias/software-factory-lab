@@ -137,4 +137,20 @@ class FactoryModelsTest < ActiveSupport::TestCase
     invalid = Project.new(name: "X", design_principles: "a" * 4001)
     assert_not invalid.valid?
   end
+test "pr_url precisa pertencer ao repositório GitHub do projeto" do
+    project = create_project(repo_url: "https://github.com/juuh42dias/software-factory-lab")
+    task = create_task(project, title: "PR")
+    task.pr_url = "https://github.com/outro/repo/pull/1"
+    assert_not task.valid?
+    assert_includes task.errors[:pr_url].join, "repositório do projeto"
+
+    task.pr_url = "https://github.com/juuh42dias/software-factory-lab/pull/42"
+    assert task.valid?
+
+    sem_repo = create_project
+    outra = create_task(sem_repo, title: "Sem repo")
+    outra.pr_url = "https://github.com/org/repo/pull/1"
+    assert_not outra.valid?
+    assert_includes outra.errors[:pr_url].join, "sem um repositório GitHub"
+  end
 end

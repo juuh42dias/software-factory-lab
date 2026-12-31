@@ -65,4 +65,15 @@ class Runs::RecoveryTest < ActiveSupport::TestCase
   ensure
     Setting.reset!("max_active_runs")
   end
+test "varredura de recuperação marca deploy preso como falho para permitir retomar" do
+    task = create_task(@project, title: "Deploy preso", status: "approved", reviewer: "Ana",
+                       reviewed_at: Time.current, deploy_status: "running")
+    task.update_columns(updated_at: 2.hours.ago)
+
+    assert_equal 1, Deploys.recover_stale!
+    task.reload
+    assert_equal "failed", task.deploy_status
+    assert_equal "approved", task.status
+    assert_includes task.deploy_output, "não terminou dentro do tempo esperado"
+  end
 end

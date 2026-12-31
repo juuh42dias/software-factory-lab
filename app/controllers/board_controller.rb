@@ -15,6 +15,8 @@ class BoardController < ApplicationController
     @total = tasks.size
     @proofs = tasks.index_with { |task| Factory::Proof.for(task) }
     @latest_runs = tasks.index_with { |task| task.runs.select(&:work?).max_by { |run| [ run.created_at.to_f, run.id ] } }
+    @latest_qa_runs = tasks.index_with { |task| task.runs.select(&:qa?).max_by { |run| [ run.created_at.to_f, run.id ] } }
+    @active_task_ids = tasks.select { |task| task.runs.any? { |run| run.active? } }.map(&:id).to_set
     @github_projects = @projects.select { |project| project.github_repo.present? }
     @task = Task.new(project_id: @selected_project&.id, priority: "normal")
 
@@ -98,8 +100,11 @@ class BoardController < ApplicationController
     total = items.count
     waiting = items.where(status: "waiting").count
     skipped = items.where(status: "skipped").count
-    active = Run.where(id: items.where(status: "dispatched").select(:run_id), status: %w[queued running]).count
-    { total: total, waiting: waiting, skipped: skipped, active: active, done: [ total - waiting - skipped - active, 0 ].max }
+    dispatched_runs = Run.where(id: items.where(status: "dispatched").select(:run_id))
+    active = dispatched_runs.where(status: %w[queued running]).count
+    completed = dispatched_runs.where(status: "completed").count
+    failed = dispatched_runs.where(status: %w[failed interrupted cancelled]).count
+    { total: total, waiting: waiting, skipped: skipped, active: active, done: completed, failed: failed }
   end
 
   def batch_flash(result, project)

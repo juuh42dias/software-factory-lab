@@ -7,6 +7,19 @@
   </div>
 </div>
 
+<% if @errors.present? %>
+  <div class="callout callout-danger settings-errors" role="alert">
+    <%= icon("alert-triangle", size: 18) %>
+    <div>
+      <strong>Não foi possível salvar os ajustes.</strong>
+      <ul class="error-list">
+        <% @errors.each do |message| %><li><%= message %></li><% end %>
+      </ul>
+      <p class="callout-hint">Nada foi gravado. Corrija os campos destacados e salve novamente — os valores digitados foram mantidos.</p>
+    </div>
+  </div>
+<% end %>
+
 <div class="settings-grid">
   <section class="panel">
     <header class="panel-head">
@@ -211,7 +224,7 @@
       </label>
       <div class="field">
         <label class="label" for="s_review_criteria">Critérios de revisão <span class="label-hint">(configuráveis; entram no prompt do revisor)</span></label>
-        <textarea id="s_review_criteria" name="settings[review_criteria]" rows="7" class="input input-mono"><%= @settings["review_criteria"] %></textarea>
+        <textarea id="s_review_criteria" name="settings[review_criteria]" rows="7" maxlength="8000" class="input input-mono"><%= @settings["review_criteria"] %></textarea>
         <p class="form-hint">Boas práticas de engenharia de software que o revisor deve cobrar: escopo, evidências, testes, legibilidade, segurança, riscos e honestidade. Cada linha vira um critério avaliado.</p>
       </div>
       <input type="hidden" name="settings[pr_merge_on_approve]" value="0">
@@ -257,7 +270,7 @@
       </label>
       <div class="field">
         <label class="label" for="s_qa_criteria">Critérios de Q.A. <span class="label-hint">(configuráveis; entram no prompt do Fiscal)</span></label>
-        <textarea id="s_qa_criteria" name="settings[qa_criteria]" rows="7" class="input input-mono"><%= @settings["qa_criteria"] %></textarea>
+        <textarea id="s_qa_criteria" name="settings[qa_criteria]" rows="7" maxlength="8000" class="input input-mono"><%= @settings["qa_criteria"] %></textarea>
         <p class="form-hint">O que o Q.A. cético deve cobrar: casos de borda, critérios sem teste, defeitos objetivos, evidência real e limites de escopo. Cada linha vira um critério avaliado.</p>
       </div>
       <div class="field">

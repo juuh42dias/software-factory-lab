@@ -1,7 +1,7 @@
 <%# locals: task %>
 <% latest_qa = task.latest_qa_run %>
 <% qa_agent = Runs::Qa.qa_agent(task) %>
-<div class="qa-block" aria-live="polite">
+<div class="qa-block">
   <% if latest_qa && %w[queued running].include?(latest_qa.status) %>
     <div class="callout callout-info auto-review-box">
       <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 13) %></span>

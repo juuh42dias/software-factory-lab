@@ -178,4 +178,36 @@ class Runs::QaTest < ActiveSupport::TestCase
   ensure
     Setting.reset!("max_active_runs")
   end
+test "Q.A. que aprovou execução antiga não libera uma execução de trabalho nova" do
+    work_old = work_run
+    qa_old = qa_run_for(work_old, result: "VEREDITO: APROVAR\nPARECER: ok")
+    Runs::Qa.apply!(qa_old)
+    check = @task.checks.create!(name: "Testes", command: "true", status: "passed", exit_code: 0)
+    assert Runs::Qa.advance_if_ready!(@task.reload)
+    assert_equal "in_review", @task.reload.status
+
+    # Nova execução de trabalho conclui; o Q.A. antigo não vale para ela.
+    @task.update_columns(status: "testing")
+    work_new = create_run(@task, @autor, engine: "opencode", provider: "opencode", status: "completed", result: "Nova versão.")
+    assert_operator work_new.id, :>, work_old.id
+    assert_not Runs::Qa.qa_approved_for_latest_work?(@task.reload)
+    assert_not Runs::Qa.advance_if_ready!(@task.reload)
+    assert_equal "testing", @task.reload.status
+  end
+
+  test "concluir nova execução de trabalho invalida checks antigos" do
+    task = create_task(@project, title: "Nova rodada", status: "running", agent: @autor)
+    task.checks.create!(name: "Testes", command: "bin/rails test", status: "passed", exit_code: 0, output: "ok", revision: "abc1234")
+    run = create_run(task, @autor, engine: "opencode", provider: "opencode", status: "running")
+
+    assert_enqueued_with(job: QaJob, args: [ task.id ]) do
+      assert Runs::Finalizer.complete!(run, result: "Nova implementação")
+    end
+
+    check = task.checks.sole.reload
+    assert_equal "pending", check.status
+    assert_nil check.exit_code
+    assert_nil check.output
+    assert_nil check.revision
+  end
 end

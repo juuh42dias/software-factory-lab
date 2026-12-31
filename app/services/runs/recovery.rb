@@ -17,6 +17,7 @@ module Runs
           run.touch
         end
         Runs::BatchPump.pump!
+        Deploys.recover_stale!
       rescue StandardError => e
         Rails.logger.warn("[Recovery] #{e.class}: #{e.message}")
       end

@@ -90,7 +90,7 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     assert_select "#revisao .status-chip", text: /Em revisão/
 
     post review_task_path(task), params: { decision: "request_changes", reviewer: "Ana", notes: "" }
-    assert_redirected_to task_path(task)
+    assert_redirected_to task_path(task, anchor: "revisao")
     assert_equal "in_review", task.reload.status
     follow_redirect!
     assert_includes response.body, "Descreva o motivo"
@@ -274,22 +274,22 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     assert_equal true, Setting.boolean("opencode_allow_shell")
 
     patch settings_path, params: { settings: { max_active_runs: "0", opencode_allow_shell: "0" } }
-    follow_redirect!
+    assert_response :unprocessable_entity
     assert_includes response.body, "pelo menos 1"
     assert_equal 4, Setting.get("max_active_runs")
     assert_equal true, Setting.boolean("opencode_allow_shell")
 
     patch settings_path, params: { settings: { supervised_base_url: "ftp://invalida" } }
-    follow_redirect!
+    assert_response :unprocessable_entity
     assert_includes response.body, "precisa começar com http"
 
     patch settings_path, params: { settings: { supervised_base_url: "https://evil.example/v1" } }
-    follow_redirect!
+    assert_response :unprocessable_entity
     assert_includes response.body, "política de segurança"
     assert_equal "https://opencode.ai/inference/go/openai/v1", Setting.get("supervised_base_url")
 
     patch settings_path, params: { settings: { workspace_root: "/" } }
-    follow_redirect!
+    assert_response :unprocessable_entity
     assert_includes response.body, "raiz do sistema"
 
     stub_method(OpenCode::Inference, :list_models, ->(*) { [ "deepseek-v4.1-flash", "glm-5.3-flash", "gpt-5.6-luna" ] }) do
@@ -384,7 +384,7 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     assert_equal 900, Setting.get("deploy_timeout")
 
     patch settings_path, params: { settings: { deploy_timeout: "0" } }
-    follow_redirect!
+    assert_response :unprocessable_entity
     assert_includes response.body, "timeout do deploy precisa estar entre 1 e 7200"
     assert_equal 900, Setting.get("deploy_timeout")
   ensure
@@ -411,10 +411,27 @@ class FactoryFlowsTest < ActionDispatch::IntegrationTest
     assert_equal "squash", Setting.get("pr_merge_method")
 
     patch settings_path, params: { settings: { pr_merge_method: "fast-forward" } }
-    follow_redirect!
+    assert_response :unprocessable_entity
     assert_includes response.body, "Método de merge inválido"
     assert_equal "squash", Setting.get("pr_merge_method")
   ensure
     %w[auto_approve_enabled review_criteria pr_merge_on_approve pr_merge_method].each { |key| Setting.reset!(key) }
+  end
+test "ajustes com erro preservam os valores digitados e recusam workspace dentro do repositório" do
+    patch settings_path, params: { settings: {
+      deploy_timeout: "0", default_reviewer: "Revisor Preservado", qa_criteria: "- critério preservado"
+    } }
+    assert_response :unprocessable_entity
+    assert_select ".settings-errors"
+    assert_select "input[name='settings[default_reviewer]'][value='Revisor Preservado']"
+    assert_select "textarea[name='settings[qa_criteria]']", text: /critério preservado/
+    assert_not_equal 0, Setting.get("deploy_timeout").to_i
+
+    patch settings_path, params: { settings: { workspace_root: Rails.root.join("tmp").to_s } }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "fora do repositório da Fábrica Lab"
+    assert_equal "", Setting.get("workspace_root").to_s
+  ensure
+    %w[deploy_timeout default_reviewer qa_criteria workspace_root].each { |key| Setting.reset!(key) }
   end
 end

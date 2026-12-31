@@ -9,7 +9,7 @@ module Github
   class PullRequestMerge
     class Error < StandardError; end
 
-    PR_URL_PATTERN = %r{\Ahttps://github\.com/[\w.-]+/[\w.-]+/pull/\d+/?\z}
+    PR_URL_PATTERN = %r{\Ahttps://github\.com/([\w.-]+)/([\w.-]+)/pull/\d+/?\z}
 
     Result = Struct.new(:status, :message, :approval_warning, keyword_init: true) do
       def merged? = %i[merged already_merged].include?(status)
@@ -39,7 +39,14 @@ module Github
     def call
       url = @task.pr_url.to_s.strip
       raise Error, "a tarefa não tem pull request vinculado" if url.empty?
-      raise Error, "a URL do pull request precisa ser do GitHub" unless PR_URL_PATTERN.match?(url)
+
+      match = PR_URL_PATTERN.match(url)
+      raise Error, "a URL do pull request precisa ser do GitHub" unless match
+
+      repo = @task.project&.github_repo.to_s
+      if repo.blank? || !"#{match[1]}/#{match[2]}".casecmp?(repo)
+        raise Error, "o pull request não pertence ao repositório do projeto (#{repo.presence || 'repositório não configurado'})"
+      end
 
       state = pr_state(url)
       if state == "MERGED"

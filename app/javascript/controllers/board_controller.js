@@ -4,6 +4,9 @@ import { Controller } from "@hotwired/stimulus"
 // (devolver com decisão e notas). O envio é um POST de formulário
 // comum (com CSRF do Rails); o servidor valida a transição e redireciona de
 // volta para a esteira.
+const PRIORITY_ORDER = ["review", "deploy", "testing", "building", "planned", "done"]
+const NATURAL_ORDER = ["planned", "building", "testing", "review", "deploy", "done"]
+
 export default class extends Controller {
   static targets = ["column", "moveForm", "moveTo", "moveNotes", "dialog", "dialogTask", "notes"]
   static values = { moveTemplate: String }
@@ -11,6 +14,30 @@ export default class extends Controller {
   connect() {
     this.dragged = null
     this.pendingTaskId = null
+    this.media = window.matchMedia("(max-width: 1240px)")
+    this.onBreakpoint = () => this.orderColumns()
+    if (this.media.addEventListener) this.media.addEventListener("change", this.onBreakpoint)
+    else if (this.media.addListener) this.media.addListener(this.onBreakpoint)
+    this.orderColumns()
+  }
+
+  disconnect() {
+    if (!this.media) return
+    if (this.media.removeEventListener) this.media.removeEventListener("change", this.onBreakpoint)
+    else if (this.media.removeListener) this.media.removeListener(this.onBreakpoint)
+  }
+
+  // Mantém a ordem do DOM igual à ordem visual (inclusive para teclado/leitor
+  // de tela): em telas que rolam na horizontal, o que pede decisão vem primeiro.
+  orderColumns() {
+    const columns = Array.from(this.columnTargets)
+    const board = columns[0]?.parentElement
+    if (!board) return
+    const desired = this.media.matches ? PRIORITY_ORDER : NATURAL_ORDER
+    desired.forEach((key) => {
+      const column = columns.find((item) => item.dataset.column === key)
+      if (column) board.appendChild(column)
+    })
   }
 
   dragStart(event) {
@@ -56,7 +83,7 @@ export default class extends Controller {
 
     if (target === "planned") {
       this.openDialog(taskId, taskTitle)
-    } else {
+    } else if (window.confirm(`Aprovar "${taskTitle}" e mover para Deploy?`)) {
       this.submitMove(taskId, "approved", "")
     }
   }

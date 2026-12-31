@@ -120,4 +120,17 @@ class Runs::DispatcherTest < ActiveSupport::TestCase
   ensure
     Setting.reset!("supervised_base_url")
   end
+test "recusa nova execução de trabalho quando a tarefa não está em A fazer" do
+    %w[testing in_review approved deployed].each do |status|
+      task = create_task(@project, title: "Tarefa #{status}", status: status)
+      error = assert_raises(Runs::Dispatcher::Error) { Runs::Dispatcher.dispatch!(agent: @opencode, task: task) }
+      assert_includes error.message, "não aceita uma nova execução"
+      assert_equal 0, task.runs.count
+    end
+
+    retrabalho = create_task(@project, title: "Devolvida", status: "changes_requested")
+    assert_difference -> { retrabalho.runs.count }, 1 do
+      Runs::Dispatcher.dispatch!(agent: @opencode, task: retrabalho)
+    end
+  end
 end

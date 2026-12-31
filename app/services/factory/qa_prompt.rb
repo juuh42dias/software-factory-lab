@@ -2,7 +2,7 @@ module Factory
   # Objetivo da fase de testes (Testing): o Fiscal de Obras (Q.A.) revisa a
   # entrega com ceticismo, pode criar/ajustar testes e responde VEREDITO/PARECER.
   class QaPrompt
-    MAX_RESULT_CHARS = 3_000
+    MAX_RESULT_CHARS = 8_000
     MAX_DIFF_CHARS = 14_000
     MAX_CHECK_OUTPUT_CHARS = 600
     MAX_RULE_CHARS = 1_200

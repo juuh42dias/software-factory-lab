@@ -17,9 +17,12 @@ class ChecksController < ApplicationController
   end
 
   def run
-    @check.update!(status: "queued", output: nil, exit_code: nil, ran_at: nil, duration_ms: nil)
-    CheckExecutionJob.perform_later(@check.id)
-    redirect_to task_path(@check.task_id, anchor: "checks"), notice: "Check “#{@check.name}” enfileirado."
+    if @check.enqueue!
+      CheckExecutionJob.perform_later(@check.id)
+      redirect_to task_path(@check.task_id, anchor: "checks"), notice: "Check “#{@check.name}” enfileirado."
+    else
+      redirect_to task_path(@check.task_id, anchor: "checks"), alert: "Check “#{@check.name}” já está em execução."
+    end
   end
 
   def destroy

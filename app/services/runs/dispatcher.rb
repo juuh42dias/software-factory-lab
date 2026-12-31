@@ -7,6 +7,10 @@ module Runs
     # lote sem marcar o item como pulado (ele continua aguardando vaga).
     class CapacityError < Error; end
 
+    # Serializa checagem de teto + criação de Run entre threads/processos
+    # (advisory transaction lock do PostgreSQL; inofensivo em outros bancos).
+    CAPACITY_LOCK_KEY = 4_817_231
+
     Result = Struct.new(:task, :run, keyword_init: true)
 
     def self.dispatch!(agent:, task: nil, objective: nil, mode: nil, model: nil, extra: nil, title: nil, enqueue: true,
@@ -51,6 +55,7 @@ module Runs
       created_task = false
 
       ActiveRecord::Base.transaction do
+        lock_capacity!
         ensure_capacity!
 
         if task.nil?
@@ -59,6 +64,10 @@ module Runs
         else
           task.lock!
           raise Error, "Já existe uma execução em andamento para esta tarefa. Aguarde ou interrompa a execução atual." if task.active_runs.exists?
+          if !review? && !qa? && !task.accepts_new_work?
+            raise Error, "A tarefa está em “#{task.status_label}” e não aceita uma nova execução agora. " \
+                         "Devolva-a para A fazer ou conclua a etapa atual primeiro."
+          end
         end
 
         if review? || qa?
@@ -89,6 +98,13 @@ module Runs
     def review? = @kind == "review"
 
     def qa? = @kind == "qa"
+
+    def lock_capacity!
+      connection = ActiveRecord::Base.connection
+      return unless connection.adapter_name.match?(/postg/i)
+
+      connection.execute("SELECT pg_advisory_xact_lock(#{CAPACITY_LOCK_KEY})")
+    end
 
     def queued_summary(run)
       if review?

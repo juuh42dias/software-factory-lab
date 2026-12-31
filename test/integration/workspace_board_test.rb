@@ -354,7 +354,7 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
 
   test "aprovar tarefa com PR aberto aprova a revisão e faz merge pelo gh" do
     task = create_task(@project, title: "Com PR", status: "in_review",
-                       pr_url: "https://github.com/org/repo/pull/7", pr_state: "open")
+                       pr_url: "https://github.com/juuh42dias/mini-cafe-gelado/pull/7", pr_state: "open")
     called = []
     fake = Github::PullRequestMerge::Result.new(status: :merged, message: "PR aprovado e mergeado (merge)", approval_warning: nil)
     stub_method(Github::PullRequestMerge, :call, ->(t, runner: nil) { called << t.id; fake }) do
@@ -371,7 +371,7 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
 
   test "falha no merge do PR mantém a aprovação e avisa no flash" do
     task = create_task(@project, title: "PR travado", status: "in_review",
-                       pr_url: "https://github.com/org/repo/pull/9", pr_state: "open")
+                       pr_url: "https://github.com/juuh42dias/mini-cafe-gelado/pull/9", pr_state: "open")
     stub_method(Github::PullRequestMerge, :call, ->(*) { raise Github::PullRequestMerge::Error, "checks obrigatórios falharam" }) do
       post review_task_path(task), params: { decision: "approve", reviewer: "Ana", notes: "ok" }
       follow_redirect!
@@ -384,7 +384,7 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
 
   test "decisão que não é aprovar não tenta mergear PR" do
     task = create_task(@project, title: "Voltar", status: "in_review",
-                       pr_url: "https://github.com/org/repo/pull/10", pr_state: "open")
+                       pr_url: "https://github.com/juuh42dias/mini-cafe-gelado/pull/10", pr_state: "open")
     def called_flag = @called
     stub_method(Github::PullRequestMerge, :call, ->(*) { raise "não deveria chamar merge" }) do
       post review_task_path(task), params: { decision: "request_changes", reviewer: "Ana", notes: "Ajustar teste" }
@@ -395,7 +395,7 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
 
   test "arrastar para Deploy no Trabalho também faz merge do PR aberto" do
     task = create_task(@project, title: "PR no board", status: "in_review",
-                       pr_url: "https://github.com/org/repo/pull/11", pr_state: "open")
+                       pr_url: "https://github.com/juuh42dias/mini-cafe-gelado/pull/11", pr_state: "open")
     called = []
     fake = Github::PullRequestMerge::Result.new(status: :merged, message: "PR aprovado e mergeado (merge)", approval_warning: nil)
     stub_method(Github::PullRequestMerge, :call, ->(t, runner: nil) { called << t.id; fake }) do
@@ -568,5 +568,49 @@ class WorkspaceBoardTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#dispatch_agent option", text: /Vitrine/
     assert_select "#dispatch_agent option", text: /Fiscal de Obras/, count: 0
+  end
+test "devolver para ajustes em Testando cancela o Q.A. ativo e libera a tarefa" do
+    fiscal = create_fiscal_agent(@project)
+    task = create_task(@project, title: "Cupom em testes", status: "testing")
+    work = create_run(task, @leader, status: "completed", result: "Feito", engine: "opencode", provider: "opencode")
+    qa = create_run(task, fiscal, status: "queued", kind: "qa", reviewed_run_id: work.id,
+                    engine: "opencode", provider: "opencode")
+
+    post review_task_path(task), params: { decision: "request_changes", reviewer: "Ana", notes: "Ajustar cupom" }
+
+    assert_redirected_to task_path(task)
+    assert_equal "changes_requested", task.reload.status
+    assert_equal "cancelled", qa.reload.status, "Q.A. ativo deve ser cancelado ao devolver a tarefa"
+    assert_equal 0, task.active_runs.count
+    assert_includes task.events.pluck(:event_type), "run_cancelled"
+  end
+
+  test "tarefa fora de A fazer não oferece Executar nem Executar novamente" do
+    task = create_task(@project, title: "Já aprovada", status: "approved", reviewer: "Ana", reviewed_at: Time.current)
+    old_run = create_run(task, @leader, status: "completed", result: "Feito", engine: "supervised", provider: "mock")
+
+    get task_path(task)
+    assert_response :success
+    assert_select "#executar form[action='#{task_runs_path(task)}']", count: 0
+    assert_includes response.body, "Status atual:"
+    assert_includes response.body, "Aprovada para deploy"
+
+    get run_path(old_run)
+    assert_response :success
+    assert_select "form[action='#{retry_run_path(old_run)}']", count: 0
+
+    assert_no_difference -> { Run.count } do
+      post retry_run_path(old_run)
+    end
+    assert_redirected_to run_path(old_run)
+    follow_redirect!
+    assert_includes response.body, "não aceita uma nova execução"
+
+    assert_no_difference -> { Run.count } do
+      post task_runs_path(task), params: { agent_id: @leader.id, mode: "mock" }
+    end
+    assert_redirected_to task_path(task)
+    follow_redirect!
+    assert_includes response.body, "não aceita uma nova execução"
   end
 end

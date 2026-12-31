@@ -68,4 +68,25 @@ class Checks::RunnerTest < ActiveSupport::TestCase
     assert_equal "check_passed", event.event_type
     assert_includes event.summary, "Job ok"
   end
+test "enqueue! reserva o check uma vez e job duplicado não executa duas vezes" do
+    check = @task.checks.create!(name: "Uma vez", command: "echo uma vez", status: "pending")
+    assert check.enqueue!
+    assert_equal "queued", check.reload.status
+    assert_not check.enqueue!, "check já enfileirado não deve ser enfileirado de novo"
+
+    with_temp_dir do |dir|
+      Setting.set("workspace_root", dir)
+      begin
+        CheckExecutionJob.perform_now(check.id)
+        assert_equal "passed", check.reload.status
+        assert_equal 1, @task.events.where(event_type: "check_passed").count
+
+        # Job duplicado/retardatário não reexecuta check já finalizado.
+        CheckExecutionJob.perform_now(check.id)
+        assert_equal 1, @task.events.where(event_type: "check_passed").count
+      ensure
+        Setting.reset!("workspace_root")
+      end
+    end
+  end
 end

@@ -9,7 +9,7 @@ module Github
 
     FIELDS = "state,title,reviewDecision,statusCheckRollup,url,mergeable".freeze
     # Mesma validação aplicada em Task#pr_url: só pulls do GitHub por HTTPS.
-    PR_URL_PATTERN = %r{\Ahttps://github\.com/[\w.-]+/[\w.-]+/pull/\d+/?\z}
+    PR_URL_PATTERN = %r{\Ahttps://github\.com/([\w.-]+)/([\w.-]+)/pull/\d+/?\z}
 
     def self.call(task)
       new(task).call
@@ -22,7 +22,14 @@ module Github
     def call
       url = @task.pr_url.to_s.strip
       raise Error, "Informe a URL do pull request antes de sincronizar." if url.empty?
-      raise Error, "A URL do pull request precisa ser do GitHub (https://github.com/dono/repo/pull/123)." unless PR_URL_PATTERN.match?(url)
+
+      match = PR_URL_PATTERN.match(url)
+      raise Error, "A URL do pull request precisa ser do GitHub (https://github.com/dono/repo/pull/123)." unless match
+
+      repo = @task.project&.github_repo.to_s
+      if repo.blank? || !"#{match[1]}/#{match[2]}".casecmp?(repo)
+        raise Error, "O pull request não pertence ao repositório do projeto (#{repo.presence || 'repositório não configurado'})."
+      end
 
       data = JSON.parse(run_gh(url))
       state = data["state"].to_s.downcase.presence

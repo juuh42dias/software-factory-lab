@@ -63,7 +63,9 @@ module Runs
         Finalizer.log_event(@run, "run_resumed", summary: "Execução retomada do último checkpoint")
       end
       @run.agent.update_columns(status: "working", last_active_at: @now.call)
-      @run.task.update_columns(status: "running", updated_at: @now.call)
+      # Run de Q.A./revisão não muda o status da tarefa: ela continua em
+      # Testando/Revisão enquanto o job é retomado.
+      @run.task.update_columns(status: "running", updated_at: @now.call) if @run.work?
 
       begin
         SupervisedStore.migrate_legacy!(@run.store_path)
@@ -86,6 +88,13 @@ module Runs
       return @run if @run.terminal? && @run.status != "interrupted"
 
       if @run.pid.present? && @process_control.alive?(@run.pid)
+        # Run terminal (ex.: interrompida) com processo ainda vivo: encerra o
+        # processo órfão em vez de deixá-lo rodando sem acompanhamento.
+        if @run.terminal?
+          terminate_orphan_process!(@run.pid)
+          return @run.reload
+        end
+
         Finalizer.start!(@run) unless @run.status == "running"
         @pid = @run.pid
         monitor!
@@ -131,6 +140,10 @@ module Runs
       if @resuming
         if store_status == "running"
           @resuming = false
+        elsif %w[completed failed cancelled].include?(store_status)
+          # O CLI retomou e já terminou antes do primeiro poll: processa o
+          # estado normalmente em vez de tratar como falha de retomada.
+          @resuming = false
         else
           return false
         end
@@ -161,6 +174,16 @@ module Runs
     end
 
     private
+
+    def terminate_orphan_process!(pid)
+      @process_control.terminate(pid, signal: "TERM")
+      15.times do
+        break unless @process_control.alive?(pid)
+
+        sleep 0.2
+      end
+      @process_control.terminate(pid, signal: "KILL") if @process_control.alive?(pid)
+    end
 
     def monitor!
       deadline = @now.call + timeout_seconds

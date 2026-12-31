@@ -232,4 +232,21 @@ class Runs::SupervisedExecutorTest < ActiveSupport::TestCase
       assert_equal false, Runs::SupervisedStore.migrate_legacy!(run.store_path), "migração legada deve ser idempotente"
     end
   end
+test "retomar uma run de revisão não muda o status da tarefa para running" do
+    with_temp_dir do |dir|
+      task = create_task(@project, title: "Revisão", status: "in_review")
+      path = File.join(dir, "review.sqlite3")
+      SQLite3::Database.new(path).close
+      run = create_run(task, @leader, kind: "review", status: "interrupted", store_path: path, store_run_id: "run_review", provider: "mock")
+
+      executor = Runs::SupervisedExecutor.new(run)
+      executor.define_singleton_method(:launch) { |_mode| nil }
+      executor.define_singleton_method(:monitor!) { nil }
+      executor.resume!
+
+      assert_equal "running", run.reload.status
+      assert_equal "in_review", task.reload.status, "tarefa deve continuar em Revisão durante o resume"
+      assert_equal "working", @leader.reload.status
+    end
+  end
 end

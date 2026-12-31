@@ -55,7 +55,17 @@
         <h2 class="panel-title">Executar</h2>
         <span class="panel-meta">despachar agente</span>
       </header>
-      <% if @agents.any? %>
+      <% if !@task.accepts_new_work? %>
+        <p class="muted-text">
+          Uma nova execução fica disponível quando a tarefa está em <strong>A fazer</strong> (aberta, com mudanças solicitadas ou rejeitada).
+          Status atual: <strong><%= @task.status_label %></strong>.
+        </p>
+      <% elsif (active_run = @task.active_runs.order(:id).last) %>
+        <p class="muted-text">
+          Já existe uma execução em andamento para esta tarefa.
+          <%= link_to "Acompanhar execução ##{active_run.id}", run_path(active_run), class: "link" %>.
+        </p>
+      <% elsif @agents.any? %>
         <%= render "tasks/dispatch_form", task: @task, agents: @agents %>
       <% else %>
         <p class="muted-text">

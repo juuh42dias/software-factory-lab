@@ -73,10 +73,14 @@ class TasksController < ApplicationController
     if decision == "approve"
       ok, pr_message = Github::PullRequestMerge.merge_after_approval(@task.reload)
       message = [ message, pr_message.presence ].compact.join(" ")
+    else
+      # Devolver/rejeitar durante Testando interrompe o Q.A. ativo para não
+      # deixar uma Run editando o workspace nem bloquear a próxima execução.
+      @task.runs.qa.where(status: %w[queued running]).find_each { |run| Runs::Interrupter.new(run).call }
     end
     redirect_to task_path(@task), (ok ? :notice : :alert) => message
   rescue Factory::TaskReview::Error => e
-    redirect_to task_path(@task), alert: e.message
+    redirect_to task_path(@task, anchor: "revisao"), alert: e.message
   end
 
   def sync_pr
@@ -160,11 +164,18 @@ class TasksController < ApplicationController
       return
     end
 
+    queued = 0
     checks.each do |check|
-      check.update!(status: "queued", output: nil, exit_code: nil, ran_at: nil, duration_ms: nil)
+      next unless check.enqueue!
+
       CheckExecutionJob.perform_later(check.id)
+      queued += 1
     end
-    redirect_to task_path(@task, anchor: "checks"), notice: "#{checks.size} check(s) enfileirado(s) no workspace do projeto."
+    if queued.zero?
+      redirect_to task_path(@task, anchor: "checks"), alert: "Todos os checks já estão em execução."
+    else
+      redirect_to task_path(@task, anchor: "checks"), notice: "#{queued} check(s) enfileirado(s) no workspace do projeto."
+    end
   end
 
   private

@@ -2,7 +2,7 @@ require "test_helper"
 
 class Factory::ProofTest < ActiveSupport::TestCase
   setup do
-    @project = create_project
+    @project = create_project(repo_url: "https://github.com/org/repo")
     @task = create_task(@project, status: "in_review")
   end
 

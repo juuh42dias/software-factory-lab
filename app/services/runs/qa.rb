@@ -96,11 +96,11 @@ module Runs
         return false unless Factory::Proof.for(task).ready?
 
         needs_qa = enabled? && qa_agent(task).present?
-        return false if needs_qa && task.latest_qa_run&.verdict != "approve"
+        return false if needs_qa && !qa_approved_for_latest_work?(task)
 
         moved = task.with_lock do
           task.reload
-          if task.status == "testing" && Factory::Proof.for(task).ready? && (!needs_qa || task.latest_qa_run&.verdict == "approve")
+          if task.status == "testing" && Factory::Proof.for(task).ready? && (!needs_qa || qa_approved_for_latest_work?(task))
             task.update!(status: "in_review")
             Event.record!(
               project_id: task.project_id, task_id: task.id, source: "factory", event_type: "qa_passed",
@@ -112,6 +112,15 @@ module Runs
         end
         Runs::AutoReview.schedule!(task.reload) if moved
         moved
+      end
+
+      # O veredito de aprovação precisa ser de um Q.A. que revisou a execução
+      # de trabalho mais recente — um Q.A. antigo não libera uma entrega nova.
+      def qa_approved_for_latest_work?(task)
+        work = latest_work_run(task)
+        return false unless work
+
+        task.runs.qa.where(reviewed_run_id: work.id, status: "completed", verdict: "approve").exists?
       end
 
       # Ação humana "Enviar para revisão" na tarefa (pula Q.A. pendente).
@@ -143,11 +152,16 @@ module Runs
         checks = task.checks.to_a
         return if checks.empty?
 
+        queued = 0
         checks.each do |check|
-          check.update!(status: "queued", exit_code: nil, output: nil, ran_at: nil, duration_ms: nil)
+          next unless check.enqueue!
+
           CheckExecutionJob.perform_later(check.id)
+          queued += 1
         end
-        record_event(qa_run, "qa_checks_rerun", "Checks reexecutados depois dos testes do Q.A. (#{checks.size})", { "checks" => checks.size })
+        return if queued.zero?
+
+        record_event(qa_run, "qa_checks_rerun", "Checks reexecutados depois dos testes do Q.A. (#{queued})", { "checks" => queued })
       end
 
       def apply_verdict_to_task!(task, qa_run, decision, notes)

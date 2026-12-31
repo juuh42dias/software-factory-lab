@@ -2,7 +2,7 @@ require "test_helper"
 
 class Github::PullRequestMergeTest < ActiveSupport::TestCase
   setup do
-    @project = create_project(name: "Obra")
+    @project = create_project(name: "Obra", repo_url: "https://github.com/org/repo")
     @task = create_task(@project, title: "Entrega com PR", pr_url: "https://github.com/org/repo/pull/7", pr_state: "open")
   end
 
@@ -87,6 +87,17 @@ class Github::PullRequestMergeTest < ActiveSupport::TestCase
     error = assert_raises(Github::PullRequestMerge::Error) { Github::PullRequestMerge.call(@task, runner: runner) }
     assert_includes error.message, "checks must pass"
     assert_equal "open", @task.reload.pr_state
+  end
+
+  test "recusa PR de repositório diferente do projeto sem chamar o gh" do
+    outro = create_project(name: "Outro", repo_url: "https://github.com/outro/projeto")
+    tarefa = create_task(outro, title: "PR trocado")
+    tarefa.update_columns(pr_url: "https://github.com/org/repo/pull/7")
+    chamou = false
+    runner = ->(_argv) { chamou = true; ok('{"state":"OPEN"}') }
+    error = assert_raises(Github::PullRequestMerge::Error) { Github::PullRequestMerge.call(tarefa, runner: runner) }
+    assert_includes error.message, "não pertence ao repositório do projeto"
+    assert_not chamou
   end
 
   test "merge_after_approval respeita a configuração e o vínculo de PR" do

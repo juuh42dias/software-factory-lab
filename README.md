@@ -244,8 +244,8 @@ Você também pode copiar [`.env.example`](.env.example) para `.env` (ignorado p
 ## Testes e qualidade
 
 ```bash
-bin/rails test          # 182 testes, 1.868 asserções (Minitest)
-bin/rubocop             # estilo (rubocop-rails-omakase, 135 arquivos)
+bin/rails test          # 197 testes, 1.992 asserções (Minitest)
+bin/rubocop             # estilo (rubocop-rails-omakase, 136 arquivos)
 bin/brakeman            # análise estática de segurança
 bin/bundler-audit       # vulnerabilidades em gems
 bin/importmap audit     # vulnerabilidades em pacotes JS

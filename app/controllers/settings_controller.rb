@@ -4,11 +4,8 @@ class SettingsController < ApplicationController
   BOOLEAN_KEYS = %w[opencode_allow_shell auto_approve_enabled pr_merge_on_approve qa_enabled].freeze
 
   def show
+    load_show_context
     @settings = Setting.all_values
-    @key_configured = OpenCode::Inference.configured?
-    @server_status = OpenCode::ServerManager.status
-    @documented_models = %w[deepseek-v4.1-flash glm-5.3-flash gpt-5.6-luna claude-haiku-5-5 qwen3.8-flash]
-    @gatekeeper_enabled = gatekeeper_enabled?
   end
 
   def update
@@ -39,8 +36,14 @@ class SettingsController < ApplicationController
           errors << "O workspace root precisa ser um caminho absoluto."
           next
         end
-        if File.expand_path(value) == "/"
+        expanded = File.expand_path(value)
+        if expanded == "/"
           errors << "O workspace root não pode ser a raiz do sistema de arquivos."
+          next
+        end
+        root = File.expand_path(Rails.root.to_s)
+        if expanded == root || expanded.start_with?("#{root}/")
+          errors << "O workspace root precisa ficar fora do repositório da Fábrica Lab (#{Rails.root})."
           next
         end
       end
@@ -90,8 +93,18 @@ class SettingsController < ApplicationController
     end
 
     # Validação tudo-ou-nada: nada é gravado se qualquer campo estiver inválido.
+    # Em erro, re-renderiza o formulário preservando o que foi digitado.
     if errors.any?
-      redirect_to settings_path, alert: errors.uniq.to_sentence
+      load_show_context
+      submitted = attrs.respond_to?(:to_unsafe_h) ? attrs.to_unsafe_h : attrs.to_h
+      allowed = submitted.slice(*Setting::DEFAULTS.keys)
+      if submitted.key?("capabilities")
+        allowed["supervised_capabilities"] = Array(submitted["capabilities"]).map(&:to_s)
+      end
+      @settings = Setting.all_values.merge(allowed)
+      @errors = errors.uniq
+      flash.now[:alert] = @errors.to_sentence
+      render :show, status: :unprocessable_entity
     else
       pending.each { |key, value| Setting.set(key, value) }
       redirect_to settings_path, notice: "Ajustes salvos."
@@ -127,5 +140,14 @@ class SettingsController < ApplicationController
     end
   rescue OpenCode::ServerManager::Error, OpenCode::Client::Error => e
     redirect_to settings_path, alert: "Servidor OpenCode: #{e.message}"
+  end
+
+  private
+
+  def load_show_context
+    @key_configured = OpenCode::Inference.configured?
+    @server_status = OpenCode::ServerManager.status
+    @documented_models = %w[deepseek-v4.1-flash glm-5.3-flash gpt-5.6-luna claude-haiku-5-5 qwen3.8-flash]
+    @gatekeeper_enabled = gatekeeper_enabled?
   end
 end

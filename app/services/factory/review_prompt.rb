@@ -3,7 +3,7 @@ module Factory
   # a entrega de outro agente com os critérios configuráveis em Ajustes e as
   # evidências (resultado, checks, diff, PR), respondendo com VEREDITO/PARECER.
   class ReviewPrompt
-    MAX_RESULT_CHARS = 4_000
+    MAX_RESULT_CHARS = 6_000
     MAX_DIFF_CHARS = 14_000
     MAX_CHECK_OUTPUT_CHARS = 600
     MAX_RULE_CHARS = 1_200

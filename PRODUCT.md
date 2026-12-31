@@ -4,7 +4,7 @@
 
 ## O que é
 
-Fábrica Lab é uma **software factory experimental** em Ruby on Rails para visualizar e gerenciar o trabalho de agentes de IA. Ela transforma um pedido (tarefa ou issue do GitHub) em um processo repetível: definição de trabalho → execução por agentes em ambiente isolado → verificação com evidências → aceite humano → acompanhamento.
+Fábrica Lab é uma **software factory experimental** em Ruby on Rails para visualizar e gerenciar o trabalho de agentes de IA. Ela transforma um pedido (tarefa ou issue do GitHub) em um processo repetível: definição de trabalho → execução por agentes em ambiente isolado → Q.A. cético → verificação com evidências → revisão humana (ou engenheiro revisor opcional) → deploy → acompanhamento.
 
 O desenho segue o que os artigos da Encore e da Vercel descrevem como *AI software factory*: a esteira ao redor do agente (intake, escopo, permissões, verificação, aceite, recuperação) importa tanto quanto o modelo.
 
@@ -19,14 +19,15 @@ O desenho segue o que os artigos da Encore e da Vercel descrevem como *AI softwa
 2. **Definir trabalho**: pedido original, critérios de aceite verificáveis, prioridade, responsável.
 3. **Executar com supervisão**: delegar a uma equipe supervisionada (`supervised-agents`: líder + subagentes, checkpoints em SQLite, reinícios com orçamento) ou abrir uma sessão OpenCode real no workspace (agente `build`/`plan` com ferramentas).
 4. **Verificar com evidências**: rodar checks (comandos) no workspace e guardar saída, código de saída, duração e revisão.
-5. **Aceitar com decisão humana**: aprovar, solicitar mudanças ou rejeitar com notas; o feedback volta automaticamente no próximo objetivo do agente.
+5. **Revisar com decisão humana por padrão**: aprovar, solicitar mudanças ou rejeitar com notas; o feedback volta automaticamente no próximo objetivo do agente. Opcionalmente, o Mestre de Obras pode revisar e aprovar como revisor automático (desligado por padrão); aprovar pode aprovar e mergear o PR aberto via `gh`.
 6. **Recuperar e retomar**: interromper uma execução preserva o checkpoint; retomar continua sem refazer o que já foi commitado.
 7. **Carregar backlog do GitHub**: issues abertas de um repositório viram tarefas, de forma idempotente.
 8. **Medir a fábrica**: execuções ativas, taxa de conclusão, tempo médio, reinícios, aprovação humana, checks, uso de IA, atividade recente.
+9. **Publicar com controle**: tarefas aprovadas vão para **Deploy**; o botão Fazer deploy executa o comando configurado no projeto (ou registra o deploy manual) e só o sucesso leva a **Concluído**.
 
 ## Princípios
 
-- **Aceite e merge são humanos.** Nenhum agente aprova a própria entrega; a fábrica nunca faz merge automático.
+- **Aceite humano por padrão; automação é opt-in e rastreável.** Nenhum agente aprova a própria entrega. O auto-approve pelo Mestre de Obras nasce desligado e só aprova com prova pronta + veredito `APROVAR`; o merge do PR aberto via `gh` é configurável e nunca é feito por quem construiu. O deploy só roda por clique humano em um comando configurado.
 - **Estado explícito para trabalho inacabado.** "Interrompido", "falhou" e "aguardando" são cidadãos de primeira classe, não erros escondidos.
 - **Evidência antes de opinião.** Checks mostram comando, saída, código e revisão; resultados de agentes ficam registrados na linha do tempo.
 - **Durabilidade onde importa.** O runtime supervisionado grava cada passo em SQLite antes de seguir; a UI espelha esse estado no PostgreSQL.
@@ -36,7 +37,7 @@ O desenho segue o que os artigos da Encore e da Vercel descrevem como *AI softwa
 
 - Autenticação, multiusuário e autorização por papéis.
 - Sandbox de containers ou isolamento forte entre projetos/máquinas.
-- Deploy automático, merge automático ou aprovação automática de PRs.
+- Auto-deploy ou pipeline de publicação com estágios/rollback. Auto-approve e merge de PR via `gh` existem como opções explícitas (auto-approve desligado por padrão), nunca como aprovação da própria entrega.
 - Execução distribuída em vários nós ou fila com garantia exactly-once para efeitos externos.
 
 ## Sinais de sucesso do estudo

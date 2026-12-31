@@ -103,4 +103,43 @@ class DeploysTest < ActiveSupport::TestCase
   ensure
     Setting.reset!("deploy_timeout")
   end
+test "job duplicado não executa o comando duas vezes" do
+    with_workspace(command: "echo deploy >> execucoes.txt") do |dir|
+      Deploys.start!(@task)
+      Deploys.perform!(@task)
+      Deploys.perform!(@task)
+
+      assert_equal 1, File.readlines(File.join(dir, "execucoes.txt")).size
+      assert_equal "deployed", @task.reload.status
+    end
+  end
+
+  test "recupera deploy preso em deploying/running após o timeout e permite tentar de novo" do
+    with_workspace(command: "echo ok") do |_dir, project|
+      Deploys.start!(@task)
+      @task.update_columns(deploy_status: "running", updated_at: 2.hours.ago)
+
+      assert_equal 1, Deploys.recover_stale!
+      @task.reload
+      assert_equal "approved", @task.status
+      assert_equal "failed", @task.deploy_status
+      assert_includes @task.deploy_output, "não terminou dentro do tempo esperado"
+      assert_equal "deploy_failed", @task.events.order(:id).last.event_type
+
+      project.update!(deploy_command: "echo recuperado")
+      assert_equal :started, Deploys.start!(@task.reload)
+      Deploys.perform!(@task)
+      assert_equal "deployed", @task.reload.status
+    end
+  end
+
+  test "estado running também bloqueia novo start e conta como deploy ativo" do
+    with_workspace(command: "echo ok") do
+      Deploys.start!(@task)
+      @task.update_columns(deploy_status: "running")
+      assert Deploys.active?(@task)
+      error = assert_raises(Deploys::Error) { Deploys.start!(@task.reload) }
+      assert_includes error.message, "andamento"
+    end
+  end
 end

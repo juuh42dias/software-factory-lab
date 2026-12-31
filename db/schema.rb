@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_224500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -128,6 +128,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_224500) do
     t.index ["run_id"], name: "index_run_batch_items_on_run_id"
     t.index ["status"], name: "index_run_batch_items_on_status"
     t.index ["task_id"], name: "index_run_batch_items_on_task_id"
+    t.index ["task_id"], name: "index_run_batch_items_on_waiting_task_id", unique: true, where: "((status)::text = 'waiting'::text)"
   end
 
   create_table "run_batches", force: :cascade do |t|

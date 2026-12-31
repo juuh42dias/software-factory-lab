@@ -36,7 +36,14 @@ module Runs
             status: "completed", result: result.to_s, error: nil, finished_at: now,
             duration_ms: elapsed_ms(run, now), usage: normalize_usage(run, usage)
           )
-          run.task.update!(status: "testing", agent_id: run.agent_id) unless run.review? || run.qa?
+          unless run.review? || run.qa?
+            run.task.update!(status: "testing", agent_id: run.agent_id)
+            # Evidências de checks de execuções anteriores não valem para o novo
+            # diff: voltam a pendente e serão reexecutadas pelo Q.A./pessoa.
+            run.task.checks.update_all(
+              status: "pending", exit_code: nil, output: nil, ran_at: nil, duration_ms: nil, revision: nil, updated_at: now
+            )
+          end
           refresh_agents!(run)
           if run.review?
             log_event(run, "run_completed", summary: "Revisão automática concluída — interpretando veredito")

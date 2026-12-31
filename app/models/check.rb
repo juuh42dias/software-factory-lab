@@ -21,6 +21,18 @@ class Check < ApplicationRecord
 
   def status_label = STATUS_LABELS.fetch(status, status)
   def live? = %w[queued running].include?(status)
+
+  # Reserva o check para execução (pending/passed/failed -> queued) sob lock.
+  # Devolve false se já existe execução em andamento, evitando jobs duplicados.
+  def enqueue!
+    with_lock do
+      reload
+      return false if live?
+
+      update!(status: "queued", output: nil, exit_code: nil, ran_at: nil, duration_ms: nil, revision: nil)
+      true
+    end
+  end
   def passed? = status == "passed"
   def failed? = %w[failed error].include?(status)
 end

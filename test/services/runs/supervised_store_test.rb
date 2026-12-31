@@ -70,4 +70,15 @@ class Runs::SupervisedStoreTest < ActiveSupport::TestCase
       assert_not Runs::SupervisedStore.migrate_legacy!(path)
     end
   end
+test "schema legado parcial levanta MigrationError em vez de rodar CLI novo sobre banco incompleto" do
+    with_temp_dir do |dir|
+      path = File.join(dir, "parcial.sqlite3")
+      db = SQLite3::Database.new(path)
+      db.execute("CREATE TABLE runs (id TEXT PRIMARY KEY, goal TEXT, status TEXT, created_at TEXT, updated_at TEXT)")
+      db.close
+
+      error = assert_raises(Runs::SupervisedStore::MigrationError) { Runs::SupervisedStore.migrate_legacy!(path) }
+      assert_includes error.message, "schema SQLite legado incompleto"
+    end
+  end
 end

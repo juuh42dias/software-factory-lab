@@ -35,8 +35,14 @@ module Runs
       db = SQLite3::Database.new(path)
       db.busy_timeout = 5_000
       tables = table_names(db)
-      return false unless tables.include?("runs") && !tables.include?("supervised_agents_runs")
-      return false unless %w[agents contexts events].all? { |name| tables.include?(name) }
+      if tables.include?("runs") && !tables.include?("supervised_agents_runs")
+        missing = %w[agents contexts events].reject { |name| tables.include?(name) }
+        if missing.any?
+          raise MigrationError, "schema SQLite legado incompleto (faltam tabelas: #{missing.join(', ')})"
+        end
+      else
+        return false
+      end
 
       db.transaction do
         db.execute("ALTER TABLE runs RENAME TO supervised_agents_runs")

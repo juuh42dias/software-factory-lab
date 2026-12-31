@@ -3,7 +3,7 @@
 <% auto_enabled = Runs::AutoReview.enabled? %>
 <% if latest_review || auto_enabled %>
   <% active = latest_review && %w[queued running].include?(latest_review.status) %>
-  <div class="auto-review" aria-live="polite">
+  <div class="auto-review">
     <% if active %>
       <div class="callout callout-info auto-review-box">
         <span class="spin-mark tiny" aria-hidden="true"><%= icon("asterisk", size: 13) %></span>

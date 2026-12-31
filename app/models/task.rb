@@ -51,6 +51,7 @@ class Task < ApplicationRecord
   def status_label = STATUS_LABELS.fetch(status, status)
   def priority_label = PRIORITY_LABELS.fetch(priority, priority)
   def open? = status == "open" || status == "changes_requested" || status == "rejected"
+  def accepts_new_work? = open?
   def github? = github_issue_number.present?
   def github_issue_closed? = github_issue_state == "closed"
 
@@ -99,8 +100,19 @@ class Task < ApplicationRecord
   end
 
   def pr_url_must_be_github
-    return if pr_url.blank? || pr_url.match?(%r{\Ahttps://github\.com/[\w.-]+/[\w.-]+/pull/\d+/?\z})
+    return if pr_url.blank?
 
-    errors.add(:pr_url, "deve ser a URL de um pull request do GitHub (https://github.com/dono/repo/pull/123)")
+    match = pr_url.match(%r{\Ahttps://github\.com/([\w.-]+)/([\w.-]+)/pull/\d+/?\z})
+    unless match
+      errors.add(:pr_url, "deve ser a URL de um pull request do GitHub (https://github.com/dono/repo/pull/123)")
+      return
+    end
+
+    repo = project&.github_repo.to_s
+    if repo.blank?
+      errors.add(:pr_url, "não pode ser vinculado sem um repositório GitHub configurado no projeto")
+    elsif !"#{match[1]}/#{match[2]}".casecmp?(repo)
+      errors.add(:pr_url, "deve ser um pull request do repositório do projeto (#{repo})")
+    end
   end
 end

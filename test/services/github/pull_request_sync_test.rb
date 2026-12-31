@@ -6,7 +6,7 @@ class Github::PullRequestSyncTest < ActiveSupport::TestCase
   end
 
   setup do
-    @project = create_project
+    @project = create_project(repo_url: "https://github.com/juuh42dias/mini-cafe-gelado")
     @task = create_task(@project)
   end
 

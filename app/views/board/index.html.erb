@@ -54,7 +54,7 @@
 <% if @active_batch && @batch_progress %>
   <div class="board-batch" role="status">
     <span class="board-batch-tag">Lote #<%= @active_batch.id %></span>
-    <span class="board-batch-text"><strong><%= @batch_progress[:active] %> em execução</strong> · <%= @batch_progress[:waiting] %> aguardando vaga · <%= @batch_progress[:done] %> de <%= @batch_progress[:total] %> finalizadas<% if @batch_progress[:skipped].positive? %> · <%= @batch_progress[:skipped] %> puladas<% end %></span>
+    <span class="board-batch-text"><strong><%= @batch_progress[:active] %> em execução</strong> · <%= @batch_progress[:waiting] %> aguardando vaga · <%= @batch_progress[:done] %> de <%= @batch_progress[:total] %> concluídas<% if @batch_progress[:failed].positive? %> · <%= @batch_progress[:failed] %> com falha/interrupção<% end %><% if @batch_progress[:skipped].positive? %> · <%= @batch_progress[:skipped] %> puladas<% end %></span>
     <span class="board-batch-hint">cada execução concluída libera a próxima vaga</span>
   </div>
 <% end %>
@@ -66,7 +66,7 @@
 </p>
 
 <div data-controller="board" data-board-move-template-value="<%= move_task_path('TASK_ID') %>">
-  <div class="board">
+  <div class="board" role="region" aria-label="Fluxo kanban: A fazer, Fazendo, Testando, Revisão, Deploy e Concluído" tabindex="0">
     <% @stations.each do |station| %>
       <% key = station[:key] %>
       <% tone = station[:tone] %>
@@ -76,7 +76,7 @@
                data-action="dragover->board#dragOver dragleave->board#dragLeave drop->board#drop">
         <header class="board-col-head">
           <div class="board-col-heading">
-            <span class="board-col-title"><span class="status-dot tone-<%= tone %>"></span><%= station[:label] %></span>
+            <h2 class="board-col-title"><span class="status-dot tone-<%= tone %>"></span><%= station[:label] %></h2>
             <% if droppable %>
               <span class="board-drop-tag"><%= key == "deploy" ? "Solte para aprovar" : "Solte para devolver" %></span>
             <% end %>
@@ -111,7 +111,7 @@
 
           <% if station[:tasks].any? %>
             <% station[:tasks].each do |task| %>
-              <%= render "board/card", task: task, station: station, proof: @proofs[task], latest_run: @latest_runs[task], filter: @project_filter %>
+              <%= render "board/card", task: task, station: station, proof: @proofs[task], latest_run: @latest_runs[task], latest_qa_run: @latest_qa_runs[task], active_task: @active_task_ids.include?(task.id), filter: @project_filter %>
             <% end %>
             <% if station[:total] > station[:tasks].size %>
               <p class="board-more">+ <%= station[:total] - station[:tasks].size %> nesta estação · <a href="<%= tasks_path %>" class="board-inline-link">ver na lista</a></p>

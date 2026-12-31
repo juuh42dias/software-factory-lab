@@ -73,6 +73,10 @@ class RunsController < ApplicationController
       redirect_to run_path(@run), alert: "Execuções de revisão/Q.A. não são reexecutadas por aqui: decida na tarefa."
       return
     end
+    unless @run.task.accepts_new_work?
+      redirect_to run_path(@run), alert: "A tarefa está em “#{@run.task.status_label}” e não aceita uma nova execução agora. Devolva-a para A fazer primeiro."
+      return
+    end
 
     mode = @run.mock? ? "mock" : "real"
     result = Runs::Dispatcher.dispatch!(

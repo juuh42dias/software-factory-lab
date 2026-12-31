@@ -8,15 +8,23 @@ class CheckExecutionJob < ApplicationJob
     check = Check.find_by(id: check_id)
     return unless check
 
-    check.update!(status: "running", ran_at: nil, exit_code: nil, output: nil, duration_ms: nil)
+    claimed = check.with_lock do
+      check.reload
+      next false unless check.status == "queued"
+
+      check.update!(status: "running", ran_at: nil, exit_code: nil, output: nil, duration_ms: nil)
+      true
+    end
+    return unless claimed
+
     result = Checks::Runner.call(check)
     check.update!(
       status: result.status, exit_code: result.exit_code, output: result.output,
       duration_ms: result.duration_ms, revision: result.revision, ran_at: Time.current
     )
     record_event!(check, result)
-    Runs::Qa.advance_if_ready!(check.task)
-    Runs::AutoReview.schedule!(check.task)
+    moved = Runs::Qa.advance_if_ready!(check.task)
+    Runs::AutoReview.schedule!(check.task) unless moved
   rescue StandardError => e
     Rails.logger.error("[Check #{check_id}] #{e.class}: #{e.message}")
     if check

@@ -4,6 +4,8 @@ module Runs
   # O BatchPump inicia as primeiras até o teto de execuções ativas e libera as
   # próximas conforme as atuais terminam — o lote anda sozinho até o fim.
   class Batch
+    LOCK_KEY = 4_817_232
+
     Result = Struct.new(:batch, :skipped_without_crew, keyword_init: true) do
       def total = batch ? batch.items.count : 0
     end
@@ -20,25 +22,39 @@ module Runs
     def run!
       pairs = []
       skipped_without_crew = 0
+      batch = nil
 
-      eligible_tasks.group_by(&:project_id).each do |project_id, tasks|
-        executors = dispatchable_agents(Project.find(project_id))
-        if executors.empty?
-          skipped_without_crew += tasks.size
-          next
+      # Dois cliques simultâneos em "Executar todos" não podem criar lotes
+      # duplicados para as mesmas tarefas: elegibilidade + criação sob lock.
+      RunBatch.transaction do
+        lock_batch!
+        eligible_tasks.group_by(&:project_id).each do |project_id, tasks|
+          executors = dispatchable_agents(Project.find(project_id))
+          if executors.empty?
+            skipped_without_crew += tasks.size
+            next
+          end
+
+          tasks.each_with_index do |task, index|
+            pairs << [ task, executors[index % executors.size] ]
+          end
         end
 
-        tasks.each_with_index do |task, index|
-          pairs << [ task, executors[index % executors.size] ]
-        end
+        batch = create_batch!(pairs)
       end
 
-      batch = create_batch!(pairs)
       Runs::BatchPump.pump! if batch
       Result.new(batch: batch, skipped_without_crew: skipped_without_crew)
     end
 
     private
+
+    def lock_batch!
+      connection = ActiveRecord::Base.connection
+      return unless connection.adapter_name.match?(/postg/i)
+
+      connection.execute("SELECT pg_advisory_xact_lock(#{LOCK_KEY})")
+    end
 
     # Só tarefas em A fazer, sem execução ativa e que ainda não estão na fila
     # de outro lote (evita desdobrar o mesmo backlog em dois cliques seguidos).
